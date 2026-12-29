@@ -1,4 +1,5 @@
 import { programs } from "@/data/roadmaps"
+import type { BtechBranch } from "@/lib/lmsContent"
 
 export type ReadinessTier = "Foundation / At-Risk" | "Assessment-Ready" | "Product-Tier"
 
@@ -6,13 +7,17 @@ export interface CohortStudentRecord {
   id: string
   rollNo: string
   name: string
-  branch: "CSE" | "IT" | "ECE" | "AI&DS"
+  branch: string
   year: "2nd Year" | "3rd Year" | "Final Year"
   tier: ReadinessTier
   diagnosticScore: number
+  diagnosticCiMargin?: number
+  diagnosticBand?: string
+  diagnosticWeeksEta?: number
   verifiedTopics: number
   oaPassRate: number
   attendancePct: number
+  leetcodeSolved?: number
   capstoneStatus: "Verified" | "Pending Review" | "In Progress"
   handle: string
 }
@@ -230,11 +235,13 @@ export function computeTierPercentages(dist: SampleCohortSummary["tierDistributi
 }
 
 function escapeCsvCell(value: string | number): string {
-  const str = String(value)
-  if (str.includes(",") || str.includes('"') || str.includes("\n")) {
-    return `"${str.replace(/"/g, '""')}"`
+  const raw = String(value)
+  // Neutralize spreadsheet formula injection (Excel, LibreOffice, Google Sheets)
+  const neutralized = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw
+  if (/[",\r\n]/.test(neutralized)) {
+    return `"${neutralized.replace(/"/g, '""')}"`
   }
-  return str
+  return neutralized
 }
 
 export function generateCohortCsv(students: CohortStudentRecord[]): string {
@@ -246,6 +253,7 @@ export function generateCohortCsv(students: CohortStudentRecord[]): string {
     "Readiness Tier",
     "Diagnostic Score (%)",
     "Verified Roadmap Topics",
+    "LeetCode Solved",
     "OA Pass Rate (%)",
     "Attendance (%)",
     "Capstone Status",
@@ -260,6 +268,7 @@ export function generateCohortCsv(students: CohortStudentRecord[]): string {
       s.tier,
       s.diagnosticScore,
       s.verifiedTopics,
+      s.leetcodeSolved ?? 0,
       s.oaPassRate,
       s.attendancePct,
       s.capstoneStatus,
@@ -393,5 +402,200 @@ export function buildSyllabusBrief({
       "Verified Mastery Gate: Topic completion requires passing interactive trace & debugging checks",
       "TPO Reporting: Weekly NAAC/NBA-ready CSV & PDF cohort attendance and bottleneck reports",
     ],
+  }
+}
+
+export interface PersistedCohortTelemetry {
+  id: string
+  userId: string
+  collegeId: string
+  cohortId: string
+  displayName: string
+  handle: string
+  rollNo?: string
+  branch?: BtechBranch
+  btechYear: "2nd Year" | "3rd Year" | "Final Year"
+  diagnosticScore: number
+  diagnosticCiMargin?: number
+  diagnosticBand?: string
+  diagnosticWeeksEta?: number
+  verifiedTopicsCount: number
+  oaPassedCount: number
+  oaBestRatio: number
+  attendancePct?: number
+  leetcodeSolvedCount?: number
+  capstoneStatus: "None" | "Pending Review" | "Verified" | "Changes Requested"
+}
+
+export interface LiveTpoSignals {
+  topicMastery?: { userId: string; programSlug: string; topicId: string; topicTitle: string }[]
+  oaSubmissions?: { passedCount: number; totalCount: number; submittedAt?: unknown }[]
+  attendanceRecords?: { userId: string; status: "present" | "absent" }[]
+}
+
+function buildLiveBottlenecks(
+  totalStudents: number,
+  topicMastery: NonNullable<LiveTpoSignals["topicMastery"]>,
+): TopicBottleneckMetric[] {
+  if (totalStudents === 0) return []
+  const coreTopics: { programSlug: string; stageId: string; topicId: string; title: string; label: string }[] = []
+  for (const prog of programs.slice(0, 2)) {
+    for (const stage of prog.stages.slice(0, 3)) {
+      const firstTopic = stage.topics[0]
+      if (firstTopic) {
+        coreTopics.push({
+          programSlug: prog.slug,
+          stageId: stage.id,
+          topicId: firstTopic.id,
+          title: firstTopic.title,
+          label: `${prog.shortName} · ${stage.title}`,
+        })
+      }
+    }
+  }
+  const metrics = coreTopics.slice(0, 5).map((ct) => {
+    const passedUsers = new Set(
+      topicMastery.filter((m) => m.topicId === ct.topicId).map((m) => m.userId),
+    )
+    const passRatePct = Math.min(100, Math.round((passedUsers.size / totalStudents) * 100))
+    return {
+      topic: ct.title,
+      track: ct.label,
+      passRatePct,
+      studentsStruggling: Math.max(0, totalStudents - passedUsers.size),
+      roadmapHref: `/programs/${ct.programSlug}#${ct.stageId}`,
+    }
+  })
+  metrics.sort((a, b) => a.passRatePct - b.passRatePct)
+  return metrics
+}
+
+function getTimestampMillis(ts: unknown): number {
+  if (!ts) return 0
+  if (typeof ts === "number") return ts
+  if (typeof ts === "string") return Date.parse(ts) || 0
+  if (typeof ts === "object" && "toMillis" in ts && typeof (ts as { toMillis: () => number }).toMillis === "function") {
+    return (ts as { toMillis: () => number }).toMillis()
+  }
+  if (typeof ts === "object" && "seconds" in ts && typeof (ts as { seconds: number }).seconds === "number") {
+    return (ts as { seconds: number }).seconds * 1000
+  }
+  return 0
+}
+
+function buildLiveOaTrend(
+  oaSubmissions: NonNullable<LiveTpoSignals["oaSubmissions"]>,
+  fallbackAvgPassRate: number,
+): OaTrendPoint[] {
+  if (oaSubmissions.length === 0) {
+    return [{ week: "Wk 1", passRatePct: fallbackAvgPassRate, avgScore: fallbackAvgPassRate }]
+  }
+  const sorted = [...oaSubmissions].sort(
+    (a, b) => getTimestampMillis(a.submittedAt) - getTimestampMillis(b.submittedAt),
+  )
+  const batchSize = Math.max(1, Math.ceil(sorted.length / 4))
+  const points: OaTrendPoint[] = []
+  for (let i = 0; i < sorted.length; i += batchSize) {
+    const slice = sorted.slice(i, i + batchSize)
+    const avgRatio = Math.min(
+      100,
+      Math.round(
+        slice.reduce((sum, s) => sum + (s.totalCount > 0 ? (s.passedCount / s.totalCount) * 100 : 0), 0) /
+          slice.length,
+      ),
+    )
+    points.push({
+      week: `Batch ${points.length + 1}`,
+      passRatePct: avgRatio,
+      avgScore: avgRatio,
+    })
+  }
+  return points
+}
+
+export function buildCohortAnalyticsFromTelemetry(
+  records: PersistedCohortTelemetry[],
+  collegeLabel: string,
+  signals: LiveTpoSignals = {},
+): SampleCohortSummary {
+  let foundation = 0
+  let assessmentReady = 0
+  let productReady = 0
+  let oaRatioSum = 0
+
+  const attendanceByUser = new Map<string, { present: number; total: number }>()
+  for (const att of signals.attendanceRecords ?? []) {
+    const prev = attendanceByUser.get(att.userId) ?? { present: 0, total: 0 }
+    prev.total += 1
+    if (att.status === "present") prev.present += 1
+    attendanceByUser.set(att.userId, prev)
+  }
+
+  const students: CohortStudentRecord[] = records.map((rec) => {
+    const benchmark = Math.max(rec.oaBestRatio, rec.diagnosticScore)
+    let tier: ReadinessTier = "Foundation / At-Risk"
+    if (benchmark >= 80) {
+      tier = "Product-Tier"
+      productReady += 1
+    } else if (benchmark >= 50) {
+      tier = "Assessment-Ready"
+      assessmentReady += 1
+    } else {
+      foundation += 1
+    }
+    oaRatioSum += rec.oaBestRatio
+
+    const attStat = attendanceByUser.get(rec.userId)
+    const computedAtt =
+      typeof rec.attendancePct === "number"
+        ? rec.attendancePct
+        : attStat && attStat.total > 0
+          ? Math.round((attStat.present / attStat.total) * 100)
+          : 0
+
+    const capstoneStatus: CohortStudentRecord["capstoneStatus"] =
+      rec.capstoneStatus === "Verified"
+        ? "Verified"
+        : rec.capstoneStatus === "Pending Review"
+          ? "Pending Review"
+          : "In Progress"
+
+    return {
+      id: rec.userId,
+      rollNo: rec.rollNo && rec.rollNo.trim() ? rec.rollNo.trim() : "—",
+      name: rec.displayName,
+      branch: rec.branch || "OTHER",
+      year: rec.btechYear,
+      tier,
+      diagnosticScore: rec.diagnosticScore,
+      diagnosticCiMargin: rec.diagnosticCiMargin,
+      diagnosticBand: rec.diagnosticBand,
+      diagnosticWeeksEta: rec.diagnosticWeeksEta,
+      verifiedTopics: rec.verifiedTopicsCount,
+      leetcodeSolved: rec.leetcodeSolvedCount ?? 0,
+      oaPassRate: rec.oaBestRatio,
+      attendancePct: computedAtt,
+      capstoneStatus,
+      handle: rec.handle,
+    }
+  })
+
+  const total = students.length
+  const avgOaPassRate = total > 0 ? Math.round(oaRatioSum / total) : 0
+
+  return {
+    cohortLabel: `${collegeLabel} (${total} Live Enrolled Students)`,
+    totalStudents: total,
+    isSampleData: false,
+    tierDistribution: {
+      foundation,
+      assessmentReady,
+      productReady,
+    },
+    avgOaPassRate,
+    avgAttendancePct: total > 0 ? Math.round(students.reduce((s, x) => s + x.attendancePct, 0) / total) : 0,
+    bottlenecks: buildLiveBottlenecks(total, signals.topicMastery ?? []),
+    oaTrend: buildLiveOaTrend(signals.oaSubmissions ?? [], avgOaPassRate),
+    students,
   }
 }

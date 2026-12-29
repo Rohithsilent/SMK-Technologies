@@ -1,7 +1,8 @@
 import type { MouseEvent } from "react"
-import { ArrowUpRight } from "lucide-react"
 import BrandSignature from "@/components/BrandSignature"
+import { useAuth } from "@/context/AuthContext"
 import { programs } from "@/data/roadmaps"
+import { getDefaultRouteForRole } from "@/types/lms"
 
 type SiteFooterProps = {
   mode: "home" | "program" | "app"
@@ -9,7 +10,9 @@ type SiteFooterProps = {
 }
 
 export default function SiteFooter({ mode, onNavigate }: SiteFooterProps) {
+  const { user, profile } = useAuth()
   const prefix = mode === "home" ? "" : "/"
+  const workspaceHref = getDefaultRouteForRole(profile?.role)
 
   function handleLinkClick(event: MouseEvent<HTMLAnchorElement>, href: string) {
     if (
@@ -28,17 +31,17 @@ export default function SiteFooter({ mode, onNavigate }: SiteFooterProps) {
   }
 
   return (
-    <footer className="border-t border-border bg-background px-6 py-12 text-xs text-muted-foreground sm:px-10 sm:py-14">
+    <footer className="border-t border-border bg-background px-6 py-12 text-sm text-muted-foreground sm:px-10 sm:py-14">
       <div className="mx-auto grid max-w-7xl gap-10 md:grid-cols-[1.3fr_1fr_1fr_1fr]">
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-3">
           <BrandSignature href={`${prefix}#home`} compact onNavigate={onNavigate} />
-          <p className="max-w-xs text-xs leading-6 text-muted-foreground">
-            Open Engineering Lab and Campus Mini-LMS built for B.Tech students and college placement cells.
+          <p className="text-sm text-muted-foreground">
+            Skills · Mentorship · Knowledge
           </p>
         </div>
 
         <div>
-          <p className="mb-3 font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-foreground">
+          <p className="mb-3 font-mono text-[11px] font-semibold text-foreground">
             Program Roadmaps
           </p>
           <ul className="grid gap-2.5">
@@ -49,10 +52,9 @@ export default function SiteFooter({ mode, onNavigate }: SiteFooterProps) {
                   <a
                     href={href}
                     onClick={(e) => handleLinkClick(e, href)}
-                    className="inline-flex items-center gap-1.5 transition-colors hover:text-foreground"
+                    className="transition-colors hover:text-foreground"
                   >
-                    <span>{program.shortName}</span>
-                    <ArrowUpRight className="size-3 opacity-60" aria-hidden="true" />
+                    {program.shortName}
                   </a>
                 </li>
               )
@@ -61,8 +63,8 @@ export default function SiteFooter({ mode, onNavigate }: SiteFooterProps) {
         </div>
 
         <div>
-          <p className="mb-3 font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-foreground">
-            Lab &amp; Portals
+          <p className="mb-3 font-mono text-[11px] font-semibold text-foreground">
+            Lab &amp; Demos
           </p>
           <ul className="grid gap-2.5">
             <li>
@@ -76,45 +78,45 @@ export default function SiteFooter({ mode, onNavigate }: SiteFooterProps) {
             </li>
             <li>
               <a
-                href="/portal"
-                onClick={(e) => handleLinkClick(e, "/portal")}
+                href="/demo"
+                onClick={(e) => handleLinkClick(e, "/demo")}
                 className="transition-colors hover:text-foreground"
               >
-                Student Portal &amp; OA Lab
+                Interactive Demo Hub
               </a>
             </li>
             <li>
               <a
-                href="/tpo"
-                onClick={(e) => handleLinkClick(e, "/tpo")}
+                href="/demo/tpo"
+                onClick={(e) => handleLinkClick(e, "/demo/tpo")}
                 className="transition-colors hover:text-foreground"
               >
-                TPO Command Center
+                TPO Analytics Demo
               </a>
             </li>
             <li>
               <a
-                href="/mentor"
-                onClick={(e) => handleLinkClick(e, "/mentor")}
-                className="transition-colors hover:text-foreground"
-              >
-                Mentor Studio
-              </a>
-            </li>
-            <li>
-              <a
-                href="/verify/arjun-cse26"
-                onClick={(e) => handleLinkClick(e, "/verify/arjun-cse26")}
+                href="/demo/transcript/arjun-cse26"
+                onClick={(e) => handleLinkClick(e, "/demo/transcript/arjun-cse26")}
                 className="transition-colors hover:text-foreground"
               >
                 Sample Verified Transcript
+              </a>
+            </li>
+            <li>
+              <a
+                href="/verify"
+                onClick={(e) => handleLinkClick(e, "/verify")}
+                className="transition-colors hover:text-foreground"
+              >
+                Credential Verification
               </a>
             </li>
           </ul>
         </div>
 
         <div>
-          <p className="mb-3 font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-foreground">
+          <p className="mb-3 font-mono text-[11px] font-semibold text-foreground">
             Campus
           </p>
           <ul className="grid gap-2.5">
@@ -145,6 +147,38 @@ export default function SiteFooter({ mode, onNavigate }: SiteFooterProps) {
                 Campus Enquiry
               </a>
             </li>
+            {user ? (
+              <li>
+                <a
+                  href={workspaceHref}
+                  onClick={(e) => handleLinkClick(e, workspaceHref)}
+                  className="transition-colors hover:text-foreground"
+                >
+                  Open Portal
+                </a>
+              </li>
+            ) : (
+              <>
+                <li>
+                  <a
+                    href="/register"
+                    onClick={(e) => handleLinkClick(e, "/register")}
+                    className="transition-colors hover:text-foreground"
+                  >
+                    Student Registration
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/login"
+                    onClick={(e) => handleLinkClick(e, "/login")}
+                    className="transition-colors hover:text-foreground"
+                  >
+                    Campus Sign In
+                  </a>
+                </li>
+              </>
+            )}
           </ul>
         </div>
       </div>
@@ -155,7 +189,10 @@ export default function SiteFooter({ mode, onNavigate }: SiteFooterProps) {
           href={`${prefix}#home`}
           onClick={(e) => {
             e.preventDefault()
-            window.scrollTo({ top: 0, behavior: "smooth" })
+            const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+            window.scrollTo({ top: 0, behavior: prefersReduced ? "auto" : "smooth" })
+            const target = document.querySelector<HTMLElement>("header a[href], main, h1")
+            target?.focus({ preventScroll: true })
           }}
           className="w-fit font-medium text-foreground/80 transition-colors hover:text-path-accent"
         >

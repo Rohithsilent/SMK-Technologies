@@ -97,7 +97,7 @@ export const programs: Program[] = [
               "Clean expressions reduce branching clutter. Understanding floor division (//), modulo (%), chained comparisons, and boolean short-circuiting lets you write concise, bug-free conditions.",
             keyPoints: [
               "True division (/) vs floor division (//) and negative modulo behavior",
-              "Chained comparisons (0 <= x < n) and truthiness rules",
+              "Chained comparisons (0 ≤ x < n) and truthiness rules",
               "Short-circuit evaluation with and / or for safe guard checks",
             ],
             practicalTip:
@@ -546,7 +546,7 @@ export const programs: Program[] = [
             keyPoints: [
               "Worst-case, average-case, and amortized complexity (dynamic array resize)",
               "Deriving recurrences for nested loops and divide-and-conquer",
-              "Mapping input bounds (N <= 20, 10³, 10⁵, 10⁹) to target complexity",
+              "Mapping input bounds (N ≤ 20, 10³, 10⁵, 10⁹) to target complexity",
             ],
             practicalTip:
               "Read the Constraints section of a problem before designing your algorithm—it literally hints the intended Big-O.",
@@ -576,7 +576,7 @@ export const programs: Program[] = [
             keyPoints: [
               "Checking, setting, clearing, and toggling the k-th bit",
               "Brian Kernighan's trick (n & (n - 1)) to clear lowest set bit",
-              "Representing small subsets (N <= 20) as integer bitmasks",
+              "Representing small subsets (N ≤ 20) as integer bitmasks",
             ],
             practicalTip:
               "Whenever all numbers appear twice except one (or two), reach for XOR immediately.",

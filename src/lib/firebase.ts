@@ -1,6 +1,6 @@
 import { initializeApp, type FirebaseApp } from "firebase/app"
 import { getAuth, GoogleAuthProvider, type Auth } from "firebase/auth"
-import { doc, getDocFromServer, getFirestore, type Firestore } from "firebase/firestore"
+import { getFirestore, type Firestore } from "firebase/firestore"
 
 interface FirebaseAppletConfig {
   projectId: string
@@ -71,17 +71,6 @@ export interface FirestoreErrorInfo {
   error: string
   operationType: OperationType
   path: string | null
-  authInfo: {
-    userId?: string | null
-    email?: string | null
-    emailVerified?: boolean | null
-    isAnonymous?: boolean | null
-    tenantId?: string | null
-    providerInfo?: {
-      providerId?: string | null
-      email?: string | null
-    }[]
-  }
 }
 
 export function handleFirestoreError(
@@ -89,39 +78,23 @@ export function handleFirestoreError(
   operationType: OperationType,
   path: string | null,
 ): never {
-  const currentUser = auth?.currentUser
   const errInfo: FirestoreErrorInfo = {
     error: error instanceof Error ? error.message : String(error),
-    authInfo: {
-      userId: currentUser?.uid,
-      email: currentUser?.email,
-      emailVerified: currentUser?.emailVerified,
-      isAnonymous: currentUser?.isAnonymous,
-      tenantId: currentUser?.tenantId,
-      providerInfo:
-        currentUser?.providerData?.map((provider) => ({
-          providerId: provider.providerId,
-          email: provider.email,
-        })) || [],
-    },
     operationType,
     path,
   }
-  console.error("Firestore Error: ", JSON.stringify(errInfo))
+  if (import.meta.env.DEV) {
+    console.error("Firestore Error:", errInfo)
+  }
   throw new Error(JSON.stringify(errInfo))
 }
 
-async function testConnection() {
-  if (!firestoreInstance) return
+export async function getAuthIdToken(): Promise<string | undefined> {
+  const current = auth?.currentUser
+  if (!current) return undefined
   try {
-    await getDocFromServer(doc(firestoreInstance, "test", "connection"))
-  } catch (error) {
-    if (error instanceof Error && error.message.includes("the client is offline")) {
-      console.error("Please check your Firebase configuration.")
-    }
+    return await current.getIdToken()
+  } catch {
+    return undefined
   }
-}
-
-if (typeof window !== "undefined" && firestoreInstance) {
-  void testConnection()
 }

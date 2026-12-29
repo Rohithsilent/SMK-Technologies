@@ -1,4 +1,86 @@
-import type { CodeTestCase } from "./codeRunner"
+import type { CodeTestCase, SupportedLanguage } from "./codeRunner"
+import type {
+  DiagnosticAnswerResponse,
+  DiagnosticResultV2,
+  DiagnosticStartResponse,
+} from "./diagnosticTypes"
+
+export const PENDING_DIAGNOSTIC_CLAIM_KEY = "smk_pending_diagnostic_claim_v2"
+
+async function parseDiagJson<T>(res: Response): Promise<T & { error?: string }> {
+  const ct = res.headers.get("content-type") || ""
+  if (!ct.includes("application/json")) {
+    throw new Error("Diagnostic API returned an unexpected response.")
+  }
+  const data = (await res.json()) as T & { error?: string }
+  if (!res.ok) {
+    throw new Error(data.error || `Diagnostic request failed (${res.status}).`)
+  }
+  return data
+}
+
+export async function startDiagnosticSession(payload: {
+  btechYear: BtechYear
+  targetTier: TargetHiringTier
+  language: SupportedLanguage
+  authToken?: string
+}): Promise<DiagnosticStartResponse> {
+  const headers: Record<string, string> = { "Content-Type": "application/json" }
+  if (payload.authToken) headers.Authorization = `Bearer ${payload.authToken}`
+  const res = await fetch("/api/diagnostic/start", {
+    method: "POST",
+    headers,
+    body: JSON.stringify({
+      btechYear: payload.btechYear,
+      targetTier: payload.targetTier,
+      language: payload.language,
+    }),
+  })
+  return parseDiagJson<DiagnosticStartResponse>(res)
+}
+
+export async function submitDiagnosticAnswer(payload: {
+  sessionToken: string
+  itemId: string
+  optionId: string
+  elapsedMs: number
+}): Promise<DiagnosticAnswerResponse> {
+  const res = await fetch("/api/diagnostic/answer", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  })
+  return parseDiagJson<DiagnosticAnswerResponse>(res)
+}
+
+export async function finishDiagnosticSession(payload: {
+  sessionToken: string
+  debugLanguage: SupportedLanguage
+  debugCode: string
+  skipDebug?: boolean
+}): Promise<DiagnosticResultV2> {
+  const res = await fetch("/api/diagnostic/finish", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  })
+  return parseDiagJson<DiagnosticResultV2>(res)
+}
+
+export async function claimPendingDiagnostic(
+  claimToken: string,
+  authToken: string,
+): Promise<{ ok: boolean; persisted: boolean; nextOfficialAt?: string }> {
+  const res = await fetch("/api/diagnostic/claim", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${authToken}`,
+    },
+    body: JSON.stringify({ claimToken }),
+  })
+  return parseDiagJson<{ ok: boolean; persisted: boolean; nextOfficialAt?: string }>(res)
+}
 
 export type BtechYear = "2nd Year" | "3rd Year" | "Final Year"
 export type TargetHiringTier =
@@ -69,11 +151,11 @@ export const DIAGNOSTIC_MCQS: DiagnosticMcq[] = [
     codeSnippet: "Constraints: 1 <= N <= 200,000 | Time Limit: 1.0s (~10⁸ ops)",
     options: [
       { id: "a", label: "O(N²) nested pair loops" },
-      { id: "b", label: "O(N log N) sorting or O(N) hash/two-pointer pass" },
-      { id: "c", label: "O(2^N) recursive subset enumeration" },
+      { id: "b", label: "O(2^N) recursive subset enumeration" },
+      { id: "c", label: "O(N log N) sorting or O(N) hash/two-pointer pass" },
       { id: "d", label: "O(N³) triple loop with break" },
     ],
-    correctOptionId: "b",
+    correctOptionId: "c",
     explanation:
       "At N = 2 × 10⁵, N² = 4 × 10¹⁰ operations (guaranteed TLE). O(N log N) is ~3.5 × 10⁶ operations and passes comfortably.",
     roadmapSlug: "dsa",
@@ -87,12 +169,12 @@ export const DIAGNOSTIC_MCQS: DiagnosticMcq[] = [
       "You need to count all contiguous subarrays whose sum equals K, and the input array contains negative numbers. Which pattern is guaranteed to work in O(N)?",
     codeSnippet: "nums = [3, -1, 2, -2, 4], K = 2",
     options: [
-      { id: "a", label: "Variable Sliding Window (expand right, shrink left)" },
-      { id: "b", label: "Prefix Sum + HashMap storing earlier prefix frequencies" },
+      { id: "a", label: "Prefix Sum + HashMap storing earlier prefix frequencies" },
+      { id: "b", label: "Variable Sliding Window (expand right, shrink left)" },
       { id: "c", label: "Sort the array first, then apply Two Pointers" },
       { id: "d", label: "Binary search on the array elements" },
     ],
-    correctOptionId: "b",
+    correctOptionId: "a",
     explanation:
       "Negative numbers break sliding window monotonicity, and sorting destroys contiguous subarray order. Prefix Sum + HashMap handles negatives in O(N).",
     roadmapSlug: "dsa",
@@ -124,11 +206,11 @@ export const DIAGNOSTIC_MCQS: DiagnosticMcq[] = [
       "A React dashboard calls `fetch('/api/orders')` inside `useEffect` without a dependency array. What bug happens in production?",
     options: [
       { id: "a", label: "The request never fires on mount" },
-      { id: "b", label: "Every state update re-triggers the effect, causing an infinite request loop" },
-      { id: "c", label: "React automatically caches the response forever" },
-      { id: "d", label: "CORS headers are stripped by the browser" },
+      { id: "b", label: "React automatically caches the response forever" },
+      { id: "c", label: "CORS headers are stripped by the browser" },
+      { id: "d", label: "Every state update re-triggers the effect, causing an infinite request loop" },
     ],
-    correctOptionId: "b",
+    correctOptionId: "d",
     explanation:
       "Omitting the dependency array runs the effect after every render; setting state from the fetch response immediately schedules another render and fetch.",
     roadmapSlug: "web-development",
@@ -184,10 +266,10 @@ export function computeDiagnosticResult({
   debugPassed: boolean
   elapsedSeconds: number
 }): DiagnosticResult {
-  const q1Correct = answers["diag-q1-complexity"] === "b"
-  const q2Correct = answers["diag-q2-trace"] === "b"
-  const q4Correct = answers["diag-q4-stack-web"] === "b"
-  const q5Correct = answers["diag-q5-stack-arch"] === "b"
+  const q1Correct = answers["diag-q1-complexity"] === DIAGNOSTIC_MCQS[0].correctOptionId
+  const q2Correct = answers["diag-q2-trace"] === DIAGNOSTIC_MCQS[1].correctOptionId
+  const q4Correct = answers["diag-q4-stack-web"] === DIAGNOSTIC_MCQS[2].correctOptionId
+  const q5Correct = answers["diag-q5-stack-arch"] === DIAGNOSTIC_MCQS[3].correctOptionId
 
   const complexityIntuition = q1Correct ? (q2Correct ? 94 : 78) : q2Correct ? 62 : 34
   const problemSolving = (q2Correct ? 48 : 18) + (debugPassed ? 48 : 16)
@@ -208,7 +290,7 @@ export function computeDiagnosticResult({
   )
 
   const readinessBand: DiagnosticResult["readinessBand"] =
-    overallScore >= 80 ? "Product-Ready" : overallScore >= 55 ? "Assessment-Ready" : "Foundation"
+    overallScore >= 80 ? "Product-Ready" : overallScore >= 50 ? "Assessment-Ready" : "Foundation"
 
   const studyPlan: StudyPlanStep[] = []
 
@@ -286,7 +368,7 @@ export function computeDiagnosticResult({
       href: "/programs/dsa#dsa-s5",
     },
     {
-      title: "Production Full-Stack Deployment & Capstone Proof",
+      title: "Production Full-Stack Deployment & Real Projects",
       reason: "Ship a mentor-verified repository + live deployment for your shareable SMK skill transcript.",
       programSlug: "web-development",
       stageId: "web-s4",

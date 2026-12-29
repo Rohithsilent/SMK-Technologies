@@ -6,4 +6,7 @@ dist/
 .env
 .env.local
 .env.*.local
+firebase-applet-config.json
+firestore-debug.log
+Screen Recording *.mp4
 

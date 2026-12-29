@@ -1,0 +1,355 @@
+import { useMemo, useState } from "react"
+import { useNavigate } from "react-router-dom"
+import {
+  ArrowUpRight,
+  Download,
+  Printer,
+  Search,
+  ShieldCheck,
+  TrendingUp,
+  Users,
+} from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { SAMPLE_COHORT_DATA } from "@/features/demo/demoFixtures"
+import { DemoShell } from "@/features/demo/DemoShell"
+import {
+  computeTierPercentages,
+  generateCohortCsv,
+  type ReadinessTier,
+} from "@/lib/tpoAnalytics"
+
+const TIER_FILTERS: Array<"All" | ReadinessTier> = [
+  "All",
+  "Product-Tier",
+  "Assessment-Ready",
+  "Foundation / At-Risk",
+]
+
+export function DemoTpoPage() {
+  const navigate = useNavigate()
+  const [searchQuery, setSearchQuery] = useState("")
+  const [tierFilter, setTierFilter] = useState<"All" | ReadinessTier>("All")
+  const [exportNote, setExportNote] = useState("")
+
+  const tierPct = useMemo(
+    () => computeTierPercentages(SAMPLE_COHORT_DATA.tierDistribution),
+    [],
+  )
+
+  const filteredStudents = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase()
+    return SAMPLE_COHORT_DATA.students.filter((stu) => {
+      const matchesTier = tierFilter === "All" || stu.tier === tierFilter
+      const matchesSearch =
+        !q ||
+        stu.name.toLowerCase().includes(q) ||
+        stu.rollNo.toLowerCase().includes(q) ||
+        stu.branch.toLowerCase().includes(q)
+      return matchesTier && matchesSearch
+    })
+  }, [searchQuery, tierFilter])
+
+  function handleDownloadCsv() {
+    const csv = generateCohortCsv(filteredStudents)
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement("a")
+    link.href = url
+    link.download = "smk-techvora-sample-naac-cohort-report.csv"
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    URL.revokeObjectURL(url)
+    setExportNote(`Exported ${filteredStudents.length} sample student records to CSV.`)
+    window.setTimeout(() => setExportNote(""), 3500)
+  }
+
+  return (
+    <DemoShell
+      activePath="/demo/tpo"
+      title={
+        <>
+          TPO Cohort <em className="hero-em not-italic">Command Center Demo</em>
+        </>
+      }
+      headerActions={
+        <>
+          <button
+            type="button"
+            onClick={handleDownloadCsv}
+            className="inline-flex items-center gap-1.5 rounded-[4px] border border-border px-3.5 py-2 text-sm font-medium text-foreground hover:border-accent hover:text-path-accent cursor-pointer"
+          >
+            <Download className="size-3.5" aria-hidden="true" />
+            Download Sample CSV
+          </button>
+          <Button type="button" size="sm" onClick={() => window.print()} className="cursor-pointer">
+            <Printer className="size-3.5" aria-hidden="true" />
+            Print PDF Report
+          </Button>
+        </>
+      }
+    >
+      {exportNote && (
+        <p className="mb-4 font-mono text-sm font-medium text-[var(--success-ink)]" role="status">
+          {exportNote}
+        </p>
+      )}
+
+      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="editorial-panel border p-5">
+          <p className="flex items-center gap-1.5 font-mono text-[13px] text-muted-foreground">
+            <Users className="size-3.5 text-path-accent" aria-hidden="true" />
+            Sample Cohort Size
+          </p>
+          <p className="mt-2 font-display text-4xl text-foreground tabular-nums">
+            {SAMPLE_COHORT_DATA.totalStudents}
+          </p>
+          <p className="mt-1 text-sm text-muted-foreground">3rd Year B.Tech · CSE / IT / AI&amp;DS / ECE</p>
+        </div>
+
+        <div className="editorial-panel border p-5">
+          <p className="flex items-center gap-1.5 font-mono text-[13px] text-muted-foreground">
+            <TrendingUp className="size-3.5 text-[var(--success-ink)]" aria-hidden="true" />
+            Product-Tier Ready
+          </p>
+          <p className="mt-2 font-display text-4xl text-foreground tabular-nums">
+            {SAMPLE_COHORT_DATA.tierDistribution.productReady}
+            <span className="ml-1.5 font-mono text-sm text-[var(--success-ink)]">
+              ({tierPct.productReadyPct}%)
+            </span>
+          </p>
+          <p className="mt-1 text-sm text-muted-foreground">≥ 80% OA &amp; Diagnostic benchmark</p>
+        </div>
+
+        <div className="editorial-panel border p-5">
+          <p className="flex items-center gap-1.5 font-mono text-[13px] text-muted-foreground">
+            <ShieldCheck className="size-3.5 text-[var(--svg-blue-ink)]" aria-hidden="true" />
+            Avg Timed OA Pass Rate
+          </p>
+          <p className="mt-2 font-display text-4xl text-foreground tabular-nums">
+            {SAMPLE_COHORT_DATA.avgOaPassRate}%
+          </p>
+          <p className="mt-1 text-sm text-muted-foreground">+35% improvement over 6 weeks</p>
+        </div>
+
+        <div className="editorial-panel border p-5">
+          <p className="font-mono text-[13px] text-muted-foreground">
+            Lab Attendance &amp; Drills
+          </p>
+          <p className="mt-2 font-display text-4xl text-foreground tabular-nums">
+            {SAMPLE_COHORT_DATA.avgAttendancePct}%
+          </p>
+          <p className="mt-1 text-sm text-muted-foreground">NAAC/NBA auditable log ready</p>
+        </div>
+      </section>
+
+      <section className="mt-5 grid gap-5 xl:grid-cols-[1.05fr_0.95fr]">
+        <div className="editorial-panel border p-6">
+          <p className="font-mono text-[13px] font-semibold text-path-accent">
+            Topic Bottleneck Heatmap
+          </p>
+          <h2 className="mt-1 font-display text-3xl text-foreground">
+            Where This Sample Batch Needs Remedial Labs
+          </h2>
+          <div className="mt-5 grid gap-3">
+            {SAMPLE_COHORT_DATA.bottlenecks.map((item) => (
+              <a
+                key={item.topic}
+                href={item.roadmapHref}
+                onClick={(e) => {
+                  e.preventDefault()
+                  navigate(item.roadmapHref)
+                }}
+                className="group block border border-border/80 bg-background/50 p-3.5 transition-colors hover:border-accent"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                  <div>
+                    <span className="font-semibold text-foreground group-hover:text-path-accent">
+                      {item.topic}
+                    </span>
+                    <span className="ml-2 font-mono text-[13px] text-muted-foreground">
+                      {item.track}
+                    </span>
+                  </div>
+                  <span
+                    className={`font-mono font-semibold tabular-nums ${
+                      item.passRatePct < 50 ? "text-path-accent" : "text-[var(--svg-blue-ink)]"
+                    }`}
+                  >
+                    {item.passRatePct}% pass · {item.studentsStruggling} struggling
+                  </span>
+                </div>
+                <div className="mt-2 h-2 w-full bg-border/45">
+                  <div
+                    className={
+                      item.passRatePct < 50 ? "h-full bg-accent" : "h-full bg-[var(--svg-blue)]"
+                    }
+                    style={{ width: `${item.passRatePct}%` }}
+                  />
+                </div>
+              </a>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-5">
+          <div className="editorial-panel border p-6">
+            <p className="font-mono text-[13px] font-semibold text-path-accent">
+              Batch Stratification
+            </p>
+            <h2 className="mt-1 font-display text-3xl text-foreground">Placement Readiness Tiers</h2>
+            <div className="mt-5 flex h-4 w-full overflow-hidden border border-border/80 bg-background">
+              <div style={{ width: `${tierPct.foundationPct}%` }} className="bg-accent" />
+              <div style={{ width: `${tierPct.assessmentReadyPct}%` }} className="bg-[var(--svg-blue)]" />
+              <div style={{ width: `${tierPct.productReadyPct}%` }} className="bg-emerald-500" />
+            </div>
+            <dl className="mt-4 grid grid-cols-3 gap-3 font-mono text-sm tabular-nums">
+              <div className="border border-border/70 bg-background/40 p-3">
+                <dt className="text-xs uppercase text-path-accent">Foundation</dt>
+                <dd className="mt-1 text-lg font-semibold text-foreground">
+                  {SAMPLE_COHORT_DATA.tierDistribution.foundation} ({tierPct.foundationPct}%)
+                </dd>
+              </div>
+              <div className="border border-border/70 bg-background/40 p-3">
+                <dt className="text-xs uppercase text-[var(--svg-blue-ink)]">Core Ready</dt>
+                <dd className="mt-1 text-lg font-semibold text-foreground">
+                  {SAMPLE_COHORT_DATA.tierDistribution.assessmentReady} ({tierPct.assessmentReadyPct}%)
+                </dd>
+              </div>
+              <div className="border border-border/70 bg-background/40 p-3">
+                <dt className="text-xs uppercase text-[var(--success-ink)]">Product-Tier</dt>
+                <dd className="mt-1 text-lg font-semibold text-foreground">
+                  {SAMPLE_COHORT_DATA.tierDistribution.productReady} ({tierPct.productReadyPct}%)
+                </dd>
+              </div>
+            </dl>
+          </div>
+
+          <div className="editorial-panel flex-1 border p-6">
+            <p className="font-mono text-[13px] font-semibold text-path-accent">
+              Weekly Progression
+            </p>
+            <h2 className="mt-1 font-display text-3xl text-foreground">
+              6-Week Timed OA Pass Rate
+            </h2>
+            <div className="mt-5 flex h-44 items-end gap-3 border border-border/70 bg-background/50 px-4 pb-3 pt-6">
+              {SAMPLE_COHORT_DATA.oaTrend.map((pt) => (
+                <div key={pt.week} className="flex flex-1 flex-col items-center gap-1.5">
+                  <span className="font-mono text-[13px] font-semibold text-foreground tabular-nums">
+                    {pt.passRatePct}%
+                  </span>
+                  <div className="flex h-28 w-full items-end bg-border/30">
+                    <div className="w-full bg-[var(--svg-blue)]" style={{ height: `${pt.passRatePct}%` }} />
+                  </div>
+                  <span className="font-mono text-[13px] text-muted-foreground">{pt.week}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="editorial-panel mt-5 border p-6">
+        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border/80 pb-5">
+          <div>
+            <p className="font-mono text-[13px] font-semibold text-path-accent">
+              Sample Audit Matrix
+            </p>
+            <h2 className="mt-1 font-display text-3xl text-foreground">
+              OA Scoreboard &amp; Attendance Roster
+            </h2>
+          </div>
+          <div className="flex flex-wrap items-center gap-2.5 print:hidden">
+            <div className="relative">
+              <Search
+                className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
+                aria-hidden="true"
+              />
+              <input
+                id="demo-tpo-roster-search"
+                name="rosterSearch"
+                type="search"
+                aria-label="Search demo student roster"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search roll no, name, branch..."
+                className="form-control py-1.5 pl-9 pr-3 text-sm"
+              />
+            </div>
+            <div className="inline-flex flex-wrap rounded-[4px] border border-border p-0.5">
+              {TIER_FILTERS.map((tf) => (
+                <button
+                  key={tf}
+                  type="button"
+                  onClick={() => setTierFilter(tf)}
+                  className={`rounded-[3px] px-2.5 py-1 text-[13px] font-medium cursor-pointer ${
+                    tierFilter === tf
+                      ? "bg-primary text-primary-foreground"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {tf}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-4 overflow-x-auto">
+          <table className="w-full border-collapse text-left text-sm">
+            <thead>
+              <tr className="border-b border-border font-mono text-[13px] text-muted-foreground">
+                <th className="py-3 pr-4">Roll No</th>
+                <th className="py-3 pr-4">Student</th>
+                <th className="py-3 pr-4">Branch</th>
+                <th className="py-3 pr-4">Tier</th>
+                <th className="py-3 pr-4 text-right">Diagnostic</th>
+                <th className="py-3 pr-4 text-right">Verified Topics</th>
+                <th className="py-3 pr-4 text-right">OA Pass</th>
+                <th className="py-3 pr-4 text-right">Attendance</th>
+                <th className="py-3 pr-4">Capstone</th>
+                <th className="py-3 text-right print:hidden">Sample Proof</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border/70 tabular-nums">
+              {filteredStudents.map((stu) => (
+                <tr key={stu.id} className="hover:bg-foreground/[0.03]">
+                  <td className="py-3 pr-4 font-mono text-muted-foreground">{stu.rollNo}</td>
+                  <td className="py-3 pr-4 font-medium text-foreground">{stu.name}</td>
+                  <td className="py-3 pr-4 font-mono text-muted-foreground">{stu.branch}</td>
+                  <td className="py-3 pr-4">
+                    <span
+                      className={`font-mono text-[13px] font-semibold ${
+                        stu.tier === "Product-Tier"
+                          ? "text-[var(--success-ink)]"
+                          : stu.tier === "Assessment-Ready"
+                            ? "text-[var(--svg-blue-ink)]"
+                            : "text-path-accent"
+                      }`}
+                    >
+                      {stu.tier}
+                    </span>
+                  </td>
+                  <td className="py-3 pr-4 text-right font-mono">{stu.diagnosticScore}%</td>
+                  <td className="py-3 pr-4 text-right font-mono">{stu.verifiedTopics}</td>
+                  <td className="py-3 pr-4 text-right font-mono font-semibold">{stu.oaPassRate}%</td>
+                  <td className="py-3 pr-4 text-right font-mono">{stu.attendancePct}%</td>
+                  <td className="py-3 pr-4 text-muted-foreground">{stu.capstoneStatus}</td>
+                  <td className="py-3 text-right print:hidden">
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/demo/transcript/${stu.handle}`)}
+                      className="inline-flex items-center gap-1 font-mono text-[13px] font-medium text-path-accent hover:underline cursor-pointer"
+                    >
+                      View <ArrowUpRight className="size-3" aria-hidden="true" />
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </DemoShell>
+  )
+}

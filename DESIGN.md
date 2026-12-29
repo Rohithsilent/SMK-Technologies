@@ -25,7 +25,7 @@ Theme values are CSS HSL components and semantic surface tokens in `src/index.cs
 
 - Responsive Vite + React + TypeScript site with client-side SPA routing between `/` and `/programs/{slug}`, built with Tailwind CSS v4 utilities and `src/components/ui/button.tsx` CVA variants.
 - **Home**:
-  - `CelestialAtmosphere`: mounts only the active theme's video with explicit poster frames (`/night-hero-frame.png`, `/day-time-poster.jpg`), scroll parallax, and static poster fallback under `prefers-reduced-motion`.
+  - `CelestialAtmosphere`: mounts only the active theme's video with explicit poster frames (`/night-hero-frame.jpg`, `/day-time-poster.jpg`), scroll parallax, and static poster fallback under `prefers-reduced-motion`.
   - `#programs`: 4 kinetic SVG platform cards (`0px` sharp geometry, hairline specular borders, magnetic pointer tracking, SPA navigation).
   - `#approach` (`ApproachShowcase`): interactive 3-stage showcase (visual pointer dry-run, brute vs optimal code diff, interview rubric).
   - `#campus` (`CampusBlueprint`): interactive batch configurator (`2nd Year`, `3rd Year`, `Final Year`) that prefills `#contact`.

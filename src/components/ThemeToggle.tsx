@@ -16,10 +16,10 @@ export default function ThemeToggle({ className = "" }: ThemeToggleProps) {
       aria-checked={isLight}
       aria-label={isLight ? "Switch to dark night mode" : "Switch to light day mode"}
       title={isLight ? "Switch to Night Mode" : "Switch to Day Mode"}
-      className={`theme-switch group relative inline-flex h-9 w-[68px] shrink-0 items-center justify-between overflow-hidden rounded-[4px] p-[3px] cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:scale-[0.97] ${
+      className={`theme-switch group relative inline-flex h-10 w-[68px] shrink-0 items-center justify-between overflow-hidden rounded-[4px] p-[3px] cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:scale-[0.97] sm:h-9 ${
         isLight
-          ? "border border-[#00063D]/25 bg-[#F0F6FF] hover:border-[#00063D]/55"
-          : "border border-indigo-200/25 bg-[#070D36]/85 hover:border-indigo-200/55"
+          ? "border border-border bg-secondary hover:border-foreground/45"
+          : "border border-border bg-secondary/85 hover:border-foreground/45"
       } ${isTransitioning ? "is-switching" : ""} ${className}`}
     >
       {/* Horizon Energy Sweep on Toggle */}
@@ -33,18 +33,18 @@ export default function ThemeToggle({ className = "" }: ThemeToggleProps) {
         aria-hidden="true"
         className={`theme-switch-shuttle pointer-events-none absolute left-[3px] top-[3px] bottom-[3px] w-[29px] rounded-[3px] ${
           isLight
-            ? "translate-x-[31px] bg-[#00063D] shadow-[0_2px_8px_rgba(0,6,61,0.22)]"
-            : "translate-x-0 bg-white shadow-[0_2px_10px_rgba(0,0,0,0.45)]"
+            ? "translate-x-[31px] bg-primary shadow-[0_2px_8px_rgba(0,6,61,0.22)]"
+            : "translate-x-0 bg-primary shadow-[0_2px_10px_rgba(0,0,0,0.45)]"
         }`}
       />
 
       {/* Left Slot: Night Moon */}
       <span
         aria-hidden="true"
-        className={`relative z-10 flex h-full w-[29px] items-center justify-center transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        className={`relative z-10 flex h-full w-[29px] items-center justify-center transition-[transform,color] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           !isLight
-            ? "scale-100 text-[#00063D]"
-            : "scale-90 text-[#00063D]/45 group-hover:text-[#00063D]/80"
+            ? "scale-100 text-primary-foreground"
+            : "scale-90 text-foreground/45 group-hover:text-foreground/80"
         }`}
       >
         <svg
@@ -65,7 +65,7 @@ export default function ThemeToggle({ className = "" }: ThemeToggleProps) {
           />
           <path
             d="M19 3v3M17.5 4.5h3"
-            stroke={!isLight ? "#FA4028" : "currentColor"}
+            stroke={!isLight ? "hsl(var(--accent))" : "currentColor"}
             strokeWidth="2"
           />
         </svg>
@@ -74,10 +74,10 @@ export default function ThemeToggle({ className = "" }: ThemeToggleProps) {
       {/* Right Slot: Day Sun */}
       <span
         aria-hidden="true"
-        className={`relative z-10 flex h-full w-[29px] items-center justify-center transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        className={`relative z-10 flex h-full w-[29px] items-center justify-center transition-[transform,color] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           isLight
-            ? "scale-100 text-white"
-            : "scale-90 text-indigo-200/55 group-hover:text-white/85"
+            ? "scale-100 text-primary-foreground"
+            : "scale-90 text-muted-foreground/65 group-hover:text-foreground/85"
         }`}
       >
         <svg

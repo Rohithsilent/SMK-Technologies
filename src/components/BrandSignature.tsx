@@ -42,11 +42,11 @@ export default function BrandSignature({
         SMK
       </span>
       <span className="flex flex-col justify-center gap-0.5 border-l border-foreground/30 pl-2.5 sm:pl-3">
-        <span className="text-[11px] font-semibold uppercase leading-none tracking-[0.18em]">
+        <span className="text-[13px] font-semibold uppercase leading-none tracking-[0.18em]">
           TechVora
         </span>
         {!compact && (
-          <span className="hidden whitespace-nowrap text-[10px] font-medium uppercase leading-none tracking-[0.1em] text-foreground/65 sm:block">
+          <span className="hidden whitespace-nowrap text-xs font-medium uppercase leading-none tracking-[0.1em] text-foreground/65 sm:block">
             Skills · Mentorship · Knowledge
           </span>
         )}

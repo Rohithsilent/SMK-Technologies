@@ -32,15 +32,46 @@ export interface CodeRunResult {
   outcomes: TestCaseOutcome[]
 }
 
+function isValidFunctionIdentifier(name: string): boolean {
+  return /^[a-zA-Z_][a-zA-Z0-9_]{0,63}$/.test(name)
+}
+
+function stripPythonCommentOutsideStrings(line: string): string {
+  let quote: "'" | '"' | null = null
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i]
+    if (quote) {
+      if (ch === "\\" && i + 1 < line.length) {
+        i += 1
+        continue
+      }
+      if (ch === quote) quote = null
+    } else {
+      if (ch === "'" || ch === '"') quote = ch
+      else if (ch === "#") return line.slice(0, i)
+    }
+  }
+  return line
+}
+
 function deepEqual(a: unknown, b: unknown, unordered = false): boolean {
   if (Object.is(a, b)) return true
   if (typeof a !== typeof b || a === null || b === null) return false
   if (Array.isArray(a) && Array.isArray(b)) {
     if (a.length !== b.length) return false
     if (unordered) {
-      const sa = [...a].sort((x, y) => String(x).localeCompare(String(y)))
-      const sb = [...b].sort((x, y) => String(x).localeCompare(String(y)))
-      return sa.every((val, i) => deepEqual(val, sb[i], false))
+      const normalize = (val: unknown): unknown => {
+        if (!Array.isArray(val)) return val
+        return [...val]
+          .map(normalize)
+          .sort((x, y) => {
+            if (typeof x === "number" && typeof y === "number") return x - y
+            return JSON.stringify(x).localeCompare(JSON.stringify(y))
+          })
+      }
+      const na = normalize(a) as unknown[]
+      const nb = normalize(b) as unknown[]
+      return na.every((val, i) => deepEqual(val, nb[i], false))
     }
     return a.every((val, i) => deepEqual(val, b[i], false))
   }
@@ -122,15 +153,16 @@ export function transpilePythonToJs(pythonCode: string, expectedFnName: string):
     // Handle `a not in b` and `a in b`
     e = e.replace(/([a-zA-Z0-9_.\[\]'"]+)\s+not\s+in\s+([a-zA-Z0-9_.\[\]()]+)/g, "(!__in($1, $2))")
     e = e.replace(/([a-zA-Z0-9_.\[\]'"]+)\s+in\s+([a-zA-Z0-9_.\[\]()]+)/g, "__in($1, $2)")
-    // Floor division a // b
-    e = e.replace(/([^/\s]+)\s*\/\/\s*([^/\s,)]+)/g, "Math.floor(($1) / ($2))")
+    // Floor division: handle parenthesized LHS `(l + r) // 2` and token LHS `n // 2` (skip URLs like http://)
+    e = e.replace(/\(([^()]+)\)\s*\/\/\s*([^/\s,)]+)/g, "Math.floor(($1) / ($2))")
+    e = e.replace(/(?<!:)([a-zA-Z0-9_.\[\]]+)\s*\/\/\s*([^/\s,)]+)/g, "Math.floor(($1) / ($2))")
     e = e.replace(/\band\b/g, "&&").replace(/\bor\b/g, "||").replace(/\bnot\b/g, "!")
     return e
   }
 
   for (const rawLine of rawLines) {
     // Strip trailing comments outside strings
-    const cleanedLine = rawLine.replace(/#.*$/, "")
+    const cleanedLine = stripPythonCommentOutsideStrings(rawLine)
     if (!cleanedLine.trim()) continue
 
     const indent = cleanedLine.match(/^(\s*)/)?.[1].replace(/\t/g, "  ").length ?? 0
@@ -313,6 +345,9 @@ export function transpileClikeToJs(
     code = code.replace(/(\w+)\.count\(([^)]+)\)/g, "$1.has($2)")
     code = code.replace(/(\w+)\.find\(([^)]+)\)\s*!=\s*\1\.end\(\)/g, "$1.has($2)")
     code = code.replace(/(\w+)\.push_back\(/g, "$1.push(")
+    code = code.replace(/(\w+)\.pop_back\(\)/g, "$1.pop()")
+    code = code.replace(/(\w+)\.back\(\)/g, "$1[$1.length - 1]")
+    code = code.replace(/\(int\)\s*/g, "")
     code = code.replace(/(\w+)\.size\(\)/g, "$1.length")
     code = code.replace(/(\w+)\.empty\(\)/g, "($1.length === 0)")
     code = code.replace(/(\w+)\.top\(\)/g, "$1[$1.length - 1]")
@@ -320,11 +355,11 @@ export function transpileClikeToJs(
     code = code.replace(/(\w+)\.erase\(/g, "$1.delete(")
     // Map indexing seen[x] = i and seen[nums[i]] (supports 1-level nested brackets)
     code = code.replace(
-      /(\bseen|\bfreq|\bmap|\bidxMap|\blastSeen)\[((?:[^\[\]]|\[[^\]]*\])+)\]\s*=\s*([^;]+);/g,
+      /(\bseen|\bfreq|\bmap|\bidxMap|\blastSeen|\blast)\[((?:[^\[\]]|\[[^\]]*\])+)\]\s*=\s*([^;]+);/g,
       "$1.set($2, $3);",
     )
     code = code.replace(
-      /(\bseen|\bfreq|\bmap|\bidxMap|\blastSeen)\[((?:[^\[\]]|\[[^\]]*\])+)\]/g,
+      /(\bseen|\bfreq|\bmap|\bidxMap|\blastSeen|\blast)\[((?:[^\[\]]|\[[^\]]*\])+)\]/g,
       "($1.get($2) ?? 0)",
     )
     code = code.replace(/return\s*\{([^}]*)\}\s*;/g, "return [$1];")
@@ -332,6 +367,8 @@ export function transpileClikeToJs(
     code = code.replace(/\bINT_MAX\b/g, "Infinity")
     code = code.replace(/\bstd::max\b|\bmax\(/g, (m) => (m.includes("(") ? "Math.max(" : "Math.max"))
     code = code.replace(/\bstd::min\b|\bmin\(/g, (m) => (m.includes("(") ? "Math.min(" : "Math.min"))
+    // Integer midpoint division in C++
+    code = code.replace(/(\([^)]+\))\s*\/\s*2\b/g, "Math.trunc($1 / 2)")
   } else {
     // Java
     code = code.replace(/Map<[^>]+>\s+(\w+)\s*=\s*new\s+HashMap<[^>]*>\(\)\s*;/g, "const $1 = new Map();")
@@ -352,6 +389,8 @@ export function transpileClikeToJs(
     code = code.replace(/new\s+int\[\]\s*\{([^}]*)\}/g, "[$1]")
     code = code.replace(/Integer\.MIN_VALUE/g, "-Infinity")
     code = code.replace(/Integer\.MAX_VALUE/g, "Infinity")
+    // Integer midpoint division in Java
+    code = code.replace(/(\([^)]+\))\s*\/\s*2\b/g, "Math.trunc($1 / 2)")
   }
 
   return `${code}\nreturn typeof ${expectedFnName} === 'function' ? ${expectedFnName} : null;`
@@ -362,20 +401,28 @@ function executeInWorker(
   testCases: CodeTestCase[],
   timeoutMs = 2000,
 ): Promise<{ compileError?: string; outcomes: TestCaseOutcome[]; totalRuntimeMs: number }> {
-  // Fallback for Node unit tests where Worker/Blob URL is unavailable
-  if (typeof Worker === "undefined" || typeof Blob === "undefined" || typeof URL === "undefined") {
+  // Node unit-test runner path only (never executes untrusted user code on browser main thread)
+  if (typeof window === "undefined" || typeof document === "undefined") {
     return executeDirectlyInMemory(jsFactoryBody, testCases)
   }
 
+  // Opaque-origin sandboxed iframe (`sandbox="allow-scripts"`, NO `allow-same-origin`):
+  // blocks access to parent DOM, localStorage, indexedDB (Firebase Auth tokens), and same-origin /api/*.
   return new Promise((resolve) => {
-    const workerScript = `
-      self.onmessage = function(e) {
+    const reqId = `js_${Math.random().toString(36).slice(2)}_${Date.now().toString(36)}`
+    const iframe = document.createElement("iframe")
+    iframe.setAttribute("sandbox", "allow-scripts")
+    iframe.setAttribute("aria-hidden", "true")
+    iframe.style.display = "none"
+    iframe.srcdoc = `<!doctype html><html><head><meta charset="utf-8"></head><body><script>
+      window.addEventListener("message", function(e) {
+        if (!e.data || e.data.reqId !== ${JSON.stringify(reqId)}) return;
         const { jsFactoryBody, testCases } = e.data;
         try {
           const factory = new Function(jsFactoryBody);
           const fn = factory();
-          if (typeof fn !== 'function') {
-            self.postMessage({ compileError: 'Expected function definition was not found. Check the function name and syntax.' });
+          if (typeof fn !== "function") {
+            parent.postMessage({ reqId: e.data.reqId, compileError: "Expected function definition was not found. Check the function name and syntax." }, "*");
             return;
           }
           const results = [];
@@ -394,19 +441,25 @@ function executeInWorker(
               results.push({ id: tc.id, error: err && err.message ? err.message : String(err), runtimeMs: dt });
             }
           }
-          self.postMessage({ results, totalRuntimeMs: Number(totalMs.toFixed(2)) });
+          parent.postMessage({ reqId: e.data.reqId, results, totalRuntimeMs: Number(totalMs.toFixed(2)) }, "*");
         } catch (err) {
-          self.postMessage({ compileError: err && err.message ? err.message : String(err) });
+          parent.postMessage({ reqId: e.data.reqId, compileError: err && err.message ? err.message : String(err) }, "*");
         }
-      };
-    `
-    const blob = new Blob([workerScript], { type: "application/javascript" })
-    const url = URL.createObjectURL(blob)
-    const worker = new Worker(url)
+      });
+      parent.postMessage({ reqId: ${JSON.stringify(reqId)}, ready: true }, "*");
+    </script></body></html>`
+
+    let settled = false
+    const cleanup = () => {
+      window.removeEventListener("message", onMessage)
+      window.clearTimeout(timer)
+      if (iframe.parentNode) iframe.parentNode.removeChild(iframe)
+    }
 
     const timer = window.setTimeout(() => {
-      worker.terminate()
-      URL.revokeObjectURL(url)
+      if (settled) return
+      settled = true
+      cleanup()
       resolve({
         compileError: "Time Limit Exceeded (2000 ms). Check for infinite loops or high time complexity.",
         outcomes: [],
@@ -414,10 +467,21 @@ function executeInWorker(
       })
     }, timeoutMs)
 
-    worker.onmessage = (event: MessageEvent<{ compileError?: string; results?: Array<{ id: string; actual?: unknown; error?: string; runtimeMs: number }>; totalRuntimeMs?: number }>) => {
-      window.clearTimeout(timer)
-      worker.terminate()
-      URL.revokeObjectURL(url)
+    const onMessage = (event: MessageEvent<{
+      reqId?: string
+      ready?: boolean
+      compileError?: string
+      results?: Array<{ id: string; actual?: unknown; error?: string; runtimeMs: number }>
+      totalRuntimeMs?: number
+    }>) => {
+      if (event.source !== iframe.contentWindow || event.data?.reqId !== reqId) return
+      if (event.data.ready) {
+        iframe.contentWindow?.postMessage({ reqId, jsFactoryBody, testCases }, "*")
+        return
+      }
+      if (settled) return
+      settled = true
+      cleanup()
 
       const data = event.data
       if (data.compileError) {
@@ -428,30 +492,30 @@ function executeInWorker(
       const rawResults = data.results ?? []
       const outcomes: TestCaseOutcome[] = testCases.map((tc) => {
         const match = rawResults.find((r) => r.id === tc.id)
-        const inputDisplay = tc.args.map(formatVal).join(", ")
-        const expectedDisplay = formatVal(tc.expected)
+        const inputDisplay = tc.hidden ? "Hidden" : tc.args.map(formatVal).join(", ")
+        const expectedDisplay = tc.hidden ? "Hidden" : formatVal(tc.expected)
         if (!match || match.error) {
           return {
             id: tc.id,
-            label: tc.label,
+            label: tc.hidden ? "Hidden test case" : tc.label,
             hidden: Boolean(tc.hidden),
             passed: false,
             inputDisplay,
             expectedDisplay,
-            actualDisplay: "Runtime Error",
-            error: match?.error ?? "No result returned",
+            actualDisplay: tc.hidden ? "Failed" : "Runtime Error",
+            error: tc.hidden ? undefined : (match?.error ?? "No result returned"),
             runtimeMs: match?.runtimeMs ?? 0,
           }
         }
         const passed = deepEqual(match.actual, tc.expected, tc.compareUnordered)
         return {
           id: tc.id,
-          label: tc.label,
+          label: tc.hidden ? "Hidden test case" : tc.label,
           hidden: Boolean(tc.hidden),
           passed,
           inputDisplay,
           expectedDisplay,
-          actualDisplay: formatVal(match.actual),
+          actualDisplay: tc.hidden ? (passed ? "Passed" : "Failed") : formatVal(match.actual),
           runtimeMs: match.runtimeMs,
         }
       })
@@ -462,18 +526,8 @@ function executeInWorker(
       })
     }
 
-    worker.onerror = (err) => {
-      window.clearTimeout(timer)
-      worker.terminate()
-      URL.revokeObjectURL(url)
-      resolve({
-        compileError: err.message || "Sandbox execution error",
-        outcomes: [],
-        totalRuntimeMs: 0,
-      })
-    }
-
-    worker.postMessage({ jsFactoryBody, testCases })
+    window.addEventListener("message", onMessage)
+    document.body.appendChild(iframe)
   })
 }
 
@@ -536,16 +590,271 @@ async function executeDirectlyInMemory(
   }
 }
 
+let cachedPyodideIframe: HTMLIFrameElement | null = null
+let pyodideCooldownUntil = 0
+let activePyodideRuns = 0
+
+function resetPyodideWorker() {
+  if (cachedPyodideIframe) {
+    if (cachedPyodideIframe.parentNode) {
+      cachedPyodideIframe.parentNode.removeChild(cachedPyodideIframe)
+    }
+    cachedPyodideIframe = null
+  }
+}
+
+function getOrCreatePyodideIframe(): HTMLIFrameElement {
+  if (cachedPyodideIframe && cachedPyodideIframe.contentWindow) return cachedPyodideIframe
+  const iframe = document.createElement("iframe")
+  // Opaque-origin sandbox: user Python (even `import js`) cannot access parent DOM, localStorage, indexedDB, or /api/*.
+  iframe.setAttribute("sandbox", "allow-scripts")
+  iframe.setAttribute("aria-hidden", "true")
+  iframe.style.display = "none"
+  iframe.srcdoc = `<!doctype html><html><head><meta charset="utf-8"><script src="https://cdn.jsdelivr.net/pyodide/v0.27.4/full/pyodide.js"></script></head><body><script>
+    let pyodideReadyPromise = null;
+    async function ensurePyodide() {
+      if (!pyodideReadyPromise) {
+        if (typeof loadPyodide !== "function") {
+          throw new Error("Pyodide runtime failed to load.");
+        }
+        pyodideReadyPromise = loadPyodide({ indexURL: "https://cdn.jsdelivr.net/pyodide/v0.27.4/full/" });
+      }
+      return pyodideReadyPromise;
+    }
+
+    window.addEventListener("message", async function(e) {
+      if (!e.data || !e.data.reqId) return;
+      const { reqId, code, functionName, testCases } = e.data;
+      try {
+        const pyodide = await ensurePyodide();
+        const runnerPy = [
+          "import json, time",
+          "def __smk_run(user_code, fn_name, cases_json):",
+          "  ns = {}",
+          "  try:",
+          "    exec(user_code, ns)",
+          "  except Exception as exc:",
+          "    return json.dumps({'compileError': type(exc).__name__ + ': ' + str(exc)})",
+          "  fn = ns.get(fn_name)",
+          "  if not callable(fn):",
+          "    return json.dumps({'compileError': 'Expected function ' + fn_name + '() was not defined.'})",
+          "  cases = json.loads(cases_json)",
+          "  results = []",
+          "  total_ms = 0.0",
+          "  for tc in cases:",
+          "    t0 = time.perf_counter()",
+          "    try:",
+          "      actual = fn(*tc['args'])",
+          "      dt = max(0.05, round((time.perf_counter() - t0) * 1000.0, 2))",
+          "      total_ms += dt",
+          "      results.append({'id': tc['id'], 'actualJson': json.dumps(actual), 'runtimeMs': dt})",
+          "    except Exception as exc:",
+          "      dt = max(0.05, round((time.perf_counter() - t0) * 1000.0, 2))",
+          "      total_ms += dt",
+          "      results.append({'id': tc['id'], 'error': type(exc).__name__ + ': ' + str(exc), 'runtimeMs': dt})",
+          "  return json.dumps({'results': results, 'totalRuntimeMs': round(total_ms, 2)})",
+        ].join("\\n");
+        pyodide.runPython(runnerPy);
+        const runFn = pyodide.globals.get("__smk_run");
+        const payloadStr = runFn(code, functionName, JSON.stringify(testCases));
+        parent.postMessage({ reqId, payload: JSON.parse(payloadStr) }, "*");
+      } catch (err) {
+        parent.postMessage({
+          reqId,
+          loaderError: err && err.message ? err.message : String(err),
+        }, "*");
+      }
+    });
+    parent.postMessage({ pyodideIframeReady: true }, "*");
+  </script></body></html>`
+  document.body.appendChild(iframe)
+  cachedPyodideIframe = iframe
+  return iframe
+}
+
+async function executePythonWithPyodide(
+  code: string,
+  functionName: string,
+  testCases: CodeTestCase[],
+): Promise<{
+  fallback?: boolean
+  compileError?: string
+  outcomes: TestCaseOutcome[]
+  totalRuntimeMs: number
+}> {
+  if (
+    Date.now() < pyodideCooldownUntil ||
+    typeof window === "undefined" ||
+    typeof document === "undefined"
+  ) {
+    return { fallback: true, outcomes: [], totalRuntimeMs: 0 }
+  }
+
+  return new Promise((resolve) => {
+    const reqId = `py_${Math.random().toString(36).slice(2)}_${Date.now().toString(36)}`
+    let settled = false
+    let iframe: HTMLIFrameElement
+    try {
+      iframe = getOrCreatePyodideIframe()
+    } catch {
+      pyodideCooldownUntil = Date.now() + 30_000
+      resolve({ fallback: true, outcomes: [], totalRuntimeMs: 0 })
+      return
+    }
+
+    activePyodideRuns += 1
+    const timeoutMs = 12000
+    const finish = (res: {
+      fallback?: boolean
+      compileError?: string
+      outcomes: TestCaseOutcome[]
+      totalRuntimeMs: number
+    }) => {
+      if (settled) return
+      settled = true
+      activePyodideRuns = Math.max(0, activePyodideRuns - 1)
+      window.clearTimeout(timer)
+      window.removeEventListener("message", onMessage)
+      resolve(res)
+    }
+
+    const timer = window.setTimeout(() => {
+      if (activePyodideRuns <= 1) resetPyodideWorker()
+      finish({
+        compileError: "Time Limit Exceeded (execution exceeded timeout — check for infinite loops).",
+        outcomes: [],
+        totalRuntimeMs: timeoutMs,
+      })
+    }, timeoutMs)
+
+    const onMessage = (event: MessageEvent<{
+      reqId?: string
+      pyodideIframeReady?: boolean
+      loaderError?: string
+      payload?: {
+        compileError?: string
+        results?: { id: string; actualJson?: string; error?: string; runtimeMs: number }[]
+        totalRuntimeMs?: number
+      }
+    }>) => {
+      if (event.source !== iframe.contentWindow) return
+      if (event.data?.pyodideIframeReady) {
+        iframe.contentWindow?.postMessage({ reqId, code, functionName, testCases }, "*")
+        return
+      }
+      if (event.data?.reqId !== reqId || settled) return
+
+      if (event.data.loaderError) {
+        pyodideCooldownUntil = Date.now() + 30_000
+        if (activePyodideRuns <= 1) resetPyodideWorker()
+        finish({ fallback: true, outcomes: [], totalRuntimeMs: 0 })
+        return
+      }
+
+      const payload = event.data.payload
+      if (!payload) {
+        finish({ fallback: true, outcomes: [], totalRuntimeMs: 0 })
+        return
+      }
+      if (payload.compileError) {
+        finish({ compileError: payload.compileError, outcomes: [], totalRuntimeMs: 0 })
+        return
+      }
+
+      const rawResults = payload.results ?? []
+      const outcomes: TestCaseOutcome[] = testCases.map((tc) => {
+        const match = rawResults.find((r) => r.id === tc.id)
+        const inputDisplay = tc.hidden ? "Hidden" : tc.args.map(formatVal).join(", ")
+        const expectedDisplay = tc.hidden ? "Hidden" : formatVal(tc.expected)
+        if (!match || match.error) {
+          return {
+            id: tc.id,
+            label: tc.hidden ? "Hidden test case" : tc.label,
+            hidden: Boolean(tc.hidden),
+            passed: false,
+            inputDisplay,
+            expectedDisplay,
+            actualDisplay: tc.hidden ? "Failed" : "Runtime Error",
+            error: tc.hidden ? undefined : (match?.error ?? "No result returned"),
+            runtimeMs: match?.runtimeMs ?? 0,
+          }
+        }
+        let actual: unknown = undefined
+        if (match.actualJson !== undefined) {
+          try {
+            actual = JSON.parse(match.actualJson)
+          } catch {
+            actual = match.actualJson
+          }
+        }
+        const passed = deepEqual(actual, tc.expected, tc.compareUnordered)
+        return {
+          id: tc.id,
+          label: tc.hidden ? "Hidden test case" : tc.label,
+          hidden: Boolean(tc.hidden),
+          passed,
+          inputDisplay,
+          expectedDisplay,
+          actualDisplay: tc.hidden ? (passed ? "Passed" : "Failed") : formatVal(actual),
+          runtimeMs: match.runtimeMs,
+        }
+      })
+
+      finish({
+        outcomes,
+        totalRuntimeMs: payload.totalRuntimeMs ?? 0,
+      })
+    }
+
+    window.addEventListener("message", onMessage)
+    // If iframe already finished loading, dispatch immediately
+    iframe.contentWindow?.postMessage({ reqId, code, functionName, testCases }, "*")
+  })
+}
+
+async function executeViaRemoteProxy(
+  language: "cpp" | "java",
+  code: string,
+  functionName: string,
+  testCases: CodeTestCase[],
+  authToken?: string,
+): Promise<CodeRunResult | null> {
+  if (typeof window === "undefined" || typeof fetch === "undefined") return null
+  const endpoint = import.meta.env.VITE_CODE_EXEC_ENDPOINT || "/api/execute"
+  const controller = new AbortController()
+  const timer = window.setTimeout(() => controller.abort(), 7000)
+  try {
+    const headers: Record<string, string> = { "Content-Type": "application/json" }
+    if (authToken) headers.Authorization = `Bearer ${authToken}`
+    const resp = await fetch(endpoint, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ language, code, functionName, testCases }),
+      signal: controller.signal,
+    })
+    if (!resp.ok) return null
+    const data = (await resp.json()) as CodeRunResult
+    if (typeof data.passedCount !== "number" || !Array.isArray(data.outcomes)) return null
+    return data
+  } catch {
+    return null
+  } finally {
+    window.clearTimeout(timer)
+  }
+}
+
 export async function runSandboxedCode({
   language,
   code,
   functionName,
   testCases,
+  authToken,
 }: {
   language: SupportedLanguage
   code: string
   functionName: string
   testCases: CodeTestCase[]
+  authToken?: string
 }): Promise<CodeRunResult> {
   if (!code.trim()) {
     return {
@@ -559,7 +868,55 @@ export async function runSandboxedCode({
       outcomes: [],
     }
   }
+  if (!isValidFunctionIdentifier(functionName)) {
+    return {
+      language,
+      engineLabel: "SMK Browser Sandbox",
+      passedCount: 0,
+      totalCount: testCases.length,
+      allPassed: false,
+      totalRuntimeMs: 0,
+      compileError: "Invalid function name identifier.",
+      outcomes: [],
+    }
+  }
 
+  // 1. Real CPython execution in-browser via sandboxed Pyodide iframe when available
+  if (language === "python") {
+    const pyodideRes = await executePythonWithPyodide(code, functionName, testCases)
+    if (!pyodideRes.fallback) {
+      if (pyodideRes.compileError) {
+        return {
+          language,
+          engineLabel: "Pyodide CPython 3.12",
+          passedCount: 0,
+          totalCount: testCases.length,
+          allPassed: false,
+          totalRuntimeMs: pyodideRes.totalRuntimeMs,
+          compileError: pyodideRes.compileError,
+          outcomes: [],
+        }
+      }
+      const passedCount = pyodideRes.outcomes.filter((o) => o.passed).length
+      return {
+        language,
+        engineLabel: "Pyodide CPython 3.12",
+        passedCount,
+        totalCount: testCases.length,
+        allPassed: passedCount === testCases.length && testCases.length > 0,
+        totalRuntimeMs: pyodideRes.totalRuntimeMs,
+        outcomes: pyodideRes.outcomes,
+      }
+    }
+  }
+
+  // 2. Real C++17 / Java 17 remote compiler via /api/execute (Judge0 / Piston) when configured
+  if (language === "cpp" || language === "java") {
+    const remoteRes = await executeViaRemoteProxy(language, code, functionName, testCases, authToken)
+    if (remoteRes) return remoteRes
+  }
+
+  // 3. Fallback: WebWorker JS or local preview transpiler (offline / Node test runner)
   let jsFactoryBody = ""
   let engineLabel = "WebWorker JS Sandbox"
 
@@ -569,13 +926,13 @@ export async function runSandboxedCode({
       engineLabel = "WebWorker JS Sandbox"
     } else if (language === "python") {
       jsFactoryBody = transpilePythonToJs(code, functionName)
-      engineLabel = "In-Browser Python Runner"
+      engineLabel = "In-Browser Python Preview"
     } else if (language === "cpp") {
       jsFactoryBody = transpileClikeToJs(code, "cpp", functionName)
-      engineLabel = "SMK C++17 OA Runner"
+      engineLabel = "In-Browser C++ Preview"
     } else {
       jsFactoryBody = transpileClikeToJs(code, "java", functionName)
-      engineLabel = "SMK Java 17 OA Runner"
+      engineLabel = "In-Browser Java Preview"
     }
   } catch (err) {
     return {

@@ -6,11 +6,30 @@
     <meta name="theme-color" content="#020624" />
     <link rel="icon" type="image/svg+xml" href="/brand/smk-mark.svg" />
     <meta name="description" content="Hands-on B.Tech coding diagnostic, interactive in-browser code lab, timed OA simulator, verified skill roadmaps, and TPO cohort analytics portal." />
+    <meta property="og:type" content="website" />
     <meta property="og:title" content="SMK TechVora — Engineering Lab & Campus LMS" />
     <meta property="og:description" content="Hands-on B.Tech coding diagnostic, interactive in-browser code lab, timed OA simulator, verified skill roadmaps, and TPO cohort analytics portal." />
+    <meta property="og:image" content="/day-time-poster.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="SMK TechVora — Engineering Lab & Campus LMS" />
+    <meta name="twitter:description" content="Hands-on B.Tech coding diagnostic, interactive in-browser code lab, timed OA simulator, verified skill roadmaps, and TPO cohort analytics portal." />
+    <meta name="twitter:image" content="/day-time-poster.jpg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem("smk-theme-preference") === "light" ? "light" : "dark";
+          var r = document.documentElement;
+          r.setAttribute("data-theme", t);
+          r.classList.add(t);
+          r.style.colorScheme = t;
+          var m = document.querySelector('meta[name="theme-color"]');
+          if (m) m.setAttribute("content", t === "light" ? "#FFFFFF" : "#020624");
+        } catch (e) {}
+      })();
+    </script>
     <title>SMK TechVora — Engineering Lab &amp; Campus LMS</title>
   </head>
   <body>

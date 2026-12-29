@@ -1,5 +1,6 @@
-import { useState } from "react"
+import { useRef, useState, type KeyboardEvent } from "react"
 import { ArrowRight, Check, Code2, Cpu, Eye, Play, RotateCcw, X } from "lucide-react"
+import { Button } from "@/components/ui/button"
 import { runSandboxedCode, type CodeRunResult, type CodeTestCase } from "@/lib/codeRunner"
 
 type StepId = 0 | 1 | 2
@@ -10,8 +11,7 @@ const STEPS = [
     id: 0 as StepId,
     index: "01",
     title: "Concept from scratch",
-    description:
-      "We break down complex logic with visual pointer diagrams and step-by-step memory traces any beginner can follow.",
+    description: "Visual pointer traces and step-by-step memory walkthroughs.",
     badge: "Visual Mental Model",
     problemTitle: "Problem: Two Sum (Sorted · Two Pointers)",
     icon: Eye,
@@ -20,8 +20,7 @@ const STEPS = [
     id: 1 as StepId,
     index: "02",
     title: "Live hands-on practice",
-    description:
-      "Edit real code directly in-browser, switch between brute-force and optimal hash passes, and run live test cases immediately.",
+    description: "Edit code in-browser and run live test cases.",
     badge: "Live In-Browser Runner",
     problemTitle: "Problem: Two Sum (Unsorted · Hash Map)",
     icon: Code2,
@@ -30,8 +29,7 @@ const STEPS = [
     id: 2 as StepId,
     index: "03",
     title: "Interview-ready thinking",
-    description:
-      "Learn how to narrate trade-offs, justify Big-O bounds, and answer follow-up constraints under real interview pressure.",
+    description: "Defend Big-O trade-offs and follow-up constraints live.",
     badge: "Recruiter Rubric",
     problemTitle: "Problem: Two Sum (Unsorted + Sorted Follow-Up)",
     icon: Cpu,
@@ -89,10 +87,10 @@ const SANDBOX_PRESETS: Record<SandboxLang, { optimal: string; brute: string }> =
 }
 
 const TWO_SUM_TESTS: CodeTestCase[] = [
-  { id: "tc-1", label: "Unsorted [11, 2, 15, 7], target 9", args: [[11, 2, 15, 7], 9], expected: [1, 3] },
-  { id: "tc-2", label: "Duplicate values [3, 3], target 6", args: [[3, 3], 6], expected: [0, 1] },
-  { id: "tc-3", label: "Negative integers [-4, 9, 1, 7], target 3", args: [[-4, 9, 1, 7], 3], expected: [0, 3] },
-  { id: "tc-4", label: "Zero target [0, 4, 3, 0], target 0", args: [[0, 4, 3, 0], 0], expected: [0, 3] },
+  { id: "tc-1", label: "[11,2,15,7] → target 9", args: [[11, 2, 15, 7], 9], expected: [1, 3] },
+  { id: "tc-2", label: "[3,3] → target 6", args: [[3, 3], 6], expected: [0, 1] },
+  { id: "tc-3", label: "[-4,9,1,7] → target 3", args: [[-4, 9, 1, 7], 3], expected: [0, 3] },
+  { id: "tc-4", label: "[0,4,3,0] → target 0", args: [[0, 4, 3, 0], 0], expected: [0, 3] },
 ]
 
 export default function ApproachShowcase({
@@ -101,12 +99,30 @@ export default function ApproachShowcase({
   onNavigate?: (href: string) => void
 }) {
   const [activeStep, setActiveStep] = useState<StepId>(1)
-  const [pointerFrame, setPointerFrame] = useState<number>(2)
+  const [pointerFrame, setPointerFrame] = useState<number>(0)
   const [codeMode, setCodeMode] = useState<"optimal" | "brute">("optimal")
   const [language, setLanguage] = useState<SandboxLang>("python")
   const [code, setCode] = useState<string>(SANDBOX_PRESETS.python.optimal)
   const [isRunning, setIsRunning] = useState(false)
   const [runResult, setRunResult] = useState<CodeRunResult | null>(null)
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([])
+
+  function handleTabKeyDown(event: KeyboardEvent<HTMLButtonElement>, idx: number) {
+    let nextIdx: number | null = null
+    if (event.key === "ArrowDown" || event.key === "ArrowRight") {
+      nextIdx = (idx + 1) % STEPS.length
+    } else if (event.key === "ArrowUp" || event.key === "ArrowLeft") {
+      nextIdx = (idx - 1 + STEPS.length) % STEPS.length
+    } else if (event.key === "Home") {
+      nextIdx = 0
+    } else if (event.key === "End") {
+      nextIdx = STEPS.length - 1
+    }
+    if (nextIdx === null) return
+    event.preventDefault()
+    setActiveStep(STEPS[nextIdx].id)
+    tabRefs.current[nextIdx]?.focus()
+  }
 
   const currentPointer = POINTER_FRAMES[pointerFrame]
 
@@ -137,45 +153,42 @@ export default function ApproachShowcase({
   return (
     <section
       id="approach"
-      className="border-t border-border/80 bg-secondary px-6 py-20 sm:px-10 sm:py-28"
+      className="border-t border-border/80 bg-secondary px-6 py-16 sm:px-10 sm:py-20"
     >
       <div className="mx-auto max-w-7xl">
-        <div className="mb-12 grid gap-6 lg:grid-cols-[1fr_1fr] lg:items-end">
-          <div>
-            <p className="mb-4 text-[11px] font-semibold uppercase tracking-[0.22em] text-path-accent">
-              Open Engineering Lab · Try Live
-            </p>
-            <h2 className="max-w-lg font-display text-4xl leading-[1.0] tracking-tight sm:text-5xl">
-              Learn it from scratch.
-              <br />
-              Code it live.{" "}
-              <em className="not-italic text-muted-foreground">Crack the interview.</em>
-            </h2>
-          </div>
-          <p className="max-w-xl text-sm leading-7 text-muted-foreground lg:justify-self-end">
-            No marketing fluff — test our teaching engine right here. Step through pointer intuition, edit and execute real Python or JavaScript code in-browser, and inspect the exact recruiter rubric.
-          </p>
+        <div className="mb-8">
+          <h2 className="font-display text-4xl leading-[1.0] tracking-tight sm:text-5xl">
+            Learn it. Code it live.{" "}
+            <em className="not-italic text-muted-foreground">Crack the interview.</em>
+          </h2>
         </div>
 
         <div className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-stretch">
           {/* Interactive 3-Step Rail */}
-          <div className="flex flex-col gap-3" role="tablist" aria-label="SMK learning loop stages">
-            {STEPS.map((step) => {
+          <div className="flex h-full flex-col gap-3" role="tablist" aria-label="SMK learning loop stages">
+            {STEPS.map((step, idx) => {
               const isSelected = activeStep === step.id
               const StepIcon = step.icon
               return (
                 <button
                   key={step.id}
+                  ref={(el) => {
+                    tabRefs.current[idx] = el
+                  }}
+                  id={`approach-tab-${step.id}`}
                   type="button"
                   role="tab"
+                  tabIndex={isSelected ? 0 : -1}
                   aria-selected={isSelected}
+                  aria-controls={`approach-panel-${step.id}`}
                   onClick={() => setActiveStep(step.id)}
-                  className={`editorial-step-tab group relative flex flex-col gap-2 border p-5 text-left transition-all duration-200 cursor-pointer ${
+                  onKeyDown={(e) => handleTabKeyDown(e, idx)}
+                  className={`editorial-step-tab group relative flex flex-1 flex-col justify-center gap-2 border p-5 text-left transition-[background-color,border-color,box-shadow] duration-200 cursor-pointer ${
                     isSelected ? "is-active" : ""
                   }`}
                 >
                   <div className="flex items-center justify-between gap-3">
-                    <span className="inline-flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-path-accent">
+                    <span className="inline-flex items-center gap-2 font-mono text-[13px] font-semibold text-path-accent">
                       <span>{step.index}</span>
                       <span className="text-muted-foreground">/</span>
                       <span>{step.badge}</span>
@@ -187,10 +200,10 @@ export default function ApproachShowcase({
                       aria-hidden="true"
                     />
                   </div>
-                  <h3 className="font-display text-2xl font-normal leading-tight text-foreground sm:text-[1.75rem]">
+                  <h3 className="font-display text-[26px] font-normal leading-tight text-foreground sm:text-[1.75rem]">
                     {step.title}
                   </h3>
-                  <p className="text-xs leading-relaxed text-muted-foreground sm:text-sm">
+                  <p className="text-sm leading-relaxed text-muted-foreground">
                     {step.description}
                   </p>
                 </button>
@@ -198,30 +211,32 @@ export default function ApproachShowcase({
             })}
           </div>
 
-          {/* Interactive Live Preview Canvas */}
+          {/* Interactive Live Preview Canvas (locked desktop height for zero-jump alignment) */}
           <div
-            className="editorial-panel flex flex-col justify-between border"
+            id={`approach-panel-${activeStep}`}
+            className="editorial-panel flex flex-col justify-between border lg:h-[516px] lg:overflow-hidden"
             role="tabpanel"
-            aria-label={STEPS[activeStep].title}
+            aria-labelledby={`approach-tab-${activeStep}`}
           >
             {/* Panel Chrome Header — accurately synced per stage */}
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/80 px-5 py-3.5">
               <div className="flex items-center gap-2">
-                <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-foreground">
+                <span className="size-2 bg-accent" aria-hidden="true" />
+                <span className="font-mono text-[13px] font-semibold text-foreground">
                   {STEPS[activeStep].index} · {STEPS[activeStep].badge}
                 </span>
               </div>
-              <span className="font-mono text-[11px] text-muted-foreground">
+              <span className="font-mono text-[13px] text-muted-foreground">
                 {STEPS[activeStep].problemTitle}
               </span>
             </div>
 
             {/* Stage 01: Visual Pointer Dry-Run */}
             {activeStep === 0 && (
-              <div className="flex flex-1 flex-col justify-between gap-6 p-6 sm:p-8">
+              <div className="flex flex-1 flex-col justify-between gap-5 p-6 sm:p-7">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
+                    <p className="font-mono text-[13px] text-muted-foreground">
                       Interactive Dry-Run
                     </p>
                     <p className="mt-1 text-sm font-medium text-foreground">
@@ -234,9 +249,9 @@ export default function ApproachShowcase({
                         key={idx}
                         type="button"
                         onClick={() => setPointerFrame(idx)}
-                        className={`rounded-[4px] border px-2.5 py-1 font-mono text-[11px] font-semibold transition-colors cursor-pointer ${
+                        className={`rounded-[4px] border px-2.5 py-1 font-mono text-[13px] font-semibold transition-colors cursor-pointer ${
                           pointerFrame === idx
-                            ? "border-[#FA4028] bg-[#FA4028] text-white"
+                            ? "border-[var(--coral-fill)] bg-[var(--coral-fill)] text-white"
                             : "border-border bg-background/60 text-muted-foreground hover:text-foreground"
                         }`}
                       >
@@ -246,7 +261,7 @@ export default function ApproachShowcase({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-4 gap-3 py-4">
+                <div className="grid grid-cols-4 gap-3 py-2">
                   {ARRAY_VALS.map((val, idx) => {
                     const isLeft = idx === currentPointer.left
                     const isRight = idx === currentPointer.right
@@ -254,22 +269,22 @@ export default function ApproachShowcase({
                     return (
                       <div
                         key={val}
-                        className={`relative flex flex-col items-center justify-center border py-5 font-mono transition-all duration-300 ${
+                        className={`relative flex flex-col items-center justify-center border py-5 font-mono transition-colors duration-300 ${
                           isMatched
-                            ? "border-[#FA4028] bg-[#FA4028]/15 text-foreground"
+                            ? "border-accent bg-[var(--coral-bg)] text-foreground"
                             : isLeft || isRight
-                              ? "border-[#0A84FF] bg-[#0A84FF]/12 text-foreground"
+                              ? "border-[var(--svg-blue)] bg-[var(--svg-blue-soft)] text-foreground"
                               : "border-border/80 bg-background/40 text-muted-foreground"
                         }`}
                       >
-                        <span className="text-[11px] text-muted-foreground">idx {idx}</span>
+                        <span className="text-[13px] text-muted-foreground">idx {idx}</span>
                         <span className="mt-1 text-xl font-bold tabular-nums">{val}</span>
                         {(isLeft || isRight) && (
                           <span
-                            className={`mt-2 rounded-[3px] px-1.5 py-0.5 text-[10px] font-bold uppercase ${
+                            className={`mt-2 rounded-[3px] px-1.5 py-0.5 text-xs font-bold uppercase ${
                               isMatched
-                                ? "bg-[#FA4028] text-white"
-                                : "bg-[#0A84FF] text-white"
+                                ? "bg-[var(--coral-fill)] text-white"
+                                : "bg-[var(--blue-fill)] text-white"
                             }`}
                           >
                             {isLeft ? "L" : "R"}
@@ -280,11 +295,11 @@ export default function ApproachShowcase({
                   })}
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/80 pt-4 font-mono text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/80 pt-3.5 font-mono text-sm">
                   <span className="text-muted-foreground tabular-nums">
                     Sum: <strong className="text-foreground">{currentPointer.sum}</strong>
                   </span>
-                  <span className={pointerFrame === 2 ? "font-semibold text-emerald-500" : "text-path-accent"}>
+                  <span className={pointerFrame === 2 ? "font-semibold text-[var(--success-ink)]" : "text-path-accent"}>
                     {currentPointer.status}
                   </span>
                 </div>
@@ -293,14 +308,14 @@ export default function ApproachShowcase({
 
             {/* Stage 02: Live Editable In-Browser Code Runner */}
             {activeStep === 1 && (
-              <div className="flex flex-1 flex-col justify-between gap-4 p-5 sm:p-6">
-                <div className="flex flex-wrap items-center justify-between gap-2.5">
-                  <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-1 flex-col justify-between gap-3.5 p-5 sm:p-6">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <div className="inline-flex rounded-[4px] border border-border p-0.5" role="group" aria-label="Choose sandbox language">
                       <button
                         type="button"
                         onClick={() => switchLanguage("python")}
-                        className={`rounded-[3px] px-2.5 py-1 font-mono text-[11px] font-medium transition-colors cursor-pointer ${
+                        className={`rounded-[3px] px-2.5 py-1 font-mono text-[13px] font-medium transition-colors cursor-pointer ${
                           language === "python"
                             ? "bg-primary text-primary-foreground"
                             : "text-muted-foreground hover:text-foreground"
@@ -311,13 +326,13 @@ export default function ApproachShowcase({
                       <button
                         type="button"
                         onClick={() => switchLanguage("javascript")}
-                        className={`rounded-[3px] px-2.5 py-1 font-mono text-[11px] font-medium transition-colors cursor-pointer ${
+                        className={`rounded-[3px] px-2.5 py-1 font-mono text-[13px] font-medium transition-colors cursor-pointer ${
                           language === "javascript"
                             ? "bg-primary text-primary-foreground"
                             : "text-muted-foreground hover:text-foreground"
                         }`}
                       >
-                        JavaScript
+                        JS
                       </button>
                     </div>
 
@@ -325,7 +340,7 @@ export default function ApproachShowcase({
                       <button
                         type="button"
                         onClick={() => switchPreset("brute")}
-                        className={`rounded-[3px] px-2.5 py-1 font-mono text-[11px] font-medium transition-colors cursor-pointer ${
+                        className={`rounded-[3px] px-2.5 py-1 font-mono text-[13px] font-medium transition-colors cursor-pointer ${
                           codeMode === "brute"
                             ? "bg-foreground text-background"
                             : "text-muted-foreground hover:text-foreground"
@@ -336,9 +351,9 @@ export default function ApproachShowcase({
                       <button
                         type="button"
                         onClick={() => switchPreset("optimal")}
-                        className={`rounded-[3px] px-2.5 py-1 font-mono text-[11px] font-medium transition-colors cursor-pointer ${
+                        className={`rounded-[3px] px-2.5 py-1 font-mono text-[13px] font-medium transition-colors cursor-pointer ${
                           codeMode === "optimal"
-                            ? "bg-[#FA4028] text-white"
+                            ? "bg-[var(--coral-fill)] text-white"
                             : "text-muted-foreground hover:text-foreground"
                         }`}
                       >
@@ -347,32 +362,35 @@ export default function ApproachShowcase({
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2">
-                    <button
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <Button
                       type="button"
+                      variant="outline"
+                      size="xs"
                       onClick={() => {
                         setCode(SANDBOX_PRESETS[language][codeMode])
                         setRunResult(null)
                       }}
                       aria-label="Reset sandbox code"
-                      className="inline-flex items-center gap-1 rounded-[4px] border border-border px-2.5 py-1.5 text-[11px] font-medium text-muted-foreground transition-colors hover:border-foreground/40 hover:text-foreground cursor-pointer"
+                      className="text-muted-foreground hover:border-foreground/40 hover:text-foreground"
                     >
                       <RotateCcw className="size-3" aria-hidden="true" />
                       Reset
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="button"
+                      variant="accent"
+                      size="xs"
                       onClick={handleRunTests}
                       disabled={isRunning}
-                      className="inline-flex items-center gap-1.5 rounded-[4px] bg-[#FA4028] px-3.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#e1321c] disabled:opacity-60 cursor-pointer"
                     >
-                      <Play className="size-3.5" aria-hidden="true" />
+                      <Play className="size-3" aria-hidden="true" />
                       {isRunning ? "Running..." : "Run Tests"}
-                    </button>
+                    </Button>
                   </div>
                 </div>
 
-                <div>
+                <div className="min-h-0 flex-1">
                   <label htmlFor="approach-code-editor" className="sr-only">
                     Editable Two Sum solution code
                   </label>
@@ -381,63 +399,77 @@ export default function ApproachShowcase({
                     value={code}
                     onChange={(e) => setCode(e.target.value)}
                     spellCheck={false}
-                    rows={10}
-                    className="w-full resize-none border border-border/80 bg-background/80 p-3.5 font-mono text-xs leading-6 text-foreground outline-none focus-visible:border-[#FA4028]"
+                    className="h-full min-h-[210px] w-full resize-none border border-border/80 bg-background/80 p-3.5 font-mono text-sm leading-[19px] text-foreground outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent"
                   />
                 </div>
 
-                {/* Live Execution Output */}
-                <div className="border-t border-border/80 pt-3.5" aria-live="polite">
-                  {!runResult ? (
-                    <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-xs text-muted-foreground">
-                      <span>Edit any line above (e.g. try breaking duplicate handling) and click Run Tests.</span>
-                      <span className="tabular-nums">4 edge cases ready</span>
-                    </div>
-                  ) : runResult.compileError ? (
-                    <div className="border border-[#FA4028]/50 bg-[#FA4028]/10 p-3 font-mono text-xs text-foreground">
-                      <strong className="text-[#FA4028]">Execution Error:</strong> {runResult.compileError}
+                {/* Live Execution Output (always populated with 4 edge-case slots — zero dead space) */}
+                <div className="border-t border-border/80 pt-3" aria-live="polite">
+                  {runResult?.compileError ? (
+                    <div className="border border-accent/50 bg-[var(--coral-bg)] p-2.5 font-mono text-sm text-foreground">
+                      <strong className="text-path-accent">Execution Error:</strong> {runResult.compileError}
                     </div>
                   ) : (
-                    <div className="grid gap-2.5">
-                      <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
-                        <span
-                          className={`font-semibold ${
-                            runResult.allPassed ? "text-emerald-500" : "text-[#FA4028]"
-                          }`}
-                        >
-                          {runResult.allPassed ? "PASS" : "CHECK FAILED"} · {runResult.passedCount} /{" "}
-                          {runResult.totalCount} test cases passed
-                        </span>
-                        <span className="text-muted-foreground tabular-nums">
-                          {runResult.engineLabel} · {runResult.totalRuntimeMs} ms
-                        </span>
+                    <div className="grid gap-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-sm">
+                        {!runResult ? (
+                          <>
+                            <span className="text-muted-foreground">
+                              Edit any line above and click <strong className="text-foreground">Run Tests</strong>
+                            </span>
+                            <span className="text-muted-foreground tabular-nums">
+                              4 edge cases ready
+                            </span>
+                          </>
+                        ) : (
+                          <>
+                            <span
+                              className={`font-semibold ${
+                                runResult.allPassed ? "text-[var(--success-ink)]" : "text-path-accent"
+                              }`}
+                            >
+                              {runResult.allPassed ? "PASS" : "CHECK FAILED"} · {runResult.passedCount} /{" "}
+                              {runResult.totalCount} test cases passed
+                            </span>
+                            <span className="text-muted-foreground tabular-nums">
+                              {runResult.engineLabel} · {runResult.totalRuntimeMs} ms
+                            </span>
+                          </>
+                        )}
                       </div>
                       <div className="grid gap-1.5 sm:grid-cols-2">
-                        {runResult.outcomes.map((tc) => (
-                          <div
-                            key={tc.id}
-                            className={`flex items-center justify-between gap-2 border px-2.5 py-1.5 font-mono text-[11px] ${
-                              tc.passed
-                                ? "border-emerald-500/35 bg-emerald-500/8 text-foreground"
-                                : "border-[#FA4028]/45 bg-[#FA4028]/10 text-foreground"
-                            }`}
-                          >
-                            <span className="truncate">{tc.label}</span>
-                            <span className="inline-flex shrink-0 items-center gap-1 font-semibold">
-                              {tc.passed ? (
-                                <>
-                                  <Check className="size-3 text-emerald-500" aria-hidden="true" />
-                                  OK
-                                </>
-                              ) : (
-                                <>
-                                  <X className="size-3 text-[#FA4028]" aria-hidden="true" />
-                                  Got {tc.actualDisplay}
-                                </>
-                              )}
-                            </span>
-                          </div>
-                        ))}
+                        {TWO_SUM_TESTS.map((tc) => {
+                          const outcome = runResult?.outcomes.find((o) => o.id === tc.id)
+                          return (
+                            <div
+                              key={tc.id}
+                              className={`flex items-center justify-between gap-2 border px-2.5 py-1.5 font-mono text-[13px] ${
+                                !outcome
+                                  ? "border-border/70 bg-background/40 text-muted-foreground"
+                                  : outcome.passed
+                                    ? "border-emerald-500/35 bg-emerald-500/8 text-foreground"
+                                    : "border-accent/45 bg-[var(--coral-bg)] text-foreground"
+                              }`}
+                            >
+                              <span className="truncate">{tc.label}</span>
+                              <span className="inline-flex shrink-0 items-center gap-1 font-semibold">
+                                {!outcome ? (
+                                  <span>READY</span>
+                                ) : outcome.passed ? (
+                                  <>
+                                    <Check className="size-3 text-[var(--success-ink)]" aria-hidden="true" />
+                                    OK
+                                  </>
+                                ) : (
+                                  <>
+                                    <X className="size-3 text-path-accent" aria-hidden="true" />
+                                    Got {outcome.actualDisplay}
+                                  </>
+                                )}
+                              </span>
+                            </div>
+                          )
+                        })}
                       </div>
                     </div>
                   )}
@@ -447,9 +479,9 @@ export default function ApproachShowcase({
 
             {/* Stage 03: Interview-Ready Rubric */}
             {activeStep === 2 && (
-              <div className="flex flex-1 flex-col justify-between gap-5 p-6 sm:p-8">
+              <div className="flex flex-1 flex-col justify-between gap-5 p-6 sm:p-7">
                 <div>
-                  <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
+                  <p className="font-mono text-[13px] text-muted-foreground">
                     What Interviewers Score
                   </p>
                   <p className="mt-1 text-sm text-foreground">
@@ -459,30 +491,30 @@ export default function ApproachShowcase({
 
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div className="border border-border/80 bg-background/50 p-4">
-                    <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-path-accent">
+                    <span className="font-mono text-[13px] text-path-accent">
                       Complexity Proof
                     </span>
                     <p className="mt-1.5 font-mono text-sm font-semibold text-foreground">
                       Time O(N) · Space O(N)
                     </p>
-                    <p className="mt-1 text-xs text-muted-foreground">
+                    <p className="mt-1 text-sm text-muted-foreground">
                       Single linear scan with O(1) average hash lookup per element.
                     </p>
                   </div>
                   <div className="border border-border/80 bg-background/50 p-4">
-                    <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#0A84FF]">
+                    <span className="font-mono text-[13px] text-[var(--svg-blue-ink)]">
                       Follow-Up Ready
                     </span>
                     <p className="mt-1.5 font-mono text-sm font-semibold text-foreground">
                       If input is sorted → O(1) Space
                     </p>
-                    <p className="mt-1 text-xs text-muted-foreground">
+                    <p className="mt-1 text-sm text-muted-foreground">
                       Switch immediately to two pointers when extra memory is restricted.
                     </p>
                   </div>
                 </div>
 
-                <ul className="grid gap-2 border-t border-border/80 pt-4 text-xs text-foreground/90">
+                <ul className="grid gap-2 border-t border-border/80 pt-3.5 text-sm text-foreground/90">
                   <li className="flex items-center gap-2">
                     <Check className="size-3.5 text-path-accent" aria-hidden="true" />
                     Duplicate elements handled before inserting current index
@@ -495,21 +527,23 @@ export default function ApproachShowcase({
               </div>
             )}
 
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/80 bg-background/35 px-5 py-3 text-xs text-muted-foreground">
-              <span>Zero-login sandbox · Same engine powers our 5-minute diagnostic</span>
-              <a
-                href="/diagnostic"
-                onClick={(e) => {
-                  if (onNavigate) {
-                    e.preventDefault()
-                    onNavigate("/diagnostic")
-                  }
-                }}
-                className="inline-flex items-center gap-1.5 font-medium text-foreground transition-colors hover:text-path-accent"
-              >
-                Take 5-min diagnostic <ArrowRight className="size-3.5" aria-hidden="true" />
-              </a>
-            </div>
+            {activeStep !== 1 && (
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/80 bg-background/35 px-5 py-3 text-sm text-muted-foreground">
+                <span>Zero-login sandbox · Same engine powers our 5-minute diagnostic</span>
+                <a
+                  href="/diagnostic"
+                  onClick={(e) => {
+                    if (onNavigate) {
+                      e.preventDefault()
+                      onNavigate("/diagnostic")
+                    }
+                  }}
+                  className="inline-flex items-center gap-1.5 font-medium text-foreground transition-colors hover:text-path-accent"
+                >
+                  Take 5-min diagnostic <ArrowRight className="size-3.5" aria-hidden="true" />
+                </a>
+              </div>
+            )}
           </div>
         </div>
       </div>

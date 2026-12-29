@@ -19,11 +19,20 @@ import {
   Wrench,
   X,
 } from "lucide-react"
+import { collection, onSnapshot, query as fsQuery, where } from "firebase/firestore"
 import InlineCodeText from "@/components/InlineCodeText"
 import { Button } from "@/components/ui/button"
 import { useAuth } from "@/context/AuthContext"
 import { useFocusTrap } from "@/hooks/useMotion"
+import { db } from "@/lib/firebase"
+import {
+  loadSessionMastery,
+  persistSessionMastery,
+  safeDecodeURIComponent,
+  verifyRoadmapTopicForUser,
+} from "@/lib/firestoreHelpers"
 import { getMicroChallengeForTopic } from "@/lib/microChallenges"
+import type { PersistedMastery } from "@/types/lms"
 import type {
   Program,
   RoadmapPracticeItem,
@@ -75,7 +84,66 @@ export default function RoadmapExplorer({
   onSelectProgram?: (slug: string) => void
   onNavigate?: (href: string) => void
 }) {
-  const { user, verifiedTopicIds, verifyTopicMastery, signInWithGoogle } = useAuth()
+  const { user, profile, signInWithGoogle } = useAuth()
+  const [masteryRecords, setMasteryRecords] = useState<PersistedMastery[]>(() => loadSessionMastery())
+
+  useEffect(() => {
+    if (!user || !db) {
+      setMasteryRecords(loadSessionMastery())
+      return
+    }
+    const unsub = onSnapshot(
+      fsQuery(collection(db, "topic_mastery"), where("userId", "==", user.uid)),
+      (snap) => {
+        setMasteryRecords(
+          snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<PersistedMastery, "id">) })),
+        )
+      },
+      () => {},
+    )
+    return () => unsub()
+  }, [user])
+
+  const verifiedTopicIds = useMemo(
+    () => new Set(masteryRecords.map((m) => m.topicId)),
+    [masteryRecords],
+  )
+
+  const verifyTopicMastery = useCallback(
+    async (
+      programSlug: "python" | "dsa" | "web-development" | "machine-learning",
+      topicId: string,
+      topicTitle: string,
+    ) => {
+      if (!user || !db) {
+        setMasteryRecords((prev) => {
+          if (prev.some((m) => m.topicId === topicId)) return prev
+          const next: PersistedMastery[] = [
+            ...prev,
+            {
+              id: `session_${topicId}`,
+              userId: "guest",
+              programSlug,
+              topicId,
+              topicTitle,
+              status: "verified",
+            },
+          ]
+          persistSessionMastery(next)
+          return next
+        })
+        return
+      }
+      await verifyRoadmapTopicForUser({
+        uid: user.uid,
+        collegeId: profile?.collegeId,
+        programSlug,
+        topicId,
+        topicTitle,
+      })
+    },
+    [user, profile?.collegeId],
+  )
   const [selection, setSelection] = useState<Selection>(null)
   const [renderedSelection, setRenderedSelection] = useState<Selection>(null)
   const [drawerVisible, setDrawerVisible] = useState(false)
@@ -85,6 +153,8 @@ export default function RoadmapExplorer({
   const [selectedChoice, setSelectedChoice] = useState<string | null>(null)
   const [checkSubmitted, setCheckSubmitted] = useState(false)
   const [verifying, setVerifying] = useState(false)
+  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle")
+  const [saveError, setSaveError] = useState("")
 
   const drawerRef = useRef<HTMLElement>(null)
   const closeDrawerTimerRef = useRef<number | null>(null)
@@ -103,9 +173,11 @@ export default function RoadmapExplorer({
     setQuery("")
     setSelectedChoice(null)
     setCheckSubmitted(false)
+    setSaveState("idle")
+    setSaveError("")
     setActiveStageId(program.stages[0]?.id ?? "")
 
-    const hashStage = decodeURIComponent(window.location.hash.replace(/^#/, ""))
+    const hashStage = safeDecodeURIComponent(window.location.hash.replace(/^#/, ""))
     if (hashStage && program.stages.some((s) => s.id === hashStage)) {
       setActiveStageId(hashStage)
       window.setTimeout(() => {
@@ -125,6 +197,8 @@ export default function RoadmapExplorer({
       setRenderedSelection(selection)
       setSelectedChoice(null)
       setCheckSubmitted(false)
+      setSaveState("idle")
+      setSaveError("")
       const frameId = window.requestAnimationFrame(() => {
         setDrawerVisible(true)
       })
@@ -291,18 +365,30 @@ export default function RoadmapExplorer({
 
   async function handleCheckMicroChallenge() {
     if (!activeTopic || !activeChallenge || !selectedChoice) return
+    setSaveError("")
     setCheckSubmitted(true)
     if (selectedChoice === activeChallenge.correctId && !verifiedTopicIds.has(activeTopic.id)) {
       setVerifying(true)
+      setSaveState("saving")
       try {
         await verifyTopicMastery(
           program.slug as "python" | "dsa" | "web-development" | "machine-learning",
           activeTopic.id,
           activeTopic.title,
         )
+        setSaveState("saved")
+      } catch (err) {
+        setSaveState("error")
+        setSaveError(
+          err instanceof Error
+            ? "Verified locally, but could not sync to your portal right now. Check connection and try again."
+            : "Could not sync mastery to your portal.",
+        )
       } finally {
         setVerifying(false)
       }
+    } else if (selectedChoice === activeChallenge.correctId) {
+      setSaveState("saved")
     }
   }
 
@@ -346,7 +432,7 @@ export default function RoadmapExplorer({
       {/* ─── Roadmap Utility Toolbar (Legend, Search, Phase Jump) ─── */}
       <div className="roadmap-toolbar">
         <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 px-5 py-4 sm:px-8 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs" aria-label="Roadmap legend">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm" aria-label="Roadmap legend">
             <span className="inline-flex items-center gap-2 font-medium text-foreground">
               <span className="roadmap-legend-dot roadmap-legend-dot--milestone" aria-hidden="true" />
               Milestone ({program.stages.length})
@@ -359,7 +445,7 @@ export default function RoadmapExplorer({
               <span className="roadmap-legend-dot roadmap-legend-dot--practice" aria-hidden="true" />
               Practice / Build ({totalPractice})
             </span>
-            <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold text-emerald-500 tabular-nums">
+            <span className="inline-flex items-center gap-1.5 font-mono text-[13px] font-semibold text-[var(--success-ink)] tabular-nums">
               <ShieldCheck className="size-3.5" aria-hidden="true" />
               {verifiedInTrackCount} / {totalTopics} Verified
             </span>
@@ -395,18 +481,21 @@ export default function RoadmapExplorer({
                 )}
               </div>
               {normalizedQuery.length > 0 && (
-                <span className="shrink-0 rounded-[4px] border border-border bg-background/70 px-2 py-1 font-mono text-[11px] font-medium text-path-accent tabular-nums">
+                <span className="shrink-0 rounded-[4px] border border-border bg-background/70 px-2 py-1 font-mono text-[13px] font-medium text-path-accent tabular-nums">
                   {totalMatches > 0 ? `${totalMatches} matches` : `${filteredStages.length} stages`}
                 </span>
               )}
             </div>
 
             <nav className="flex items-center gap-1 overflow-x-auto pb-0.5 sm:pb-0" aria-label="Jump to stage">
-              <span className="mr-1 shrink-0 text-[11px] font-medium uppercase tracking-widest text-muted-foreground">
+              <span className="mr-1 shrink-0 text-xs font-medium text-muted-foreground">
                 Stage
               </span>
               {program.stages.map((stage, idx) => {
-                const isStageInView = activeStageId === stage.id
+                const isStageVisible =
+                  normalizedQuery.length === 0 ||
+                  filteredStages.some((f) => f.stage.id === stage.id)
+                const isStageInView = activeStageId === stage.id && isStageVisible
                 return (
                   <button
                     key={stage.id}
@@ -414,7 +503,9 @@ export default function RoadmapExplorer({
                     onClick={() => jumpToStage(stage.id)}
                     aria-current={isStageInView ? "true" : undefined}
                     title={`Jump to Stage ${String(idx + 1).padStart(2, "0")}: ${stage.title}`}
-                    className={`roadmap-jump-pill cursor-pointer ${isStageInView ? "is-active" : ""}`}
+                    className={`roadmap-jump-pill cursor-pointer ${isStageInView ? "is-active" : ""} ${
+                      isStageVisible ? "" : "opacity-35"
+                    }`}
                   >
                     {String(idx + 1).padStart(2, "0")}
                   </button>
@@ -429,15 +520,15 @@ export default function RoadmapExplorer({
       <div className="roadmap-canvas relative px-4 py-10 sm:px-8 sm:py-14">
         <div className="mx-auto max-w-7xl">
           <div className="mb-8 hidden lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(17.5rem,0.85fr)_minmax(0,1fr)] lg:items-center lg:px-2">
-            <div className="flex items-center justify-end gap-2 pr-8 text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+            <div className="flex items-center justify-end gap-2 pr-8 text-[13px] font-semibold text-muted-foreground">
               <BookOpen className="size-3.5 text-path-accent" aria-hidden="true" />
               <span>Concepts &amp; Topics to Learn</span>
             </div>
-            <div className="flex items-center justify-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-path-accent">
+            <div className="flex items-center justify-center gap-2 text-[13px] font-semibold text-path-accent">
               <GitBranch className="size-3.5" aria-hidden="true" />
               <span>Progression Spine</span>
             </div>
-            <div className="flex items-center gap-2 pl-8 text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+            <div className="flex items-center gap-2 pl-8 text-[13px] font-semibold text-muted-foreground">
               <Wrench className="size-3.5 text-path-accent" aria-hidden="true" />
               <span>Practice, Builds &amp; Outcome</span>
             </div>
@@ -457,7 +548,7 @@ export default function RoadmapExplorer({
 
           {filteredStages.length === 0 ? (
             <div className="roadmap-empty-state mx-auto my-12 max-w-lg p-8 text-center">
-              <p className="font-display text-2xl text-foreground">No matching roadmap nodes</p>
+              <p className="font-display text-[28px] sm:text-3xl text-foreground">No matching roadmap nodes</p>
               <p className="mt-2 text-sm text-muted-foreground">
                 No topics or projects matched &ldquo;{query}&rdquo; in {program.shortName}.
               </p>
@@ -538,7 +629,7 @@ export default function RoadmapExplorer({
                                   {topic.tag}
                                 </span>
                                 {isVerified && (
-                                  <span className="inline-flex items-center gap-1 font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-emerald-500">
+                                  <span className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-[var(--success-ink)]">
                                     <CheckCircle2 className="size-3" aria-hidden="true" />
                                     Verified
                                   </span>
@@ -546,7 +637,9 @@ export default function RoadmapExplorer({
                                 <ChevronRight className="roadmap-node-chevron size-3.5" aria-hidden="true" />
                               </div>
                               <h4 className="roadmap-topic-title">{topic.title}</h4>
-                              <p className="roadmap-topic-brief">{topic.brief}</p>
+                              <p className="roadmap-topic-brief">
+                                <InlineCodeText text={topic.brief} />
+                              </p>
                             </button>
                           )
                         })}
@@ -574,11 +667,14 @@ export default function RoadmapExplorer({
                         </div>
 
                         <h3 className="roadmap-milestone-title">{stage.title}</h3>
-                        <p className="roadmap-milestone-summary">{stage.summary}</p>
+                        <p className="roadmap-milestone-summary">
+                          <InlineCodeText text={stage.summary} />
+                        </p>
 
                         <div className="roadmap-milestone-foot">
                           <span>
-                            {stage.topics.length} topics · {stage.practice.length} builds
+                            {stage.topics.length} {stage.topics.length === 1 ? "topic" : "topics"} ·{" "}
+                            {stage.practice.length} {stage.practice.length === 1 ? "build" : "builds"}
                           </span>
                           <span className="roadmap-milestone-inspect">
                             Overview <ArrowRight className="size-3" aria-hidden="true" />
@@ -623,10 +719,12 @@ export default function RoadmapExplorer({
                                 <span className={`roadmap-practice-badge ${practiceVariantClass(item.kind)}`}>
                                   {item.kind}
                                 </span>
-                                <ArrowUpRight className="roadmap-node-chevron size-3.5" aria-hidden="true" />
+                                <ChevronRight className="roadmap-node-chevron size-3.5" aria-hidden="true" />
                               </div>
                               <strong className="roadmap-practice-title">{item.title}</strong>
-                              <span className="roadmap-practice-detail">{item.detail}</span>
+                              <span className="roadmap-practice-detail">
+                                <InlineCodeText text={item.detail} />
+                              </span>
                             </button>
                           )
                         })}
@@ -662,12 +760,12 @@ export default function RoadmapExplorer({
                     type="button"
                     variant="default"
                     onClick={() => onSelectProgram(nextProgram.slug)}
-                    className="cursor-pointer px-5 py-2.5 text-xs sm:text-sm"
+                    className="cursor-pointer px-5 py-2.5 text-sm"
                   >
                     Next Track: {nextProgram.shortName} <ArrowRight className="size-4" aria-hidden="true" />
                   </Button>
                 )}
-                <Button asChild variant="glass" className="px-5 py-2.5 text-xs sm:text-sm">
+                <Button asChild variant="glass" className="px-5 py-2.5 text-sm">
                   <a
                     href="/#contact"
                     onClick={(e) => {
@@ -704,7 +802,7 @@ export default function RoadmapExplorer({
           >
             {/* Top Bar */}
             <div className="roadmap-drawer-topbar">
-              <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-path-accent">
+              <div className="flex flex-wrap items-center gap-2 text-[13px] font-semibold text-path-accent">
                 <span>{program.shortName}</span>
                 <span>/</span>
                 <span>Stage {String(renderedSelection.stageIndex + 1).padStart(2, "0")}</span>
@@ -733,7 +831,7 @@ export default function RoadmapExplorer({
                     <span className={`roadmap-tag ${tagVariantClass(activeTopic.tag)}`}>
                       {activeTopic.tag}
                     </span>
-                    <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
                       <Clock className="size-3.5 text-path-accent" aria-hidden="true" />
                       {activeStage.duration}
                     </span>
@@ -784,19 +882,19 @@ export default function RoadmapExplorer({
                           Verified Mastery Check
                         </h4>
                         {isActiveTopicVerified && (
-                          <span className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-emerald-500">
+                          <span className="inline-flex items-center gap-1 font-mono text-[13px] font-semibold text-[var(--success-ink)]">
                             <ShieldCheck className="size-3.5" aria-hidden="true" />
                             Topic Verified
                           </span>
                         )}
                       </div>
 
-                      <p className="text-xs leading-relaxed text-foreground/95">
+                      <p className="text-sm leading-relaxed text-foreground/95">
                         <InlineCodeText text={activeChallenge.question} />
                       </p>
 
                       {activeChallenge.codeHint && (
-                        <pre className="overflow-x-auto border border-border bg-background/80 p-3 font-mono text-[11px] leading-5 text-foreground">
+                        <pre className="overflow-x-auto border border-border bg-background/80 p-3 font-mono text-[13px] leading-5 text-foreground">
                           <code>{activeChallenge.codeHint}</code>
                         </pre>
                       )}
@@ -809,7 +907,7 @@ export default function RoadmapExplorer({
                           if (checkSubmitted && isCorrectOption) {
                             borderStyle = "border-emerald-500 bg-emerald-500/10"
                           } else if (checkSubmitted && isPicked && !isCorrectOption) {
-                            borderStyle = "border-[#FA4028] bg-[#FA4028]/10"
+                            borderStyle = "border-accent bg-[var(--coral-bg)]"
                           } else if (isPicked) {
                             borderStyle = "border-[#FA4028] bg-[var(--coral-bg)]"
                           }
@@ -822,9 +920,9 @@ export default function RoadmapExplorer({
                                 setSelectedChoice(opt.id)
                                 setCheckSubmitted(false)
                               }}
-                              className={`flex items-start gap-2.5 rounded-[4px] border p-3 text-left text-xs leading-5 text-foreground transition-colors cursor-pointer ${borderStyle}`}
+                              className={`flex items-start gap-2.5 rounded-[4px] border p-3 text-left text-sm leading-5 text-foreground transition-colors cursor-pointer ${borderStyle}`}
                             >
-                              <span className="mt-0.5 font-mono text-[11px] font-semibold uppercase text-path-accent">
+                              <span className="mt-0.5 font-mono text-[13px] font-semibold uppercase text-path-accent">
                                 {opt.id}.
                               </span>
                               <span>
@@ -849,8 +947,8 @@ export default function RoadmapExplorer({
                         {!user && (
                           <button
                             type="button"
-                            onClick={() => void signInWithGoogle()}
-                            className="text-[11px] font-medium text-path-accent underline-offset-4 hover:underline cursor-pointer"
+                            onClick={() => void signInWithGoogle().catch(() => {})}
+                            className="text-[13px] font-medium text-path-accent underline-offset-4 hover:underline cursor-pointer"
                           >
                             Sign in to sync to transcript
                           </button>
@@ -859,21 +957,27 @@ export default function RoadmapExplorer({
 
                       {checkSubmitted && (
                         <div
-                          className={`rounded-[4px] border p-3 text-xs leading-6 ${
+                          className={`rounded-[4px] border p-3 text-sm leading-6 ${
                             selectedChoice === activeChallenge.correctId
-                              ? "border-emerald-500/45 bg-emerald-500/10 text-foreground"
-                              : "border-[#FA4028]/45 bg-[#FA4028]/10 text-foreground"
+                              ? saveState === "error"
+                                ? "border-amber-500/45 bg-amber-500/10 text-foreground"
+                                : "border-emerald-500/45 bg-emerald-500/10 text-foreground"
+                              : "border-accent/45 bg-[var(--coral-bg)] text-foreground"
                           }`}
-                          role="status"
+                          role={saveState === "error" ? "alert" : "status"}
                         >
-                          <strong className="font-mono text-[11px] uppercase tracking-[0.1em]">
+                          <strong className="font-mono text-[13px]">
                             {selectedChoice === activeChallenge.correctId
                               ? user
-                                ? "Verified & Saved to Portal:"
+                                ? saveState === "saving"
+                                  ? "Saving to Portal..."
+                                  : saveState === "error"
+                                    ? "Save Failed:"
+                                    : "Verified & Saved to Portal:"
                                 : "Verified (Session Preview):"
                               : "Not quite — try again:"}
                           </strong>{" "}
-                          <InlineCodeText text={activeChallenge.explanation} />
+                          <InlineCodeText text={saveState === "error" && saveError ? saveError : activeChallenge.explanation} />
                         </div>
                       )}
                     </div>
@@ -903,7 +1007,7 @@ export default function RoadmapExplorer({
                               {p.kind}
                             </span>
                             <p className="mt-1.5 text-sm font-medium text-foreground">{p.title}</p>
-                            <p className="mt-0.5 text-xs text-muted-foreground">{p.detail}</p>
+                            <p className="mt-0.5 text-sm text-muted-foreground">{p.detail}</p>
                           </div>
                           <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                         </button>
@@ -919,7 +1023,7 @@ export default function RoadmapExplorer({
                     <span className="roadmap-milestone-code">
                       STAGE {String(renderedSelection.stageIndex + 1).padStart(2, "0")}
                     </span>
-                    <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
                       <Clock className="size-3.5 text-path-accent" aria-hidden="true" />
                       {activeStage.duration}
                     </span>
@@ -959,7 +1063,7 @@ export default function RoadmapExplorer({
                               </span>
                             </div>
                             <p className="mt-1.5 text-sm font-medium text-foreground">{topic.title}</p>
-                            <p className="mt-0.5 text-xs text-muted-foreground">{topic.brief}</p>
+                            <p className="mt-0.5 text-sm text-muted-foreground">{topic.brief}</p>
                           </div>
                           <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                         </button>
@@ -991,7 +1095,7 @@ export default function RoadmapExplorer({
                               {p.kind}
                             </span>
                             <p className="mt-1.5 text-sm font-medium text-foreground">{p.title}</p>
-                            <p className="mt-0.5 text-xs text-muted-foreground">{p.detail}</p>
+                            <p className="mt-0.5 text-sm text-muted-foreground">{p.detail}</p>
                           </div>
                           <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                         </button>
@@ -1015,7 +1119,7 @@ export default function RoadmapExplorer({
                     <span className={`roadmap-practice-badge ${practiceVariantClass(activePractice.kind)}`}>
                       {activePractice.kind}
                     </span>
-                    <span className="text-xs text-muted-foreground">{activeStage.title}</span>
+                    <span className="text-sm text-muted-foreground">{activeStage.title}</span>
                   </div>
 
                   <h3 id="roadmap-drawer-title" className="roadmap-drawer-title">
@@ -1053,7 +1157,7 @@ export default function RoadmapExplorer({
                           <div className="min-w-0">
                             <span className={`roadmap-tag ${tagVariantClass(topic.tag)}`}>{topic.tag}</span>
                             <p className="mt-1.5 text-sm font-medium text-foreground">{topic.title}</p>
-                            <p className="mt-0.5 text-xs text-muted-foreground">{topic.brief}</p>
+                            <p className="mt-0.5 text-sm text-muted-foreground">{topic.brief}</p>
                           </div>
                           <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                         </button>
@@ -1081,7 +1185,7 @@ export default function RoadmapExplorer({
                   >
                     <ArrowLeft className="size-3.5" aria-hidden="true" /> Previous Topic
                   </Button>
-                  <span className="text-[11px] font-medium text-muted-foreground tabular-nums">
+                  <span className="text-[13px] font-medium text-muted-foreground tabular-nums">
                     {activeFlatIndex + 1} / {totalTopics}
                   </span>
                   <Button
@@ -1112,7 +1216,7 @@ export default function RoadmapExplorer({
                   >
                     <ArrowLeft className="size-3.5" aria-hidden="true" /> Previous Stage
                   </Button>
-                  <span className="text-[11px] font-medium text-muted-foreground tabular-nums">
+                  <span className="text-[13px] font-medium text-muted-foreground tabular-nums">
                     Stage {renderedSelection.stageIndex + 1} / {program.stages.length}
                   </span>
                   <Button
@@ -1139,7 +1243,7 @@ export default function RoadmapExplorer({
                   >
                     <ArrowLeft className="size-3.5" aria-hidden="true" /> Stage Overview
                   </Button>
-                  <span className="text-[11px] font-medium text-muted-foreground">
+                  <span className="text-[13px] font-medium text-muted-foreground">
                     Stage {renderedSelection.stageIndex + 1} Practice
                   </span>
                 </>

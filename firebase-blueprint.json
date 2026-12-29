@@ -30,7 +30,7 @@
     },
     "UserProfile": {
       "title": "UserProfile",
-      "description": "Private authenticated user profile containing PII and role assignment.",
+      "description": "Private authenticated user profile containing PII, campus onboarding details, LeetCode handle, and RBAC role.",
       "type": "object",
       "properties": {
         "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
@@ -42,6 +42,23 @@
         "inviteCode": { "type": "string", "maxLength": 32 },
         "handle": { "type": "string", "minLength": 2, "maxLength": 48, "pattern": "^[a-z0-9\\-]+$" },
         "btechYear": { "type": "string", "enum": ["2nd Year", "3rd Year", "Final Year"] },
+        "rollNo": { "type": "string", "maxLength": 40 },
+        "branch": { "type": "string", "enum": ["CSE", "IT", "ECE", "AI&DS", "EEE", "MECH", "OTHER"] },
+        "phone": { "type": "string", "maxLength": 24 },
+        "leetcodeUsername": { "type": "string", "maxLength": 64 },
+        "leetcodeVerified": { "type": "boolean" },
+        "leetcodeVerificationCode": { "type": "string", "maxLength": 24 },
+        "leetcodeStats": {
+          "type": "object",
+          "properties": {
+            "easy": { "type": "number" },
+            "medium": { "type": "number" },
+            "hard": { "type": "number" },
+            "total": { "type": "number" },
+            "lastSyncedAt": { "type": "string", "format": "date-time" }
+          }
+        },
+        "onboardingComplete": { "type": "boolean" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
@@ -108,11 +125,39 @@
         "tier": { "type": "string", "enum": ["Service / Core IT", "Product Engineering"] },
         "durationMinutes": { "type": "number" },
         "cohortId": { "type": "string", "maxLength": 128 },
+        "problemIds": { "type": "array", "items": { "type": "string" } },
         "published": { "type": "boolean" },
         "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
         "createdAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["title", "tier", "durationMinutes", "cohortId", "published", "createdBy", "createdAt"]
+      "required": ["title", "tier", "durationMinutes", "cohortId", "problemIds", "published", "createdBy", "createdAt"]
+    },
+    "OaProblem": {
+      "title": "OaProblem",
+      "description": "Dynamic coding problem authored by mentors for campus timed OAs.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 3, "maxLength": 140 },
+        "tier": { "type": "string", "enum": ["Service / Core IT", "Product Engineering"] },
+        "difficulty": { "type": "string", "enum": ["Easy", "Medium", "Hard"] },
+        "companyStyle": { "type": "string", "maxLength": 120 },
+        "durationMinutes": { "type": "number" },
+        "statement": { "type": "string", "minLength": 10, "maxLength": 6000 },
+        "constraints": { "type": "array", "items": { "type": "string" } },
+        "optimalTime": { "type": "string", "maxLength": 40 },
+        "optimalSpace": { "type": "string", "maxLength": 40 },
+        "complexityNotes": { "type": "string", "maxLength": 1000 },
+        "roadmapSlug": { "type": "string", "enum": ["python", "dsa", "web-development", "machine-learning"] },
+        "roadmapStageId": { "type": "string", "maxLength": 40 },
+        "roadmapTopicLabel": { "type": "string", "maxLength": 140 },
+        "functionNamesJson": { "type": "string", "maxLength": 1000 },
+        "starterCodeJson": { "type": "string", "maxLength": 12000 },
+        "testCasesJson": { "type": "string", "maxLength": 12000 },
+        "published": { "type": "boolean" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "tier", "difficulty", "statement", "constraints", "optimalTime", "optimalSpace", "complexityNotes", "roadmapSlug", "roadmapStageId", "roadmapTopicLabel", "functionNamesJson", "starterCodeJson", "testCasesJson", "published", "createdBy", "createdAt"]
     },
     "OaSubmission": {
       "title": "OaSubmission",
@@ -167,9 +212,171 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["name", "email", "interest", "batchYear", "note", "createdAt"]
+    },
+    "CohortTelemetry": {
+      "title": "CohortTelemetry",
+      "description": "PII-free student cohort progress record scoped to collegeId for TPO analytics.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "collegeId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "cohortId": { "type": "string", "maxLength": 128 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "handle": { "type": "string", "minLength": 2, "maxLength": 48, "pattern": "^[a-z0-9\\-]+$" },
+        "rollNo": { "type": "string", "maxLength": 40 },
+        "branch": { "type": "string", "enum": ["CSE", "IT", "ECE", "AI&DS", "EEE", "MECH", "OTHER"] },
+        "btechYear": { "type": "string", "enum": ["2nd Year", "3rd Year", "Final Year"] },
+        "diagnosticScore": { "type": "number" },
+        "verifiedTopicsCount": { "type": "number" },
+        "oaPassedCount": { "type": "number" },
+        "oaBestRatio": { "type": "number" },
+        "attendancePct": { "type": "number" },
+        "leetcodeSolvedCount": { "type": "number" },
+        "capstoneStatus": { "type": "string", "enum": ["None", "Pending Review", "Verified", "Changes Requested"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "collegeId", "cohortId", "displayName", "handle", "btechYear", "diagnosticScore", "verifiedTopicsCount", "oaPassedCount", "oaBestRatio", "attendancePct", "leetcodeSolvedCount", "capstoneStatus", "updatedAt"]
+    },
+    "Lesson": {
+      "title": "Lesson",
+      "description": "Interactive Markdown notes and runnable code drill lab scoped by track and stage.",
+      "type": "object",
+      "properties": {
+        "programSlug": { "type": "string", "enum": ["python", "dsa", "web-development", "machine-learning"] },
+        "stageId": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "orderIndex": { "type": "number" },
+        "title": { "type": "string", "minLength": 3, "maxLength": 140 },
+        "summary": { "type": "string", "maxLength": 500 },
+        "markdownBody": { "type": "string", "minLength": 10, "maxLength": 20000 },
+        "starterLanguage": { "type": "string", "enum": ["python", "javascript", "cpp", "java"] },
+        "functionName": { "type": "string", "maxLength": 64 },
+        "starterCode": { "type": "string", "maxLength": 8000 },
+        "testCasesJson": { "type": "string", "maxLength": 8000 },
+        "published": { "type": "boolean" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["programSlug", "stageId", "orderIndex", "title", "summary", "markdownBody", "starterLanguage", "functionName", "starterCode", "testCasesJson", "published", "createdBy", "updatedAt"]
+    },
+    "LessonProgress": {
+      "title": "LessonProgress",
+      "description": "Per-student completion state for interactive lessons and code drills.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "lessonId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "programSlug": { "type": "string", "enum": ["python", "dsa", "web-development", "machine-learning"] },
+        "completedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "lessonId", "programSlug", "completedAt"]
+    },
+    "LeetCodeAssignment": {
+      "title": "LeetCodeAssignment",
+      "description": "LeetCode problem assigned by a mentor to a cohort or track, with optional SMK runner fallback.",
+      "type": "object",
+      "properties": {
+        "cohortId": { "type": "string", "maxLength": 128 },
+        "programSlug": { "type": "string", "enum": ["python", "dsa", "web-development", "machine-learning"] },
+        "title": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "slug": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "difficulty": { "type": "string", "enum": ["Easy", "Medium", "Hard"] },
+        "dueDate": { "type": "string", "maxLength": 32 },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "starterLanguage": { "type": "string", "enum": ["python", "javascript"] },
+        "functionName": { "type": "string", "maxLength": 64 },
+        "starterCode": { "type": "string", "maxLength": 8000 },
+        "testCasesJson": { "type": "string", "maxLength": 8000 },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["cohortId", "programSlug", "title", "slug", "difficulty", "dueDate", "notes", "createdBy", "createdAt"]
+    },
+    "LeetCodeCompletion": {
+      "title": "LeetCodeCompletion",
+      "description": "Verified student completion of an assigned LeetCode problem via LeetCode GraphQL sync or SMK sandbox.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "collegeId": { "type": "string", "maxLength": 128 },
+        "assignmentId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "slug": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "verifiedVia": { "type": "string", "enum": ["leetcode_graphql", "smk_sandbox"] },
+        "leetcodeHandle": { "type": "string", "maxLength": 40 },
+        "completedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "assignmentId", "slug", "verifiedVia", "leetcodeHandle", "completedAt"]
+    },
+    "BatchSession": {
+      "title": "BatchSession",
+      "description": "Live campus or online mentorship session with self check-in attendance code.",
+      "type": "object",
+      "properties": {
+        "collegeId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "cohortId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "minLength": 3, "maxLength": 140 },
+        "sessionDate": { "type": "string", "maxLength": 32 },
+        "checkInCode": { "type": "string", "minLength": 4, "maxLength": 16 },
+        "active": { "type": "boolean" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["collegeId", "cohortId", "title", "sessionDate", "checkInCode", "active", "createdBy", "createdAt"]
+    },
+    "SessionAttendance": {
+      "title": "SessionAttendance",
+      "description": "Per-student attendance record for a live batch session.",
+      "type": "object",
+      "properties": {
+        "sessionId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "cohortId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "collegeId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "studentName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "status": { "type": "string", "enum": ["present", "absent"] },
+        "recordedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["sessionId", "cohortId", "collegeId", "userId", "studentName", "status", "recordedAt"]
+    },
+    "TopicDoubt": {
+      "title": "TopicDoubt",
+      "description": "Student engineering question scoped to a lesson/topic with mentor answer thread.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "studentName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "programSlug": { "type": "string", "enum": ["python", "dsa", "web-development", "machine-learning"] },
+        "contextId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "contextLabel": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "question": { "type": "string", "minLength": 5, "maxLength": 2000 },
+        "status": { "type": "string", "enum": ["open", "answered"] },
+        "mentorReply": { "type": "string", "maxLength": 3000 },
+        "repliedBy": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "repliedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "studentName", "programSlug", "contextId", "contextLabel", "question", "status", "mentorReply", "repliedBy", "createdAt", "repliedAt"]
+    },
+    "Certificate": {
+      "title": "Certificate",
+      "description": "Verifiable SMK completion certificate issued by mentors to campus students.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "studentName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "studentHandle": { "type": "string", "minLength": 2, "maxLength": 48 },
+        "programSlug": { "type": "string", "enum": ["python", "dsa", "web-development", "machine-learning"] },
+        "programTitle": { "type": "string", "minLength": 3, "maxLength": 140 },
+        "cohortName": { "type": "string", "maxLength": 140 },
+        "issuedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "issuedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "studentName", "studentHandle", "programSlug", "programTitle", "cohortName", "issuedBy", "issuedAt"]
     }
   },
   "firestore": {
+    "/admins/{userId}": {
+      "description": "Verified admin privilege markers synced by bootstrap admin or existing admins."
+    },
     "/colleges/{collegeId}": {
       "schema": { "$ref": "#/entities/College" },
       "description": "Engineering institutions managed by admins/mentors."
@@ -194,9 +401,45 @@
       "schema": { "$ref": "#/entities/TopicMastery" },
       "description": "Verified roadmap topic completions."
     },
+    "/oa_problems/{problemId}": {
+      "schema": { "$ref": "#/entities/OaProblem" },
+      "description": "Dynamic OA problem bank authored by mentors."
+    },
     "/oa_assessments/{assessmentId}": {
       "schema": { "$ref": "#/entities/OaAssessment" },
       "description": "Timed OA assessments published to students."
+    },
+    "/lessons/{lessonId}": {
+      "schema": { "$ref": "#/entities/Lesson" },
+      "description": "Interactive Markdown lessons and code drills."
+    },
+    "/lesson_progress/{progressId}": {
+      "schema": { "$ref": "#/entities/LessonProgress" },
+      "description": "Student interactive lesson completion records."
+    },
+    "/leetcode_assignments/{assignmentId}": {
+      "schema": { "$ref": "#/entities/LeetCodeAssignment" },
+      "description": "Cohort and track LeetCode problem assignments."
+    },
+    "/leetcode_completions/{completionId}": {
+      "schema": { "$ref": "#/entities/LeetCodeCompletion" },
+      "description": "Verified student completions for LeetCode assignments."
+    },
+    "/batch_sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/BatchSession" },
+      "description": "Live campus or online mentorship sessions."
+    },
+    "/session_attendance/{attendanceId}": {
+      "schema": { "$ref": "#/entities/SessionAttendance" },
+      "description": "Attendance check-ins and mentor roster logs."
+    },
+    "/topic_doubts/{doubtId}": {
+      "schema": { "$ref": "#/entities/TopicDoubt" },
+      "description": "Student topic doubts and mentor answers."
+    },
+    "/certificates/{certId}": {
+      "schema": { "$ref": "#/entities/Certificate" },
+      "description": "Publicly verifiable completion certificates."
     },
     "/oa_submissions/{submissionId}": {
       "schema": { "$ref": "#/entities/OaSubmission" },
@@ -209,6 +452,10 @@
     "/campus_enquiries/{enquiryId}": {
       "schema": { "$ref": "#/entities/CampusEnquiry" },
       "description": "Inbound campus and student contact enquiries."
+    },
+    "/cohort_telemetry/{userId}": {
+      "schema": { "$ref": "#/entities/CohortTelemetry" },
+      "description": "PII-free cohort progress records readable only by the owner, college-scoped TPOs, and mentors/admins."
     }
   }
 }

@@ -1,6 +1,8 @@
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react"
+import { createPortal } from "react-dom"
 import { ArrowUpRight, BarChart3, Calendar, Check, FileText, Layers, Printer, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { useFocusTrap } from "@/hooks/useMotion"
 import {
   buildSyllabusBrief,
   computeTierPercentages,
@@ -41,7 +43,7 @@ const BATCH_BLUEPRINTS: Record<
     tabLabel: "3rd Year",
     yearBadge: "PLACEMENT TRACK",
     title: "Interview DSA + Full-Stack Build Lab",
-    schedule: "6–8 Week Campus Track · Offline lab or live hybrid",
+    schedule: "6–8 Week Track · Offline lab or hybrid",
     tracks: "Complete DSA + Full-Stack Web or AI/ML",
     deliverables: [
       "150+ assessment-grade DSA drills across trees, graphs & DP",
@@ -72,15 +74,56 @@ type CampusBlueprintProps = {
   onNavigate?: (href: string) => void
 }
 
+const CAMPUS_TABS: CampusTabKey[] = ["second-year", "third-year", "final-year", "tpo-report"]
+
 export default function CampusBlueprint({ onSelectBatch, onNavigate }: CampusBlueprintProps) {
   const [selectedTab, setSelectedTab] = useState<CampusTabKey>("third-year")
   const [showBriefModal, setShowBriefModal] = useState(false)
   const [collegeName, setCollegeName] = useState("")
   const [batchSize, setBatchSize] = useState(120)
   const [deliveryMode, setDeliveryMode] = useState<DeliveryMode>("Offline Campus Lab")
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([])
+  const briefDialogRef = useRef<HTMLDivElement>(null)
+
+  useFocusTrap(showBriefModal, briefDialogRef, () => setShowBriefModal(false))
+
+  useEffect(() => {
+    if (!showBriefModal) return
+    const prev = document.body.style.overflow
+    document.body.style.overflow = "hidden"
+    document.body.dataset.printModal = "true"
+    return () => {
+      document.body.style.overflow = prev
+      delete document.body.dataset.printModal
+    }
+  }, [showBriefModal])
+
+  function handleTabKeyDown(event: KeyboardEvent<HTMLButtonElement>, idx: number) {
+    let nextIdx: number | null = null
+    if (event.key === "ArrowRight") {
+      nextIdx = (idx + 1) % CAMPUS_TABS.length
+    } else if (event.key === "ArrowLeft") {
+      nextIdx = (idx - 1 + CAMPUS_TABS.length) % CAMPUS_TABS.length
+    } else if (event.key === "Home") {
+      nextIdx = 0
+    } else if (event.key === "End") {
+      nextIdx = CAMPUS_TABS.length - 1
+    }
+    if (nextIdx === null) return
+    event.preventDefault()
+    setSelectedTab(CAMPUS_TABS[nextIdx])
+    tabRefs.current[nextIdx]?.focus()
+  }
 
   const activeBatchKey: BatchKey = selectedTab === "tpo-report" ? "third-year" : selectedTab
   const active = BATCH_BLUEPRINTS[activeBatchKey]
+  const sortedBottlenecks = useMemo(
+    () =>
+      [...SAMPLE_COHORT_DATA.bottlenecks]
+        .sort((a, b) => a.passRatePct - b.passRatePct)
+        .slice(0, 3),
+    [],
+  )
   const tierPct = useMemo(
     () => computeTierPercentages(SAMPLE_COHORT_DATA.tierDistribution),
     [],
@@ -99,326 +142,359 @@ export default function CampusBlueprint({ onSelectBatch, onNavigate }: CampusBlu
   return (
     <section
       id="campus"
-      className="border-t border-border/80 bg-background px-6 py-20 sm:px-10 sm:py-28"
+      className="border-t border-border/80 bg-background px-6 py-16 sm:px-10 sm:py-20"
     >
-      <div className="mx-auto grid max-w-7xl gap-12 lg:grid-cols-[0.88fr_1.12fr] lg:items-start lg:gap-16">
-        <div>
-          <p className="mb-5 flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.22em] text-path-accent">
-            <span className="h-px w-8 bg-path-accent" aria-hidden="true" />
-            For colleges &amp; placement cells
-          </p>
-          <h2 className="max-w-xl font-display text-5xl leading-[0.98] tracking-tight sm:text-6xl">
-            Partner with SMK to
-            <br />
+      <div className="mx-auto max-w-7xl">
+        {/* Compact Section Header */}
+        <div className="mb-8">
+          <h2 className="font-display text-4xl leading-[1.0] tracking-tight sm:text-5xl">
+            Partner with SMK to{" "}
             <em className="not-italic text-muted-foreground">train your students.</em>
           </h2>
-          <p className="mt-5 max-w-lg text-sm leading-7 text-muted-foreground">
-            Transparent engineering metrics instead of unverified claims. Preview our live TPO readiness matrix, generate a printable NAAC/NBA-aligned syllabus proposal, and align training to your academic calendar.
-          </p>
+        </div>
 
-          <ol className="campus-brief mt-8">
-            <li>
-              <span>01</span>
+        {/* Aligned 2-Column Interactive Grid */}
+        <div className="grid gap-8 lg:grid-cols-[0.88fr_1.12fr] lg:items-stretch">
+          {/* Left Column: 3 Crisp Scannable Pillars */}
+          <ol className="flex h-full flex-col gap-3">
+            <li className="editorial-panel flex flex-1 items-center gap-4 border p-6">
+              <span className="font-mono text-sm font-semibold text-path-accent tabular-nums">
+                01
+              </span>
               <div>
-                <h3>Customized for your batch</h3>
-                <p>
-                  Tailored modules for 2nd, 3rd, or final-year B.Tech students — from complete beginners to product-tier coders.
+                <h3 className="font-display text-[28px] sm:text-3xl font-normal leading-tight text-foreground">
+                  Batch-matched tracks
+                </h3>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  2nd · 3rd · Final Year
                 </p>
               </div>
             </li>
-            <li>
-              <span>02</span>
+            <li className="editorial-panel flex flex-1 items-center gap-4 border p-6">
+              <span className="font-mono text-sm font-semibold text-path-accent tabular-nums">
+                02
+              </span>
               <div>
-                <h3>Measurable TPO reporting</h3>
-                <p>
-                  Weekly readiness tier breakdowns, topic bottleneck heatmaps, and NAAC/NBA-ready CSV/PDF assessment logs.
+                <h3 className="font-display text-[28px] sm:text-3xl font-normal leading-tight text-foreground">
+                  Live TPO analytics
+                </h3>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Heatmaps · NAAC/NBA CSV &amp; PDF
                 </p>
               </div>
             </li>
-            <li>
-              <span>03</span>
+            <li className="editorial-panel flex flex-1 items-center gap-4 border p-6">
+              <span className="font-mono text-sm font-semibold text-path-accent tabular-nums">
+                03
+              </span>
               <div>
-                <h3>Flexible campus delivery</h3>
-                <p>
-                  Hands-on offline bootcamps right on your campus or interactive live hybrid cohorts with real-time code grading.
+                <h3 className="font-display text-[28px] sm:text-3xl font-normal leading-tight text-foreground">
+                  Offline or hybrid
+                </h3>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  On-campus labs · Live grading
                 </p>
               </div>
             </li>
           </ol>
-        </div>
 
-        {/* Interactive Batch Blueprint + TPO Sample Report Panel */}
-        <div className="editorial-panel border">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/80 px-5 py-4 sm:px-6">
-            <div>
-              <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-path-accent">
-                Campus Program &amp; TPO Preview
-              </p>
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                Configure batch syllabus or inspect a sample 120-student TPO report
-              </p>
-            </div>
-            <div
-              className="inline-flex flex-wrap rounded-[4px] border border-border p-0.5"
-              role="tablist"
-              aria-label="Select college batch year or TPO preview"
-            >
-              {(Object.keys(BATCH_BLUEPRINTS) as BatchKey[]).map((key) => {
-                const isCurrent = selectedTab === key
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    role="tab"
-                    aria-selected={isCurrent}
-                    onClick={() => setSelectedTab(key)}
-                    className={`rounded-[3px] px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
-                      isCurrent
-                        ? "bg-primary text-primary-foreground"
-                        : "text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    {BATCH_BLUEPRINTS[key].tabLabel}
-                  </button>
-                )
-              })}
-              <button
-                type="button"
-                role="tab"
-                aria-selected={selectedTab === "tpo-report"}
-                onClick={() => setSelectedTab("tpo-report")}
-                className={`inline-flex items-center gap-1.5 rounded-[3px] px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
-                  selectedTab === "tpo-report"
-                    ? "bg-[#FA4028] text-white"
-                    : "text-path-accent hover:text-foreground"
-                }`}
+          {/* Right Column: Interactive Batch Blueprint + TPO Sample Report Panel (zero internal scroll) */}
+          <div className="editorial-panel flex flex-col justify-between border lg:min-h-[520px]">
+            <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-border/80 px-5 py-3 sm:flex-nowrap sm:px-6">
+              <div className="flex shrink-0 items-center gap-2">
+                <span className="size-2 bg-accent" aria-hidden="true" />
+                <p className="font-mono text-[13px] font-semibold text-foreground whitespace-nowrap">
+                  Campus &amp; TPO Preview
+                </p>
+              </div>
+              <div
+                className="flex w-full overflow-x-auto rounded-[4px] border border-border p-0.5 sm:w-auto sm:shrink-0"
+                role="tablist"
+                aria-label="Select college batch year or TPO preview"
               >
-                <BarChart3 className="size-3.5" aria-hidden="true" />
-                Preview Live TPO Report
-              </button>
-            </div>
-          </div>
-
-          {selectedTab !== "tpo-report" ? (
-            <div className="p-6 sm:p-8" role="tabpanel" aria-label={active.title}>
-              <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-path-accent">
-                {active.yearBadge}
-              </p>
-              <h3 className="mt-2 font-display text-3xl leading-tight text-foreground sm:text-4xl">
-                {active.title}
-              </h3>
-
-              <dl className="mt-6 grid gap-4 border-y border-border/80 py-5 sm:grid-cols-2">
-                <div>
-                  <dt className="flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
-                    <Calendar className="size-3.5 text-path-accent" aria-hidden="true" />
-                    Cadence
-                  </dt>
-                  <dd className="mt-1.5 text-xs font-medium leading-relaxed text-foreground sm:text-sm">
-                    {active.schedule}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
-                    <Layers className="size-3.5 text-path-accent" aria-hidden="true" />
-                    Track Mix
-                  </dt>
-                  <dd className="mt-1.5 text-xs font-medium leading-relaxed text-foreground sm:text-sm">
-                    {active.tracks}
-                  </dd>
-                </div>
-              </dl>
-
-              <ul className="mt-6 grid gap-3">
-                {active.deliverables.map((item) => (
-                  <li key={item} className="flex items-start gap-2.5 text-xs leading-relaxed text-foreground/90 sm:text-sm">
-                    <Check className="mt-0.5 size-4 shrink-0 text-path-accent" aria-hidden="true" />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-
-              <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-border/80 pt-6">
+                {(Object.keys(BATCH_BLUEPRINTS) as BatchKey[]).map((key, idx) => {
+                  const isCurrent = selectedTab === key
+                  return (
+                    <button
+                      key={key}
+                      ref={(el) => {
+                        tabRefs.current[idx] = el
+                      }}
+                      id={`campus-tab-${key}`}
+                      type="button"
+                      role="tab"
+                      tabIndex={isCurrent ? 0 : -1}
+                      aria-selected={isCurrent}
+                      aria-controls={`campus-panel-${key}`}
+                      onClick={() => setSelectedTab(key)}
+                      onKeyDown={(e) => handleTabKeyDown(e, idx)}
+                      className={`min-h-10 flex-1 rounded-[3px] px-2.5 py-1 text-[13px] font-medium transition-colors whitespace-nowrap cursor-pointer sm:min-h-8 sm:flex-none ${
+                        isCurrent
+                          ? "bg-primary text-primary-foreground"
+                          : "text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      {BATCH_BLUEPRINTS[key].tabLabel}
+                    </button>
+                  )
+                })}
                 <button
+                  ref={(el) => {
+                    tabRefs.current[3] = el
+                  }}
+                  id="campus-tab-tpo-report"
                   type="button"
-                  onClick={() => setShowBriefModal(true)}
-                  className="inline-flex items-center gap-2 rounded-[4px] border border-border px-4 py-2.5 text-xs font-medium text-foreground transition-colors hover:border-[#FA4028] hover:text-path-accent cursor-pointer"
+                  role="tab"
+                  tabIndex={selectedTab === "tpo-report" ? 0 : -1}
+                  aria-selected={selectedTab === "tpo-report"}
+                  aria-controls="campus-panel-tpo-report"
+                  onClick={() => setSelectedTab("tpo-report")}
+                  onKeyDown={(e) => handleTabKeyDown(e, 3)}
+                  className={`inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-[3px] px-2.5 py-1 text-[13px] font-medium transition-colors whitespace-nowrap cursor-pointer sm:min-h-8 sm:flex-none ${
+                    selectedTab === "tpo-report"
+                      ? "bg-[var(--coral-fill)] text-white"
+                      : "text-path-accent hover:text-foreground"
+                  }`}
                 >
-                  <FileText className="size-3.5" aria-hidden="true" />
-                  Generate Custom Syllabus Brief
-                </button>
-                <Button
-                  type="button"
-                  variant="default"
-                  onClick={() =>
-                    onSelectBatch(
-                      "Campus training / college collaboration",
-                      active.contactNote,
-                      active.tabLabel,
-                    )
-                  }
-                  className="cursor-pointer px-5"
-                >
-                  Discuss {active.tabLabel} batch <ArrowUpRight className="size-4" aria-hidden="true" />
-                </Button>
-              </div>
-            </div>
-          ) : (
-            <div className="p-6 sm:p-7" role="tabpanel" aria-label="Sample TPO Cohort Report">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/80 pb-4">
-                <div>
-                  <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-path-accent">
-                    Sample Cohort View · 120 Students (Illustrative Demo)
-                  </p>
-                  <h3 className="mt-1 font-display text-2xl text-foreground sm:text-3xl">
-                    TPO Placement Readiness Matrix
-                  </h3>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => onNavigate?.("/tpo")}
-                  className="inline-flex items-center gap-1.5 rounded-[4px] bg-primary px-3.5 py-2 text-xs font-medium text-primary-foreground transition-colors hover:bg-[#FA4028] hover:text-white cursor-pointer"
-                >
-                  Open Full TPO Dashboard <ArrowUpRight className="size-3.5" aria-hidden="true" />
+                  <BarChart3 className="size-3" aria-hidden="true" />
+                  TPO Report
                 </button>
               </div>
+            </div>
 
-              {/* Tier Distribution Bar */}
-              <div className="mt-5">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <span className="font-medium text-foreground">Cohort Readiness Distribution</span>
-                  <span className="font-mono text-muted-foreground tabular-nums">
-                    Foundation {tierPct.foundationPct}% · Core {tierPct.assessmentReadyPct}% · Product-Ready {tierPct.productReadyPct}%
-                  </span>
-                </div>
-                <div className="mt-2 flex h-3 w-full overflow-hidden border border-border/80 bg-background">
-                  <div
-                    style={{ width: `${tierPct.foundationPct}%` }}
-                    className="bg-[#FA4028]"
-                    title={`Foundation: ${SAMPLE_COHORT_DATA.tierDistribution.foundation} students`}
-                  />
-                  <div
-                    style={{ width: `${tierPct.assessmentReadyPct}%` }}
-                    className="bg-[#0A84FF]"
-                    title={`Assessment-Ready: ${SAMPLE_COHORT_DATA.tierDistribution.assessmentReady} students`}
-                  />
-                  <div
-                    style={{ width: `${tierPct.productReadyPct}%` }}
-                    className="bg-emerald-500"
-                    title={`Product-Ready: ${SAMPLE_COHORT_DATA.tierDistribution.productReady} students`}
-                  />
-                </div>
-                <div className="mt-2 grid grid-cols-3 gap-2 font-mono text-[11px] text-muted-foreground tabular-nums">
-                  <span>Foundation: {SAMPLE_COHORT_DATA.tierDistribution.foundation}</span>
-                  <span>Core Ready: {SAMPLE_COHORT_DATA.tierDistribution.assessmentReady}</span>
-                  <span>Product-Tier: {SAMPLE_COHORT_DATA.tierDistribution.productReady}</span>
-                </div>
-              </div>
-
-              {/* Topic Bottleneck Heatmap + OA Trend */}
-              <div className="mt-6 grid gap-5 sm:grid-cols-2">
-                <div>
-                  <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                    Topic Mastery Bottlenecks
-                  </p>
-                  <div className="mt-2.5 grid gap-2">
-                    {SAMPLE_COHORT_DATA.bottlenecks.slice(0, 4).map((b) => (
-                      <div key={b.topic} className="border border-border/70 bg-background/50 p-2.5">
-                        <div className="flex items-center justify-between gap-2 text-xs">
-                          <span className="truncate font-medium text-foreground">{b.topic}</span>
-                          <span className="font-mono text-[11px] font-semibold text-path-accent tabular-nums">
-                            {b.passRatePct}% pass
-                          </span>
-                        </div>
-                        <div className="mt-1.5 h-1.5 w-full bg-border/50">
-                          <div
-                            className={b.passRatePct < 50 ? "h-full bg-[#FA4028]" : "h-full bg-[#0A84FF]"}
-                            style={{ width: `${b.passRatePct}%` }}
-                          />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="flex flex-col justify-between">
+            {selectedTab !== "tpo-report" ? (
+              <>
+                <div
+                  id={`campus-panel-${activeBatchKey}`}
+                  className="flex flex-1 flex-col justify-between p-6 sm:p-7"
+                  role="tabpanel"
+                  aria-labelledby={`campus-tab-${activeBatchKey}`}
+                >
                   <div>
-                    <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                      6-Week OA Pass-Rate Trend
-                    </p>
-                    <div className="mt-2.5 flex h-36 items-end gap-2 border border-border/70 bg-background/50 px-3 pb-3 pt-5">
-                      {SAMPLE_COHORT_DATA.oaTrend.map((pt) => (
-                        <div key={pt.week} className="flex flex-1 flex-col items-center gap-1">
-                          <span className="font-mono text-[10px] text-foreground tabular-nums">
-                            {pt.passRatePct}%
-                          </span>
-                          <div className="flex h-20 w-full items-end bg-border/30">
-                            <div
-                              className="w-full bg-[#0A84FF] transition-all"
-                              style={{ height: `${pt.passRatePct}%` }}
-                            />
-                          </div>
-                          <span className="font-mono text-[10px] text-muted-foreground">{pt.week}</span>
-                        </div>
-                      ))}
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h3 className="font-display text-3xl leading-tight text-foreground">
+                        {active.title}
+                      </h3>
+                      <span className="border border-border bg-secondary/45 px-2 py-0.5 font-mono text-[11px] font-medium text-muted-foreground">
+                        {active.yearBadge}
+                      </span>
+                    </div>
+
+                    <dl className="mt-5 grid gap-4 border-y border-border/80 py-4 sm:grid-cols-2">
+                      <div>
+                        <dt className="flex items-center gap-1.5 font-mono text-[13px] text-muted-foreground">
+                          <Calendar className="size-3.5 text-path-accent" aria-hidden="true" />
+                          Cadence
+                        </dt>
+                        <dd className="mt-1 text-sm font-medium leading-relaxed text-foreground sm:text-sm">
+                          {active.schedule}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="flex items-center gap-1.5 font-mono text-[13px] text-muted-foreground">
+                          <Layers className="size-3.5 text-path-accent" aria-hidden="true" />
+                          Track Mix
+                        </dt>
+                        <dd className="mt-1 text-sm font-medium leading-relaxed text-foreground sm:text-sm">
+                          {active.tracks}
+                        </dd>
+                      </div>
+                    </dl>
+                  </div>
+
+                  <ul className="grid gap-3 pt-4">
+                    {active.deliverables.map((item) => (
+                      <li key={item} className="flex items-start gap-2.5 text-sm leading-relaxed text-foreground/90 sm:text-sm">
+                        <Check className="mt-0.5 size-4 shrink-0 text-path-accent" aria-hidden="true" />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/80 bg-background/35 px-6 py-4">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setShowBriefModal(true)}
+                  >
+                    <FileText className="size-3.5" aria-hidden="true" />
+                    Generate Custom Syllabus Brief
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="default"
+                    size="sm"
+                    onClick={() =>
+                      onSelectBatch(
+                        "Campus training / college collaboration",
+                        active.contactNote,
+                        active.tabLabel,
+                      )
+                    }
+                    className="px-4"
+                  >
+                    Discuss {active.tabLabel} batch <ArrowUpRight className="size-3.5" aria-hidden="true" />
+                  </Button>
+                </div>
+              </>
+            ) : (
+              <>
+                <div
+                  id="campus-panel-tpo-report"
+                  className="flex flex-1 flex-col justify-between p-5 sm:p-6"
+                  role="tabpanel"
+                  aria-labelledby="campus-tab-tpo-report"
+                >
+                  <div>
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/80 pb-2.5 lg:flex-nowrap">
+                      <div className="flex min-w-0 flex-wrap items-center gap-2">
+                        <h3 className="font-display text-[25px] leading-tight text-foreground sm:text-[1.7rem]">
+                          TPO Placement Readiness Matrix
+                        </h3>
+                        <span className="shrink-0 border border-dashed border-border bg-secondary/45 px-1.5 py-0.5 font-mono text-[11px] font-medium text-muted-foreground">
+                          DEMO DATA · 120 students
+                        </span>
+                      </div>
+                      <span className="shrink-0 font-mono text-[13px] font-semibold text-[var(--success-ink)] tabular-nums">
+                        {SAMPLE_COHORT_DATA.avgAttendancePct}% Avg Attendance
+                      </span>
+                    </div>
+
+                    {/* Tier Distribution Bar */}
+                    <div className="mt-3.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                        <span className="font-medium text-foreground">Cohort Readiness Distribution</span>
+                        <span className="font-mono text-[13px] text-muted-foreground tabular-nums">
+                          Foundation {tierPct.foundationPct}% · Core {tierPct.assessmentReadyPct}% · Product {tierPct.productReadyPct}%
+                        </span>
+                      </div>
+                      <div className="mt-2 flex h-2.5 w-full overflow-hidden border border-border/80 bg-background">
+                        <div
+                          style={{ width: `${tierPct.foundationPct}%` }}
+                          className="bg-accent"
+                          title={`Foundation: ${SAMPLE_COHORT_DATA.tierDistribution.foundation} students`}
+                        />
+                        <div
+                          style={{ width: `${tierPct.assessmentReadyPct}%` }}
+                          className="bg-[var(--svg-blue)]"
+                          title={`Assessment-Ready: ${SAMPLE_COHORT_DATA.tierDistribution.assessmentReady} students`}
+                        />
+                        <div
+                          style={{ width: `${tierPct.productReadyPct}%` }}
+                          className="bg-emerald-500"
+                          title={`Product-Ready: ${SAMPLE_COHORT_DATA.tierDistribution.productReady} students`}
+                        />
+                      </div>
                     </div>
                   </div>
 
-                  <div className="mt-3 flex items-center justify-between border border-border/70 bg-background/50 px-3 py-2 text-xs">
-                    <span className="text-muted-foreground">NAAC/NBA Attendance &amp; OA Export</span>
-                    <span className="font-mono font-semibold text-emerald-500 tabular-nums">
-                      {SAMPLE_COHORT_DATA.avgAttendancePct}% Avg
-                    </span>
+                  {/* Topic Bottleneck Heatmap + OA Trend (equal-height side-by-side columns) */}
+                  <div className="mt-4 grid flex-1 items-stretch gap-4 sm:grid-cols-[0.9fr_1.1fr]">
+                    <div className="flex flex-col">
+                      <p className="font-mono text-[13px] font-semibold text-muted-foreground">
+                        Lowest Mastery Bottlenecks
+                      </p>
+                      <div className="mt-2 grid flex-1 grid-rows-3 gap-2">
+                        {sortedBottlenecks.map((b) => (
+                          <div key={b.topic} className="flex flex-col justify-center border border-border/70 bg-background/50 px-3 py-2">
+                            <div className="flex items-center justify-between gap-2 text-sm">
+                              <span className="truncate font-medium text-foreground">{b.topic}</span>
+                              <span
+                                className={`font-mono text-[13px] font-semibold tabular-nums ${
+                                  b.passRatePct < 50 ? "text-path-accent" : "text-[var(--svg-blue-ink)]"
+                                }`}
+                              >
+                                {b.passRatePct}%
+                              </span>
+                            </div>
+                            <div className="mt-1.5 h-1.5 w-full bg-border/50">
+                              <div
+                                className={b.passRatePct < 50 ? "h-full bg-accent" : "h-full bg-[var(--svg-blue)]"}
+                                style={{ width: `${b.passRatePct}%` }}
+                              />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col">
+                      <p className="font-mono text-[13px] font-semibold text-muted-foreground">
+                        6-Week OA Pass-Rate Trend
+                      </p>
+                      <div className="mt-2 flex flex-1 items-end gap-2 border border-border/70 bg-background/50 px-3 pb-3 pt-5">
+                        {SAMPLE_COHORT_DATA.oaTrend.map((pt) => (
+                          <div key={pt.week} className="flex h-full flex-1 flex-col items-center justify-end gap-1.5">
+                            <span className="font-mono text-xs text-foreground tabular-nums">
+                              {pt.passRatePct}%
+                            </span>
+                            <div className="flex w-full flex-1 items-end bg-border/30">
+                              <div
+                                className="w-full bg-[var(--svg-blue)] transition-[height]"
+                                style={{ height: `${pt.passRatePct}%` }}
+                              />
+                            </div>
+                            <span className="font-mono text-xs text-muted-foreground">{pt.week}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
                   </div>
                 </div>
-              </div>
 
-              <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-border/80 pt-5">
-                <button
-                  type="button"
-                  onClick={() => setShowBriefModal(true)}
-                  className="inline-flex items-center gap-2 rounded-[4px] border border-border px-4 py-2 text-xs font-medium text-foreground transition-colors hover:border-[#FA4028] hover:text-path-accent cursor-pointer"
-                >
-                  <FileText className="size-3.5" aria-hidden="true" />
-                  Generate Custom Syllabus Brief
-                </button>
-                <Button
-                  type="button"
-                  variant="default"
-                  onClick={() => onNavigate?.("/tpo")}
-                  className="cursor-pointer px-5"
-                >
-                  Explore Full TPO Command Center <ArrowUpRight className="size-4" aria-hidden="true" />
-                </Button>
-              </div>
-            </div>
-          )}
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/80 bg-background/35 px-6 py-4">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setShowBriefModal(true)}
+                  >
+                    <FileText className="size-3.5" aria-hidden="true" />
+                    Generate Custom Syllabus Brief
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="default"
+                    size="sm"
+                    onClick={() => onNavigate?.("/demo/tpo")}
+                    className="px-4"
+                  >
+                    Preview TPO Demo Dashboard <ArrowUpRight className="size-3.5" aria-hidden="true" />
+                  </Button>
+                </div>
+              </>
+            )}
+          </div>
         </div>
       </div>
 
-      {/* Custom Printable Syllabus Brief Modal */}
-      {showBriefModal && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#020624]/75 p-4 backdrop-blur-[3px] print:static print:bg-white print:p-0"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="syllabus-brief-title"
-        >
-          <div className="editorial-panel flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden border print:max-h-none print:border-0 print:shadow-none">
+      {/* Custom Printable Syllabus Brief Modal (portaled for isolated PDF printing) */}
+      {showBriefModal &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--modal-scrim)] p-4 backdrop-blur-[3px] print:static print:bg-white print:p-0"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="syllabus-brief-title"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setShowBriefModal(false)
+            }}
+          >
+          <div
+            ref={briefDialogRef}
+            className="editorial-panel flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden border print:max-h-none print:border-0 print:shadow-none"
+          >
             <div className="flex items-center justify-between border-b border-border px-6 py-4 print:hidden">
-              <div>
-                <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-path-accent">
-                  Printable Campus Proposal
-                </p>
-                <h3 id="syllabus-brief-title" className="font-display text-2xl text-foreground">
-                  Custom Syllabus Brief Generator
-                </h3>
-              </div>
+              <h3 id="syllabus-brief-title" className="font-display text-[28px] sm:text-3xl text-foreground">
+                Custom Syllabus Brief
+              </h3>
               <button
                 type="button"
                 onClick={() => setShowBriefModal(false)}
                 aria-label="Close syllabus brief generator"
-                className="inline-flex size-9 items-center justify-center rounded-[4px] border border-border text-foreground hover:border-[#FA4028] hover:text-path-accent cursor-pointer"
+                className="inline-flex size-9 items-center justify-center rounded-[4px] border border-border text-foreground hover:border-accent hover:text-path-accent cursor-pointer"
               >
                 <X className="size-4" aria-hidden="true" />
               </button>
@@ -427,7 +503,7 @@ export default function CampusBlueprint({ onSelectBatch, onNavigate }: CampusBlu
             {/* Configurator Controls (Hidden in Print) */}
             <div className="grid gap-3 border-b border-border bg-background/50 px-6 py-4 sm:grid-cols-3 print:hidden">
               <div>
-                <label htmlFor="brief-college" className="text-[11px] font-medium text-muted-foreground">
+                <label htmlFor="brief-college" className="text-[13px] font-medium text-muted-foreground">
                   College Name
                 </label>
                 <input
@@ -435,11 +511,11 @@ export default function CampusBlueprint({ onSelectBatch, onNavigate }: CampusBlu
                   value={collegeName}
                   onChange={(e) => setCollegeName(e.target.value)}
                   placeholder="e.g. JNTU Hyderabad"
-                  className="form-control mt-1 py-1.5 text-xs"
+                  className="form-control mt-1 py-1.5 text-sm"
                 />
               </div>
               <div>
-                <label htmlFor="brief-size" className="text-[11px] font-medium text-muted-foreground">
+                <label htmlFor="brief-size" className="text-[13px] font-medium text-muted-foreground">
                   Estimated Batch Size
                 </label>
                 <input
@@ -449,18 +525,18 @@ export default function CampusBlueprint({ onSelectBatch, onNavigate }: CampusBlu
                   max={1000}
                   value={batchSize}
                   onChange={(e) => setBatchSize(Number(e.target.value) || 60)}
-                  className="form-control mt-1 py-1.5 text-xs tabular-nums"
+                  className="form-control mt-1 py-1.5 text-sm tabular-nums"
                 />
               </div>
               <div>
-                <label htmlFor="brief-mode" className="text-[11px] font-medium text-muted-foreground">
+                <label htmlFor="brief-mode" className="text-[13px] font-medium text-muted-foreground">
                   Delivery Mode
                 </label>
                 <select
                   id="brief-mode"
                   value={deliveryMode}
                   onChange={(e) => setDeliveryMode(e.target.value as DeliveryMode)}
-                  className="form-control mt-1 py-1.5 text-xs"
+                  className="form-control mt-1 py-1.5 text-sm"
                 >
                   <option value="Offline Campus Lab">Offline Campus Lab</option>
                   <option value="Live Hybrid Cohort">Live Hybrid Cohort</option>
@@ -471,26 +547,23 @@ export default function CampusBlueprint({ onSelectBatch, onNavigate }: CampusBlu
 
             {/* Printable Proposal Body */}
             <div className="print-proposal flex-1 overflow-y-auto px-6 py-6 text-foreground">
-              <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border pb-4">
-                <div>
-                  <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-path-accent">
-                    SMK TechVora · Institutional Training Proposal
-                  </p>
-                  <h4 className="mt-1 font-display text-3xl text-foreground">
+              <div className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-start sm:justify-between">
+                <div className="min-w-0">
+                  <h4 className="font-display text-3xl text-foreground">
                     {syllabusBrief.collegeName}
                   </h4>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {syllabusBrief.yearLabel} · {syllabusBrief.batchSize} Students · {syllabusBrief.deliveryMode}
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    SMK TechVora Proposal · {syllabusBrief.yearLabel} · {syllabusBrief.batchSize} Students · {syllabusBrief.deliveryMode}
                   </p>
                 </div>
-                <div className="text-right font-mono text-xs text-muted-foreground">
+                <div className="text-left font-mono text-sm text-muted-foreground sm:max-w-[46%] sm:shrink-0 sm:text-right">
                   <p className="font-semibold text-foreground">{syllabusBrief.recommendedDuration}</p>
                   <p>{syllabusBrief.tracksIncluded.join(" + ")}</p>
                 </div>
               </div>
 
               <div className="mt-5">
-                <h5 className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-path-accent">
+                <h5 className="font-mono text-[13px] font-semibold text-path-accent">
                   Syllabus Modules (Mapped from SMK Roadmaps)
                 </h5>
                 <div className="mt-3 grid gap-3">
@@ -500,14 +573,14 @@ export default function CampusBlueprint({ onSelectBatch, onNavigate }: CampusBlu
                         <span className="font-medium text-sm text-foreground">
                           {String(idx + 1).padStart(2, "0")}. {mod.stageTitle}
                         </span>
-                        <span className="font-mono text-[11px] text-muted-foreground">
+                        <span className="font-mono text-[13px] text-muted-foreground">
                           {mod.programName} · {mod.duration}
                         </span>
                       </div>
-                      <p className="mt-1 text-xs text-muted-foreground">
+                      <p className="mt-1 text-sm text-muted-foreground">
                         Topics: {mod.topics.join(" · ")}
                       </p>
-                      <p className="mt-1 text-xs text-foreground/90">
+                      <p className="mt-1 text-sm text-foreground/90">
                         <strong>Exit Outcome:</strong> {mod.outcome}
                       </p>
                     </div>
@@ -516,10 +589,10 @@ export default function CampusBlueprint({ onSelectBatch, onNavigate }: CampusBlu
               </div>
 
               <div className="mt-5 border-t border-border pt-4">
-                <h5 className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-path-accent">
+                <h5 className="font-mono text-[13px] font-semibold text-path-accent">
                   Assessment &amp; NAAC/NBA Documentation Cadence
                 </h5>
-                <ul className="mt-2.5 grid gap-2 text-xs text-foreground/90">
+                <ul className="mt-2.5 grid gap-2 text-sm text-foreground/90">
                   {syllabusBrief.assessmentCadence.map((line) => (
                     <li key={line} className="flex items-start gap-2">
                       <Check className="mt-0.5 size-3.5 shrink-0 text-path-accent" aria-hidden="true" />
@@ -531,14 +604,14 @@ export default function CampusBlueprint({ onSelectBatch, onNavigate }: CampusBlu
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-background/50 px-6 py-4 print:hidden">
-              <button
+              <Button
                 type="button"
+                variant="outline"
                 onClick={() => window.print()}
-                className="inline-flex items-center gap-2 rounded-[4px] border border-border px-4 py-2 text-xs font-medium text-foreground transition-colors hover:border-[#FA4028] hover:text-path-accent cursor-pointer"
               >
                 <Printer className="size-3.5" aria-hidden="true" />
                 Print / Save as PDF
-              </button>
+              </Button>
               <Button
                 type="button"
                 variant="default"
@@ -550,13 +623,14 @@ export default function CampusBlueprint({ onSelectBatch, onNavigate }: CampusBlu
                     active.tabLabel,
                   )
                 }}
-                className="cursor-pointer px-5"
+                className="px-5"
               >
                 Send Proposal to Enquiry Form <ArrowUpRight className="size-4" aria-hidden="true" />
               </Button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </section>
   )

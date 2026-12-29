@@ -48,8 +48,12 @@ function applyThemeToDocument(theme: Theme) {
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<Theme>(() => {
     if (typeof window === "undefined") return "dark"
-    const saved = localStorage.getItem(STORAGE_KEY)
-    if (saved === "light" || saved === "dark") return saved
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY)
+      if (saved === "light" || saved === "dark") return saved
+    } catch {
+      // Storage unavailable
+    }
     return "dark"
   })
 
@@ -74,7 +78,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     const nextTheme: Theme = theme === "dark" ? "light" : "dark"
     setIsTransitioning(true)
     setThemeState(nextTheme)
-    localStorage.setItem(STORAGE_KEY, nextTheme)
+    try {
+      localStorage.setItem(STORAGE_KEY, nextTheme)
+    } catch {
+      // ignore
+    }
 
     if (transitionTimerRef.current !== null) {
       window.clearTimeout(transitionTimerRef.current)
@@ -88,7 +96,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   const setTheme = useCallback((newTheme: Theme) => {
     setThemeState(newTheme)
-    localStorage.setItem(STORAGE_KEY, newTheme)
+    try {
+      localStorage.setItem(STORAGE_KEY, newTheme)
+    } catch {
+      // ignore
+    }
   }, [])
 
   return (

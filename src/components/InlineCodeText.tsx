@@ -13,7 +13,7 @@ export default function InlineCodeText({ text }: { text: string }) {
           return (
             <code
               key={idx}
-              className="rounded-[3px] border border-border/70 bg-background/75 px-1 py-0.5 font-mono text-[0.88em] text-foreground"
+              className="rounded-[3px] border border-border/70 bg-background/75 px-1 py-0.5 font-mono text-[max(11px,0.88em)] text-foreground"
             >
               {part.slice(1, -1)}
             </code>

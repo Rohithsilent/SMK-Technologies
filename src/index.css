@@ -19,6 +19,18 @@
   /* Elevated Midnight Wash #0E1442 */
   --accent: 7 96% 57%;
   /* Jasper Coral #FA4028 */
+  --accent-hover: #E1321C;
+  --coral-fill: #C92914;
+  --coral-fill-hover: #B52310;
+  --blue-fill: #0066CC;
+  --svg-blue-ink: #1D8CFF;
+  --success-fill: #047857;
+  --success-ink: #34D399;
+  --navy-ink: #00063D;
+  --modal-scrim: rgba(2, 6, 36, 0.72);
+  --terminal-surface: #040928;
+  --terminal-ink: #F8FAFC;
+  --terminal-muted: #94A3B8;
   --border: 234 45% 22%;
   /* Crisp Navy Hairline */
   --input: 234 45% 26%;
@@ -56,11 +68,12 @@
   --svg-panel: #040928;
   --svg-panel-inner: rgba(255, 255, 255, 0.06);
   --svg-ink: #E2E8F0;
+  --svg-header-bar: #0F1A52;
   --svg-stroke: rgba(199, 210, 254, 0.45);
   --svg-stroke-soft: rgba(199, 210, 254, 0.2);
   --svg-node-bg: #070D36;
   --svg-text: #F8FAFC;
-  --svg-muted: #94A3B8;
+  --svg-muted: #B6C2DC;
   --svg-blue: #1D8CFF;
   --svg-blue-soft: rgba(29, 140, 255, 0.2);
   --svg-coral: #FA4028;
@@ -91,8 +104,8 @@
   --border: 234 38% 76%;
   /* Crisp structural hairline */
   --input: 234 38% 74%;
-  --path-accent: 7 96% 57%;
-  /* Jasper Coral */
+  --path-accent: 7 83% 39%;
+  /* AA Coral Ink #B82411 (6.37:1 on #FFFFFF) */
   --ring: 7 96% 57%;
 
   /* Semantic Surface & Diagram Tokens (Light) */
@@ -123,13 +136,16 @@
   --svg-panel: #FFFFFF;
   --svg-panel-inner: #EEF6FF;
   --svg-ink: #00063D;
+  --svg-header-bar: #00063D;
   --svg-stroke: rgba(0, 6, 61, 0.72);
   --svg-stroke-soft: rgba(0, 6, 61, 0.16);
   --svg-node-bg: #FFFFFF;
   --svg-text: #00063D;
   --svg-muted: #2D3566;
   --svg-blue: #0A84FF;
+  --svg-blue-ink: #0066CC;
   --svg-blue-soft: #DCEEFF;
+  --success-ink: #047857;
   --svg-coral: #FA4028;
   --svg-purple: #9146FF;
   --svg-cyan: #0A84FF;
@@ -385,7 +401,7 @@ textarea {
 
 .editorial-step-tab.is-active {
   border-color: #FA4028;
-  border-left: 3px solid #FA4028;
+  box-shadow: inset 0 0 0 1px #FA4028;
   background-color: var(--surface-card-hover);
 }
 
@@ -394,10 +410,15 @@ textarea {
   background-color: #FFFFFF;
 }
 
-[data-theme="light"] .editorial-step-tab:hover,
+[data-theme="light"] .editorial-step-tab:hover {
+  border-color: rgba(250, 64, 40, 0.55);
+  background-color: #FFF9F7;
+}
+
 [data-theme="light"] .editorial-step-tab.is-active {
   border-color: #FA4028;
-  background-color: #FFFFFF;
+  background-color: #FFF8F6;
+  box-shadow: inset 0 0 0 1px #FA4028, 0 12px 28px -18px rgba(250, 64, 40, 0.25);
 }
 
 .contact-form {
@@ -539,7 +560,7 @@ textarea {
 .platform-card-footer p {
   margin: 0;
   color: hsl(var(--foreground) / 0.86);
-  font-size: 0.84rem;
+  font-size: 0.92rem;
   line-height: 1.5;
   max-width: 25ch;
   transition: color 0.2s ease;
@@ -871,6 +892,124 @@ textarea {
   animation: dsa-found-fade 4.5s ease-in-out infinite;
 }
 
+/* ─── Auth Illustration Blueprint Stage & Keyframes (4.8s cycle) ─── */
+.auth-illustration-stage {
+  border-radius: 0px;
+  background-color: var(--surface-card);
+  background-image:
+    radial-gradient(circle at center, transparent 42%, var(--surface-card) 96%),
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  background-size: 100% 100%, 18px 18px, 18px 18px;
+  background-position: center;
+  padding: 0.75rem;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 14px 32px -18px rgba(0, 0, 0, 0.4);
+}
+
+[data-theme="light"] .auth-illustration-stage {
+  background-color: #FFFFFF;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 10px 26px -16px rgba(0, 6, 61, 0.1);
+}
+
+@keyframes auth-wire-draw {
+  0%,
+  12% {
+    stroke-dashoffset: 130;
+    opacity: 0;
+  }
+  28%,
+  86% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  96%,
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+
+@keyframes auth-step-glow-1 {
+  0%,
+  4% { opacity: 0; }
+  12%,
+  34% { opacity: 1; }
+  46%,
+  100% { opacity: 0; }
+}
+
+@keyframes auth-step-glow-2 {
+  0%,
+  26% { opacity: 0; }
+  36%,
+  58% { opacity: 1; }
+  70%,
+  100% { opacity: 0; }
+}
+
+@keyframes auth-step-glow-3 {
+  0%,
+  52% { opacity: 0; }
+  62%,
+  90% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes auth-scan-sweep {
+  0%,
+  10% { transform: scaleX(0); opacity: 0; }
+  20% { opacity: 1; }
+  45%,
+  85% { transform: scaleX(1); opacity: 1; }
+  95%,
+  100% { transform: scaleX(1); opacity: 0; }
+}
+
+@keyframes auth-gate-pulse {
+  0%, 100% { transform: scale(1); opacity: 0.9; }
+  50% { transform: scale(1.06); opacity: 1; }
+}
+
+.anim-auth-wire-1 {
+  stroke-dasharray: 130;
+  animation: auth-wire-draw 4.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.anim-auth-wire-2 {
+  stroke-dasharray: 130;
+  animation: auth-wire-draw 4.8s cubic-bezier(0.22, 1, 0.36, 1) 0.55s infinite;
+}
+
+.anim-auth-ring-1,
+.anim-auth-badge-1,
+.anim-auth-role-1 {
+  animation: auth-step-glow-1 4.8s ease-in-out infinite;
+}
+
+.anim-auth-ring-2,
+.anim-auth-code-fill,
+.anim-auth-role-2 {
+  animation: auth-step-glow-2 4.8s ease-in-out infinite;
+}
+
+.anim-auth-ring-3,
+.anim-auth-unlock,
+.anim-auth-role-3 {
+  animation: auth-step-glow-3 4.8s ease-in-out infinite;
+}
+
+.anim-auth-scan {
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: auth-scan-sweep 4.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.anim-auth-gate-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: auth-gate-pulse 2.6s ease-in-out infinite;
+}
+
 /* 3. Full-Stack Request Lifecycle Node Highlight (4.8s cycle: React -> Express -> DB -> 200 OK) */
 @keyframes fs-node-1-active {
   0%,
@@ -1110,7 +1249,7 @@ textarea {
   align-items: center;
   justify-content: space-between;
   color: hsl(var(--path-accent));
-  font-size: .68rem;
+  font-size: 0.78rem;
   font-weight: 600;
   letter-spacing: .16em;
 }
@@ -1134,7 +1273,7 @@ textarea {
 .campus-brief p {
   margin: 0;
   color: hsl(var(--muted-foreground));
-  font-size: .8rem;
+  font-size: 0.875rem;
   line-height: 1.7;
 }
 
@@ -1155,7 +1294,7 @@ textarea {
 .campus-brief li>span {
   padding-top: .25rem;
   color: hsl(var(--path-accent));
-  font-size: .68rem;
+  font-size: 0.78rem;
   font-weight: 600;
   letter-spacing: .15em;
 }
@@ -1190,7 +1329,7 @@ textarea {
   background: var(--surface-specs);
   backdrop-filter: blur(8px);
   color: hsl(var(--foreground));
-  font-size: 0.78rem;
+  font-size: 0.875rem;
   font-weight: 500;
   text-decoration: none;
   transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
@@ -1215,7 +1354,7 @@ textarea {
 
 .track-tab-index {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.68rem;
+  font-size: 0.78rem;
   font-weight: 600;
   color: #FA4028;
 }
@@ -1258,7 +1397,7 @@ textarea {
   display: flex;
   align-items: center;
   gap: 0.4rem;
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -1267,7 +1406,7 @@ textarea {
 
 .program-spec-item dd {
   margin: 0.3rem 0 0;
-  font-size: 0.82rem;
+  font-size: 0.9rem;
   font-weight: 500;
   line-height: 1.4;
   color: hsl(var(--foreground));
@@ -1322,7 +1461,7 @@ textarea {
   border-radius: 4px;
   background: var(--surface-canvas);
   color: hsl(var(--foreground));
-  font-size: 0.78rem;
+  font-size: 0.875rem;
   outline: none;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
@@ -1348,7 +1487,7 @@ textarea {
   background: var(--surface-card);
   color: hsl(var(--foreground));
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.7rem;
+  font-size: 0.8rem;
   font-weight: 500;
   transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
 }
@@ -1408,7 +1547,7 @@ textarea {
   align-items: center;
   gap: 0.4rem;
   width: fit-content;
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -1417,7 +1556,7 @@ textarea {
 
 .roadmap-entry-text {
   margin: 0;
-  font-size: 0.78rem;
+  font-size: 0.875rem;
   line-height: 1.45;
   color: hsl(var(--muted-foreground));
 }
@@ -1467,7 +1606,7 @@ textarea {
 
 .roadmap-destination-summary {
   margin: 0.55rem 0 0;
-  font-size: 0.84rem;
+  font-size: 0.92rem;
   line-height: 1.6;
   color: hsl(var(--muted-foreground));
 }
@@ -1518,7 +1657,7 @@ textarea {
   background: var(--surface-card);
   color: var(--coral-ink);
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.72rem;
+  font-size: 0.8rem;
   font-weight: 600;
 }
 
@@ -1811,7 +1950,7 @@ textarea {
   background: var(--coral-bg);
   color: var(--coral-ink);
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.12em;
 }
@@ -1825,7 +1964,7 @@ textarea {
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  font-size: 0.7rem;
+  font-size: 0.8rem;
   color: hsl(var(--muted-foreground));
 }
 
@@ -1840,7 +1979,7 @@ textarea {
 
 .roadmap-milestone-summary {
   margin: 0.5rem 0 0;
-  font-size: 0.78rem;
+  font-size: 0.875rem;
   line-height: 1.55;
   color: hsl(var(--muted-foreground));
 }
@@ -1853,7 +1992,7 @@ textarea {
   margin-top: 0.95rem;
   padding-top: 0.75rem;
   border-top: 1px solid hsl(var(--border));
-  font-size: 0.7rem;
+  font-size: 0.8rem;
   color: hsl(var(--muted-foreground));
 }
 
@@ -1871,7 +2010,7 @@ textarea {
   align-items: center;
   gap: 0.45rem;
   margin-bottom: 0.65rem;
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -1935,7 +2074,7 @@ textarea {
 
 .roadmap-topic-index {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.68rem;
+  font-size: 0.78rem;
   font-weight: 600;
   color: hsl(var(--muted-foreground));
 }
@@ -1954,7 +2093,7 @@ textarea {
 
 .roadmap-topic-title {
   margin: 0.45rem 0 0;
-  font-size: 0.88rem;
+  font-size: 0.96rem;
   font-weight: 600;
   line-height: 1.35;
   color: hsl(var(--foreground));
@@ -1962,7 +2101,7 @@ textarea {
 
 .roadmap-topic-brief {
   margin: 0.25rem 0 0;
-  font-size: 0.75rem;
+  font-size: 0.84rem;
   line-height: 1.48;
   color: hsl(var(--muted-foreground));
 }
@@ -1974,7 +2113,7 @@ textarea {
   align-items: center;
   padding: 0.14rem 0.45rem;
   border-radius: 3px;
-  font-size: 0.63rem;
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -2066,7 +2205,7 @@ textarea {
 
 .roadmap-practice-title {
   margin-top: 0.4rem;
-  font-size: 0.82rem;
+  font-size: 0.9rem;
   font-weight: 600;
   line-height: 1.35;
   color: hsl(var(--foreground));
@@ -2074,7 +2213,7 @@ textarea {
 
 .roadmap-practice-detail {
   margin-top: 0.2rem;
-  font-size: 0.73rem;
+  font-size: 0.82rem;
   line-height: 1.45;
   color: hsl(var(--muted-foreground));
 }
@@ -2083,8 +2222,7 @@ textarea {
   position: relative;
   margin-top: 0.75rem;
   padding: 0.85rem 1rem;
-  border: 1px solid hsl(var(--border));
-  border-left: 3px solid #FA4028;
+  border: 1px solid rgba(250, 64, 40, 0.42);
   border-radius: 4px;
   background: var(--surface-outcome);
 }
@@ -2093,7 +2231,7 @@ textarea {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -2102,7 +2240,7 @@ textarea {
 
 .roadmap-outcome-node p {
   margin: 0.35rem 0 0;
-  font-size: 0.76rem;
+  font-size: 0.86rem;
   line-height: 1.5;
   color: hsl(var(--foreground) / 0.9);
 }
@@ -2216,7 +2354,7 @@ textarea {
   align-items: center;
   gap: 0.45rem;
   margin: 0;
-  font-size: 0.7rem;
+  font-size: 0.8rem;
   font-weight: 600;
   letter-spacing: 0.15em;
   text-transform: uppercase;
@@ -2236,15 +2374,14 @@ textarea {
   display: flex;
   align-items: flex-start;
   gap: 0.55rem;
-  font-size: 0.86rem;
+  font-size: 0.94rem;
   line-height: 1.55;
   color: hsl(var(--foreground) / 0.9);
 }
 
 .roadmap-drawer-tip {
   padding: 1rem 1.1rem;
-  border: 1px solid rgba(250, 64, 40, 0.25);
-  border-left: 3px solid #FA4028;
+  border: 1px solid rgba(250, 64, 40, 0.42);
   border-radius: 4px;
   background: var(--coral-bg);
 }
@@ -2257,7 +2394,7 @@ textarea {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -2266,7 +2403,7 @@ textarea {
 
 .roadmap-drawer-tip p {
   margin: 0.45rem 0 0;
-  font-size: 0.84rem;
+  font-size: 0.92rem;
   line-height: 1.55;
   color: hsl(var(--foreground) / 0.92);
 }
@@ -2328,6 +2465,21 @@ textarea {
 textarea.form-control {
   min-height: 8rem;
   resize: none;
+}
+
+select.form-control {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 2.35rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2394A3B8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 1rem;
+  cursor: pointer;
+}
+
+[data-theme="light"] select.form-control {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23222757' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 }
 
 .form-control::placeholder {
@@ -2405,12 +2557,14 @@ html[data-theme="light"],
 body[data-theme="light"] {
   background-color: #FFFFFF;
   color: #00063D;
+  scrollbar-color: rgba(0, 6, 61, 0.3) #FFFFFF;
 }
 
 html[data-theme="dark"],
 body[data-theme="dark"] {
   background-color: #020624;
   color: #F8FAFC;
+  scrollbar-color: rgba(148, 163, 184, 0.35) #070D36;
 }
 
 /* ─── Clean Institutional Print Layout (Syllabus Brief & NAAC/NBA TPO Report) ─── */
@@ -2419,6 +2573,10 @@ body[data-theme="dark"] {
   body {
     background: #FFFFFF !important;
     color: #00063D !important;
+  }
+
+  body[data-print-modal="true"] #root {
+    display: none !important;
   }
 
   .editorial-panel {

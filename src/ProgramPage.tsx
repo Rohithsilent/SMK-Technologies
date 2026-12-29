@@ -56,7 +56,7 @@ export default function ProgramPage({
             <a
               href="/#programs"
               onClick={(e) => handleSpaLink(e, "/#programs")}
-              className="inline-flex w-fit items-center gap-2 text-xs font-medium text-foreground/80 transition-colors hover:text-foreground"
+              className="inline-flex w-fit items-center gap-2 text-sm font-medium text-foreground/80 transition-colors hover:text-foreground"
             >
               <ArrowLeft className="size-3.5" aria-hidden="true" />
               All programs
@@ -90,22 +90,16 @@ export default function ProgramPage({
           </div>
 
           <div className="max-w-4xl">
-            <p className="mb-3 flex items-center gap-2.5 text-[11px] font-medium uppercase tracking-[0.2em] text-foreground/80">
-              <Icon className="size-4 text-path-accent" aria-hidden="true" />
-              <span>{program.code} · INTERACTIVE ROADMAP</span>
-            </p>
-
             <h1
-              className="text-[clamp(2.35rem,6vw,4.5rem)] font-normal leading-[0.98] tracking-[-0.035em] text-foreground"
+              className="flex flex-wrap items-center gap-3 text-[clamp(2.35rem,6vw,4.5rem)] font-normal leading-[0.98] tracking-[-0.035em] text-foreground"
               style={{ fontFamily: "'Instrument Serif', serif" }}
             >
-              {program.name}{" "}
-              <em className="hero-em not-italic">Roadmap.</em>
+              <Icon className="size-8 shrink-0 text-path-accent sm:size-10" aria-hidden="true" />
+              <span>
+                {program.name}{" "}
+                <em className="hero-em not-italic">Roadmap.</em>
+              </span>
             </h1>
-
-            <p className="mt-4 max-w-2xl text-sm leading-relaxed text-foreground/85 sm:text-base">
-              {program.intro}
-            </p>
           </div>
 
           <dl className="program-specs-bar mt-7">

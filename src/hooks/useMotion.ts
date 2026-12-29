@@ -1,4 +1,4 @@
-import { useEffect, useState, type RefObject } from "react"
+import { useEffect, useRef, useState, type RefObject } from "react"
 
 /**
  * Subscribe to the user's reduced-motion OS preference cleanly.
@@ -123,6 +123,11 @@ export function useFocusTrap<T extends HTMLElement>(
   containerRef: RefObject<T | null>,
   onEscape?: () => void,
 ) {
+  const onEscapeRef = useRef(onEscape)
+  useEffect(() => {
+    onEscapeRef.current = onEscape
+  }, [onEscape])
+
   useEffect(() => {
     if (!active) return
     const previousFocus = document.activeElement as HTMLElement | null
@@ -142,9 +147,9 @@ export function useFocusTrap<T extends HTMLElement>(
     })
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && onEscape) {
+      if (event.key === "Escape" && onEscapeRef.current) {
         event.preventDefault()
-        onEscape()
+        onEscapeRef.current()
         return
       }
       if (event.key !== "Tab") return
@@ -174,5 +179,5 @@ export function useFocusTrap<T extends HTMLElement>(
         previousFocus.focus({ preventScroll: true })
       }
     }
-  }, [active, containerRef, onEscape])
+  }, [active, containerRef])
 }
