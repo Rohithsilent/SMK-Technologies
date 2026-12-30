@@ -92,7 +92,6 @@ interface StudentDataContextValue {
   }>
   completeLeetCodeViaSandbox: (assignment: LeetCodeAssignmentRecord) => Promise<void>
   markLessonCompleted: (lessonId: string, programSlug: ProgramSlug) => Promise<void>
-  recordOaSubmission: (payload: Omit<PersistedOaSubmission, "id" | "userId">) => Promise<void>
   submitCapstoneProject: (payload: {
     programSlug: "web-development" | "machine-learning"
     title: string
@@ -651,29 +650,6 @@ export function StudentDataProvider({ children }: { children: ReactNode }) {
     [user],
   )
 
-  const recordOaSubmission = useCallback(
-    async (payload: Omit<PersistedOaSubmission, "id" | "userId">) => {
-      if (!user || !db) return
-      if (!payload.sourceCode.trim() || payload.totalCount < 1) return
-      const subId = makeDocId("oasub")
-      await setDoc(doc(db, "oa_submissions", subId), {
-        assessmentId: payload.assessmentId,
-        problemId: payload.problemId,
-        userId: user.uid,
-        collegeId: (profile?.collegeId || "").slice(0, 128),
-        cohortId: (profile?.cohortId || "").slice(0, 128),
-        language: payload.language,
-        sourceCode: payload.sourceCode.slice(0, 16000),
-        passedCount: Math.min(payload.totalCount, Math.max(0, payload.passedCount)),
-        totalCount: Math.min(100, Math.max(1, payload.totalCount)),
-        runtimeMs: Math.min(60000, Math.max(0, Math.round(payload.runtimeMs))),
-        status: payload.status,
-        submittedAt: serverTimestamp(),
-      })
-    },
-    [user, profile?.collegeId, profile?.cohortId],
-  )
-
   const submitCapstoneProject = useCallback(
     async (payload: {
       programSlug: "web-development" | "machine-learning"
@@ -796,7 +772,6 @@ export function StudentDataProvider({ children }: { children: ReactNode }) {
       syncLeetCodeProgress,
       completeLeetCodeViaSandbox,
       markLessonCompleted,
-      recordOaSubmission,
       submitCapstoneProject,
       checkInSessionAttendance,
       askTopicDoubt,
@@ -826,7 +801,6 @@ export function StudentDataProvider({ children }: { children: ReactNode }) {
       syncLeetCodeProgress,
       completeLeetCodeViaSandbox,
       markLessonCompleted,
-      recordOaSubmission,
       submitCapstoneProject,
       checkInSessionAttendance,
       askTopicDoubt,

@@ -22,6 +22,7 @@ import { useStudentData } from "@/features/student/StudentDataContext"
 import { StudentLearnPanel } from "@/features/student/StudentLearnPanel"
 import { StudentLeetCodePanel } from "@/features/student/StudentLeetCodePanel"
 import { StudentShell } from "@/features/student/StudentShell"
+import { safeHttpUrl } from "@/lib/firestoreHelpers"
 import { OA_PROBLEMS } from "@/lib/oaEngine"
 
 type PortalTab = "overview" | "learn" | "leetcode" | "assessments" | "roadmap" | "projects"
@@ -1008,14 +1009,9 @@ export function StudentPortalPage() {
           <section className="editorial-panel flex min-w-0 flex-col justify-between border p-4 sm:p-6">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="font-mono text-[13px] font-semibold text-path-accent">
-                    Your Submissions
-                  </p>
-                  <h2 className="mt-1 font-display text-2xl text-foreground sm:text-3xl">
-                    Rubric Review History
-                  </h2>
-                </div>
+                <h2 className="min-w-0 font-display text-2xl text-foreground sm:text-3xl">
+                  Rubric Review History
+                </h2>
                 {transcriptHandle && (
                   <button
                     type="button"
@@ -1054,7 +1050,10 @@ export function StudentPortalPage() {
                 </div>
               ) : (
                 <div className="mt-5 grid gap-3.5">
-                  {projectSubmissions.map((proj) => (
+                  {projectSubmissions.map((proj) => {
+                    const safeRepo = safeHttpUrl(proj.repoUrl)
+                    const safeLive = safeHttpUrl(proj.liveUrl)
+                    return (
                     <div key={proj.id} className="border border-border/80 bg-background/50 p-4">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="font-mono text-[13px] text-muted-foreground">
@@ -1073,22 +1072,26 @@ export function StudentPortalPage() {
                       </div>
                       <h3 className="mt-1.5 text-base font-semibold text-foreground">{proj.title}</h3>
                       <div className="mt-2 flex flex-wrap gap-4 text-sm text-path-accent">
+                        {safeRepo && (
                         <a
-                          href={proj.repoUrl}
+                          href={safeRepo}
                           target="_blank"
                           rel="noreferrer"
                           className="inline-flex items-center gap-1 hover:underline"
                         >
                           GitHub Repo <ExternalLink className="size-3" aria-hidden="true" />
                         </a>
+                        )}
+                        {safeLive && (
                         <a
-                          href={proj.liveUrl}
+                          href={safeLive}
                           target="_blank"
                           rel="noreferrer"
                           className="inline-flex items-center gap-1 hover:underline"
                         >
                           Live App <ExternalLink className="size-3" aria-hidden="true" />
                         </a>
+                        )}
                       </div>
                       {proj.status !== "pending" && (
                         <div className="mt-3 border-t border-border/70 pt-3 font-mono text-[13px] text-muted-foreground tabular-nums">
@@ -1102,7 +1105,8 @@ export function StudentPortalPage() {
                         </div>
                       )}
                     </div>
-                  ))}
+                    )
+                  })}
                 </div>
               )}
             </div>

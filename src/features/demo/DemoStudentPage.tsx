@@ -540,7 +540,7 @@ export function DemoStudentPage() {
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
                 spellCheck={false}
-                className="min-h-[240px] flex-1 resize-none bg-[var(--terminal-surface)] p-4 font-mono text-sm leading-6 text-[var(--terminal-ink)] outline-none"
+                className="min-h-[240px] flex-1 resize-none bg-[var(--terminal-surface)] p-4 font-mono text-sm leading-6 text-[var(--terminal-ink)] outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset"
               />
             </div>
 

@@ -80,7 +80,7 @@ function resolveSafeNextPath(search: string, role?: UserRole): string {
 }
 
 const INPUT_CLASS =
-  "w-full rounded-[4px] border border-border bg-background/80 px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted-foreground/70 outline-none transition-colors focus:border-[#FA4028]"
+  "w-full rounded-[4px] border border-border bg-background/80 px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted-foreground/70 outline-none transition-colors focus:border-accent"
 
 const LABEL_CLASS = "mb-1.5 block text-sm font-medium text-muted-foreground"
 

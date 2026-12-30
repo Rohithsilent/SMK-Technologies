@@ -1,6 +1,6 @@
 import { doc, serverTimestamp, setDoc, updateDoc, type UpdateData, type DocumentData } from "firebase/firestore"
 import { auth, db, getAuthIdToken } from "@/lib/firebase"
-import { PENDING_DIAGNOSTIC_KEY, type BtechYear, type DiagnosticResult } from "@/lib/diagnosticEngine"
+import { type BtechYear } from "@/lib/diagnosticEngine"
 import type { BtechBranch, ProgramSlug } from "@/lib/lmsContent"
 import type { PersistedMastery, UserProfile } from "@/types/lms"
 
@@ -25,6 +25,16 @@ export function makeDocId(prefix: string): string {
 export function makeLeetCodeVerificationCode(uid: string): string {
   const clean = uid.replace(/[^a-zA-Z0-9]/g, "").toUpperCase().slice(0, 6) || "1042AB"
   return `SMK-${clean}`
+}
+
+export function makeRandomLeetCodeVerificationCode(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") {
+    const bytes = new Uint8Array(4)
+    crypto.getRandomValues(bytes)
+    const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("").toUpperCase()
+    return `SMK-${hex}`
+  }
+  return `SMK-${Math.random().toString(16).slice(2, 10).toUpperCase().padEnd(8, "0")}`
 }
 
 export function safeDecodeURIComponent(value: string): string {
@@ -130,32 +140,6 @@ export async function submitCampusEnquiry(payload: {
     return { persisted: Boolean(data?.persisted) }
   } catch {
     return { persisted: false }
-  }
-}
-
-export async function saveDiagnosticAttemptIfAuthed(result: DiagnosticResult): Promise<boolean> {
-  safeLocalStorageSet(PENDING_DIAGNOSTIC_KEY, JSON.stringify(result))
-  const currentUser = auth?.currentUser
-  if (!db || !currentUser || !currentUser.emailVerified) return false
-  try {
-    const id = makeDocId("diag")
-    await setDoc(doc(db, "diagnostic_attempts", id), {
-      userId: currentUser.uid,
-      btechYear: result.btechYear,
-      targetTier: result.targetTier.slice(0, 80),
-      overallScore: result.overallScore,
-      problemSolving: result.axes.problemSolving,
-      complexityIntuition: result.axes.complexityIntuition,
-      implementationSpeed: result.axes.implementationSpeed,
-      stackReadiness: result.axes.stackReadiness,
-      recommendedSlug: result.recommendedSlug,
-      recommendedStageId: result.recommendedStageId.slice(0, 40),
-      createdAt: serverTimestamp(),
-    })
-    safeLocalStorageRemove(PENDING_DIAGNOSTIC_KEY)
-    return true
-  } catch {
-    return false
   }
 }
 

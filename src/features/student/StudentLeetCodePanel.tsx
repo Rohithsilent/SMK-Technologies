@@ -675,7 +675,8 @@ export function StudentLeetCodePanel() {
                         value={sandboxCode}
                         onChange={(e) => setSandboxCode(e.target.value)}
                         spellCheck={false}
-                        className="h-44 w-full overflow-x-auto whitespace-pre bg-[var(--terminal-surface)] p-3 font-mono text-base text-[var(--terminal-ink)] outline-none sm:text-sm"
+                        aria-label={`Fallback code editor for ${item.title}`}
+                        className="h-44 w-full overflow-x-auto whitespace-pre bg-[var(--terminal-surface)] p-3 font-mono text-base text-[var(--terminal-ink)] outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset sm:text-sm"
                       />
                       <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
                         <div className="min-w-0 font-mono text-[13px]">

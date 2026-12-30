@@ -145,14 +145,25 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       }
     }
 
+    let firestoreDeletedCount = await deleteRefsInBatches(db, refsToDelete)
+
     for (const colName of USER_OWNED_COLLECTIONS) {
-      const snap = await db.collection(colName).where("userId", "==", targetUid).limit(300).get()
-      for (const docSnap of snap.docs) {
-        refsToDelete.push(docSnap.ref)
+      const BATCH_LIMIT = 300
+      const MAX_PAGES = 50
+      for (let page = 0; page < MAX_PAGES; page++) {
+        const snap = await db
+          .collection(colName)
+          .where("userId", "==", targetUid)
+          .limit(BATCH_LIMIT)
+          .get()
+        if (snap.empty) break
+        firestoreDeletedCount += await deleteRefsInBatches(
+          db,
+          snap.docs.map((docSnap) => docSnap.ref),
+        )
+        if (snap.size < BATCH_LIMIT) break
       }
     }
-
-    const firestoreDeletedCount = await deleteRefsInBatches(db, refsToDelete)
 
     res.status(200).json({
       ok: true,

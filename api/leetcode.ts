@@ -102,33 +102,47 @@ async function writeMatchedCompletions(params: {
 }): Promise<string[]> {
   const { db, uid, collegeId, cohortId, leetcodeHandle, recentSlugSet } = params
   if (recentSlugSet.size === 0) return []
-  const assignSnap = await db.collection("leetcode_assignments").limit(200).get()
-  const batch = db.batch()
   const matched: string[] = []
-  for (const d of assignSnap.docs) {
-    const aData = d.data()
-    const aCohort = String(aData.cohortId || "").trim()
-    if (aCohort && aCohort !== "all-cohorts" && aCohort !== cohortId) continue
-    const slug = extractLeetCodeSlugServer(String(aData.slug || ""))
-    if (!slug || !recentSlugSet.has(slug)) continue
-    const compId = `${uid}_${d.id}`.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 128)
-    batch.set(
-      db.collection("leetcode_completions").doc(compId),
-      {
-        userId: uid,
-        collegeId: collegeId.slice(0, 128),
-        assignmentId: d.id,
-        slug,
-        verifiedVia: "leetcode_graphql",
-        leetcodeHandle: leetcodeHandle.slice(0, 40),
-        completedAt: FieldValue.serverTimestamp(),
-      },
-      { merge: true },
-    )
-    if (!matched.includes(slug)) matched.push(slug)
-  }
-  if (matched.length > 0) {
-    await batch.commit()
+  const PAGE_SIZE = 200
+  const MAX_PAGES = 10
+  let lastDoc: FirebaseFirestore.QueryDocumentSnapshot | null = null
+
+  for (let page = 0; page < MAX_PAGES; page++) {
+    let q = db.collection("leetcode_assignments").limit(PAGE_SIZE)
+    if (lastDoc) q = q.startAfter(lastDoc)
+    const assignSnap = await q.get()
+    if (assignSnap.empty) break
+
+    const batch = db.batch()
+    let pendingWrites = 0
+    for (const d of assignSnap.docs) {
+      const aData = d.data()
+      const aCohort = String(aData.cohortId || "").trim()
+      if (aCohort && aCohort !== "all-cohorts" && aCohort !== cohortId) continue
+      const slug = extractLeetCodeSlugServer(String(aData.slug || ""))
+      if (!slug || !recentSlugSet.has(slug)) continue
+      const compId = `${uid}_${d.id}`.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 128)
+      batch.set(
+        db.collection("leetcode_completions").doc(compId),
+        {
+          userId: uid,
+          collegeId: collegeId.slice(0, 128),
+          assignmentId: d.id,
+          slug,
+          verifiedVia: "leetcode_graphql",
+          leetcodeHandle: leetcodeHandle.slice(0, 40),
+          completedAt: FieldValue.serverTimestamp(),
+        },
+        { merge: true },
+      )
+      pendingWrites += 1
+      if (!matched.includes(slug)) matched.push(slug)
+    }
+    if (pendingWrites > 0) {
+      await batch.commit()
+    }
+    if (assignSnap.size < PAGE_SIZE) break
+    lastDoc = assignSnap.docs[assignSnap.docs.length - 1]
   }
   return matched
 }

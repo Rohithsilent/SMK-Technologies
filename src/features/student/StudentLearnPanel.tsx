@@ -672,7 +672,7 @@ export function StudentLearnPanel() {
                 onChange={(e) => setCode(e.target.value)}
                 spellCheck={false}
                 aria-label="Lesson interactive code editor"
-                className="h-72 w-full resize-y overflow-x-auto whitespace-pre border-b border-border/80 bg-[var(--terminal-surface)] p-4 font-mono text-base leading-6 text-[var(--terminal-ink)] outline-none sm:h-80 sm:text-sm"
+                className="h-72 w-full resize-y overflow-x-auto whitespace-pre border-b border-border/80 bg-[var(--terminal-surface)] p-4 font-mono text-base leading-6 text-[var(--terminal-ink)] outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset sm:h-80 sm:text-sm"
               />
             </div>
 

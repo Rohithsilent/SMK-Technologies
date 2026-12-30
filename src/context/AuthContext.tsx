@@ -35,6 +35,7 @@ import {
 import {
   makeHandle,
   makeLeetCodeVerificationCode,
+  makeRandomLeetCodeVerificationCode,
   safeLocalStorageGet,
   safeLocalStorageRemove,
 } from "@/lib/firestoreHelpers"
@@ -109,7 +110,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const userRef = doc(db, "users", firebaseUser.uid)
       const snap = await getDoc(userRef)
       const isBootstrap = firebaseUser.email === BOOTSTRAP_ADMIN_EMAIL && firebaseUser.emailVerified
-      const defaultLcCode = makeLeetCodeVerificationCode(firebaseUser.uid)
 
       if (snap.exists()) {
         const data = snap.data() as Record<string, unknown>
@@ -121,6 +121,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
         return mapDocToProfile(firebaseUser, data, resolvedRole)
       }
+
+      const defaultLcCode = makeRandomLeetCodeVerificationCode()
 
       const role: UserRole = isBootstrap ? "admin" : "student"
       const preferredName = pendingSignupNameRef.current || firebaseUser.displayName || "SMK Student"

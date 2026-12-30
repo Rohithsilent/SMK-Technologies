@@ -17,10 +17,10 @@ export interface ActivityHeatmapProps {
 
 const LEVEL_CLASSES: Record<0 | 1 | 2 | 3 | 4, string> = {
   0: "bg-border/35 border-border/50",
-  1: "bg-[#FA4028]/25 border-[#FA4028]/40",
-  2: "bg-[#FA4028]/50 border-[#FA4028]/60",
-  3: "bg-[#FA4028]/75 border-[#FA4028]/85",
-  4: "bg-[#FA4028] border-[#FA4028]",
+  1: "bg-accent/25 border-accent/40",
+  2: "bg-accent/50 border-accent/60",
+  3: "bg-accent/75 border-accent/85",
+  4: "bg-accent border-accent",
 }
 
 const DAY_LABELS = ["", "Mon", "", "Wed", "", "Fri", ""]
@@ -192,7 +192,7 @@ export function ActivityHeatmap({
               label: "Hard",
               done: solvedByDifficulty.hard,
               total: totalByDifficulty.hard,
-              bar: "bg-[#FA4028]",
+              bar: "bg-accent",
               ink: "text-path-accent",
             },
           ].map((row) => {

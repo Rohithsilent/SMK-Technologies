@@ -10,7 +10,7 @@
     "dev": "vite --configLoader runner",
     "build": "tsc -b && vite build --configLoader runner",
     "preview": "vite preview",
-    "test": "tsx --test src/lib/engines.test.ts",
+    "test": "tsx --test src/lib/engines.test.ts tests/diagnostic.test.ts tests/problems.test.ts",
     "test:rules": "firebase emulators:exec --only firestore \"/usr/bin/node ./node_modules/tsx/dist/cli.mjs --test tests/firestore.rules.test.ts\"",
     "lint:rules": "eslint firestore.rules"
   },

@@ -78,7 +78,7 @@ export function ProblemSolverPage() {
   const navigate = useNavigate()
   const { user } = useAuth()
   const { theme, toggleTheme } = useTheme()
-  const { oaProblems, oaSubmissions, recordOaSubmission } = useStudentData()
+  const { oaProblems, oaSubmissions } = useStudentData()
 
   const problemBank = useMemo(() => {
     const live = oaProblems.map((record) => oaRecordToProblem(record))
@@ -202,32 +202,53 @@ export function ProblemSolverPage() {
     try {
       const authToken = await user?.getIdToken().catch(() => undefined)
 
-      if (mode === "submit" && authToken) {
-        try {
-          const serverRes = await fetch("/api/oa/submit", {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: `Bearer ${authToken}`,
-            },
-            body: JSON.stringify({
-              assessmentId: problem.assessmentId,
-              problemId: problem.id,
-              language,
-              code,
-            }),
+      if (mode === "submit") {
+        if (!authToken) {
+          setResult({
+            language,
+            engineLabel: "Server Grader",
+            passedCount: 0,
+            totalCount: suite.length,
+            allPassed: false,
+            totalRuntimeMs: 0,
+            compileError: "Sign in with a verified account to submit for official grading.",
+            outcomes: [],
           })
-          const ct = serverRes.headers.get("content-type") || ""
-          if (serverRes.ok && ct.includes("application/json")) {
-            const graded = (await serverRes.json()) as CodeRunResult
-            if (typeof graded.passedCount === "number" && Array.isArray(graded.outcomes)) {
-              setResult(graded)
-              return
-            }
-          }
-        } catch {
-          // Graceful fallback to local sandbox below
+          return
         }
+
+        const serverRes = await fetch("/api/oa/submit", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${authToken}`,
+          },
+          body: JSON.stringify({
+            assessmentId: problem.assessmentId,
+            problemId: problem.id,
+            language,
+            code,
+          }),
+        })
+        const ct = serverRes.headers.get("content-type") || ""
+        const payload = ct.includes("application/json")
+          ? ((await serverRes.json()) as Partial<CodeRunResult> & { error?: string })
+          : null
+        if (!serverRes.ok || !payload || typeof payload.passedCount !== "number" || !Array.isArray(payload.outcomes)) {
+          setResult({
+            language,
+            engineLabel: "Server Grader",
+            passedCount: 0,
+            totalCount: suite.length,
+            allPassed: false,
+            totalRuntimeMs: 0,
+            compileError: payload?.error || `Server grading failed (HTTP ${serverRes.status}). Please retry.`,
+            outcomes: [],
+          })
+          return
+        }
+        setResult(payload as CodeRunResult)
+        return
       }
 
       const res = await runSandboxedCode({
@@ -238,20 +259,6 @@ export function ProblemSolverPage() {
         authToken,
       })
       setResult(res)
-
-      if (mode === "submit" && res.totalCount > 0) {
-        const status = res.allPassed ? "passed" : res.passedCount > 0 ? "partial" : "failed"
-        await recordOaSubmission({
-          assessmentId: problem.assessmentId,
-          problemId: problem.id,
-          language,
-          sourceCode: code,
-          passedCount: res.passedCount,
-          totalCount: res.totalCount,
-          runtimeMs: res.totalRuntimeMs,
-          status,
-        }).catch(() => {})
-      }
     } catch (err) {
       setResult({
         language,

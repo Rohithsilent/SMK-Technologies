@@ -1,14 +1,15 @@
 // Vercel Serverless Function: Authoritative server-side OA grading & hidden-test execution.
-// Reads sample tests from `oa_problems/{problemId}` and hidden tests strictly from
-// `oa_problem_tests/{problemId}` via Admin SDK, never trusting client-supplied test cases.
+// Grades ALL 4 languages (Python, JavaScript, C++, Java) strictly via the remote sandbox
+// (OnlineCompiler.io / Judge0 CE). Supports both Firestore `oa_problems` + `oa_problem_tests`
+// and the 60 built-in server problem suites. Zero in-process VM execution; zero client forgery.
 
 import { randomUUID } from "node:crypto"
-import vm from "node:vm"
 import { FieldValue } from "firebase-admin/firestore"
+import { BUILT_IN_OA_PROBLEMS } from "../_lib/builtInProblems.js"
+import { executeViaRemoteSandbox, type RemoteTestCaseInput } from "../_lib/codeHarness.js"
 import {
   applyStandardHeaders,
   checkRateLimit,
-  fetchWithTimeout,
   getClientIp,
   isAllowedOrigin,
   isValidDocId,
@@ -18,15 +19,6 @@ import {
   type ApiResponse,
 } from "../_lib/server.js"
 
-interface TestCaseRow {
-  id: string
-  label: string
-  args: unknown[]
-  expected: unknown
-  hidden?: boolean
-  compareUnordered?: boolean
-}
-
 interface SubmitOaBody {
   assessmentId?: string
   problemId?: string
@@ -34,32 +26,13 @@ interface SubmitOaBody {
   code?: string
 }
 
-function deepEqual(a: unknown, b: unknown, unordered = false): boolean {
-  if (Object.is(a, b)) return true
-  if (typeof a !== typeof b || a === null || b === null) return false
-  if (Array.isArray(a) && Array.isArray(b)) {
-    if (a.length !== b.length) return false
-    if (unordered) {
-      const cmp = (x: unknown, y: unknown) =>
-        typeof x === "number" && typeof y === "number"
-          ? x - y
-          : JSON.stringify(x).localeCompare(JSON.stringify(y))
-      const sa = [...a].sort(cmp)
-      const sb = [...b].sort(cmp)
-      return sa.every((v, i) => deepEqual(v, sb[i], false))
-    }
-    return a.every((v, i) => deepEqual(v, b[i], false))
-  }
-  return false
-}
-
-function parseTests(raw: unknown): TestCaseRow[] {
+function parseTests(raw: unknown): RemoteTestCaseInput[] {
   if (typeof raw !== "string" || !raw.trim()) return []
   try {
     const parsed = JSON.parse(raw)
     if (!Array.isArray(parsed)) return []
     return parsed.filter(
-      (item): item is TestCaseRow =>
+      (item): item is RemoteTestCaseInput =>
         Boolean(item) &&
         typeof item === "object" &&
         typeof item.id === "string" &&
@@ -69,196 +42,6 @@ function parseTests(raw: unknown): TestCaseRow[] {
   } catch {
     return []
   }
-}
-
-function runJsInVm(
-  code: string,
-  fnName: string,
-  cases: TestCaseRow[],
-): {
-  compileError?: string
-  outcomes: Array<{
-    id: string
-    label: string
-    hidden: boolean
-    passed: boolean
-    inputDisplay: string
-    expectedDisplay: string
-    actualDisplay: string
-    error?: string
-    runtimeMs: number
-  }>
-  totalRuntimeMs: number
-} {
-  const sandbox = Object.create(null) as Record<string, unknown>
-  const context = vm.createContext(sandbox, {
-    codeGeneration: { strings: false, wasm: false },
-  })
-  try {
-    const script = new vm.Script(
-      `"use strict";\n${code}\n;typeof ${fnName} === "function" ? ${fnName} : null;`,
-    )
-    const fn = script.runInContext(context, { timeout: 1000 }) as unknown
-    if (typeof fn !== "function") {
-      return {
-        compileError: `Expected function ${fnName}() was not defined.`,
-        outcomes: [],
-        totalRuntimeMs: 0,
-      }
-    }
-    let totalMs = 0
-    const outcomes = cases.map((tc) => {
-      const clonedArgs = JSON.parse(JSON.stringify(tc.args)) as unknown[]
-      const t0 = performance.now()
-      try {
-        // Call inside VM timeout guard
-        sandbox.__smkArgs = clonedArgs
-        sandbox.__smkFn = fn
-        const actual = new vm.Script("__smkFn(...__smkArgs)").runInContext(context, {
-          timeout: 1500,
-        })
-        const dt = Math.max(0.05, Number((performance.now() - t0).toFixed(2)))
-        totalMs += dt
-        const passed = deepEqual(actual, tc.expected, tc.compareUnordered)
-        return {
-          id: tc.id,
-          label: tc.hidden ? "Hidden edge case" : tc.label,
-          hidden: Boolean(tc.hidden),
-          passed,
-          inputDisplay: tc.hidden ? "Hidden" : tc.args.map((a) => JSON.stringify(a)).join(", "),
-          expectedDisplay: tc.hidden ? "Hidden" : JSON.stringify(tc.expected),
-          actualDisplay: tc.hidden ? (passed ? "Passed" : "Failed") : JSON.stringify(actual),
-          runtimeMs: dt,
-        }
-      } catch (err) {
-        const dt = Math.max(0.05, Number((performance.now() - t0).toFixed(2)))
-        totalMs += dt
-        return {
-          id: tc.id,
-          label: tc.hidden ? "Hidden edge case" : tc.label,
-          hidden: Boolean(tc.hidden),
-          passed: false,
-          inputDisplay: tc.hidden ? "Hidden" : tc.args.map((a) => JSON.stringify(a)).join(", "),
-          expectedDisplay: tc.hidden ? "Hidden" : JSON.stringify(tc.expected),
-          actualDisplay: tc.hidden ? "Failed" : "Runtime Error",
-          error: tc.hidden ? undefined : err instanceof Error ? err.message : String(err),
-          runtimeMs: dt,
-        }
-      }
-    })
-    return { outcomes, totalRuntimeMs: Number(totalMs.toFixed(2)) }
-  } catch (err) {
-    return {
-      compileError: err instanceof Error ? err.message : String(err),
-      outcomes: [],
-      totalRuntimeMs: 0,
-    }
-  }
-}
-
-async function runPythonViaJudge0(
-  code: string,
-  fnName: string,
-  cases: TestCaseRow[],
-): Promise<{
-  compileError?: string
-  outcomes: Array<{
-    id: string
-    label: string
-    hidden: boolean
-    passed: boolean
-    inputDisplay: string
-    expectedDisplay: string
-    actualDisplay: string
-    error?: string
-    runtimeMs: number
-  }>
-  totalRuntimeMs: number
-} | null> {
-  const judge0Url = process.env.JUDGE0_API_URL?.replace(/\/+$/, "")
-  if (!judge0Url) return null
-  const harness = [
-    "import json",
-    code,
-    `__cases = json.loads(${JSON.stringify(JSON.stringify(cases))})`,
-    "__out = []",
-    `for __tc in __cases:`,
-    "  try:",
-    `    __actual = ${fnName}(*__tc["args"])`,
-    '    __out.append({"id": __tc["id"], "actual": __actual})',
-    "  except Exception as __exc:",
-    '    __out.append({"id": __tc["id"], "error": type(__exc).__name__ + ": " + str(__exc)})',
-    'print("__SMK_JSON__" + json.dumps(__out))',
-  ].join("\n")
-
-  const headers: Record<string, string> = { "Content-Type": "application/json" }
-  if (process.env.JUDGE0_AUTH_TOKEN) headers["X-Auth-Token"] = process.env.JUDGE0_AUTH_TOKEN
-  if (process.env.JUDGE0_API_KEY) headers["X-RapidAPI-Key"] = process.env.JUDGE0_API_KEY
-  if (process.env.JUDGE0_API_HOST) headers["X-RapidAPI-Host"] = process.env.JUDGE0_API_HOST
-
-  const isOnlineCompiler = judge0Url.includes("onlinecompiler.io")
-  const pythonLanguageId = isOnlineCompiler ? 113 : 71
-  const t0 = Date.now()
-  const resp = await fetchWithTimeout(
-    `${judge0Url}/submissions?base64_encoded=false&wait=true`,
-    {
-      method: "POST",
-      headers,
-      body: JSON.stringify({
-        source_code: harness,
-        language_id: pythonLanguageId,
-        cpu_time_limit: 4,
-      }),
-    },
-    10_000,
-  )
-  if (!resp.ok) return null
-  const data = (await resp.json()) as {
-    stdout?: string | null
-    stderr?: string | null
-    compile_output?: string | null
-  }
-  const totalRuntimeMs = Math.max(1, Date.now() - t0)
-  if (data.compile_output || data.stderr) {
-    return {
-      compileError: (data.compile_output || data.stderr || "").trim().slice(0, 4000),
-      outcomes: [],
-      totalRuntimeMs,
-    }
-  }
-  const markerLine = (data.stdout ?? "")
-    .split(/\r?\n/)
-    .find((line) => line.startsWith("__SMK_JSON__"))
-  if (!markerLine) {
-    return { compileError: "Missing test harness output.", outcomes: [], totalRuntimeMs }
-  }
-  const parsed = JSON.parse(markerLine.slice("__SMK_JSON__".length)) as Array<{
-    id: string
-    actual?: unknown
-    error?: string
-  }>
-  const outcomes = cases.map((tc) => {
-    const match = parsed.find((r) => r.id === tc.id)
-    const passed = Boolean(match && !match.error && deepEqual(match.actual, tc.expected, tc.compareUnordered))
-    return {
-      id: tc.id,
-      label: tc.hidden ? "Hidden edge case" : tc.label,
-      hidden: Boolean(tc.hidden),
-      passed,
-      inputDisplay: tc.hidden ? "Hidden" : tc.args.map((a) => JSON.stringify(a)).join(", "),
-      expectedDisplay: tc.hidden ? "Hidden" : JSON.stringify(tc.expected),
-      actualDisplay: tc.hidden
-        ? passed
-          ? "Passed"
-          : "Failed"
-        : match?.error
-          ? "Runtime Error"
-          : JSON.stringify(match?.actual),
-      error: tc.hidden ? undefined : match?.error,
-      runtimeMs: Number((totalRuntimeMs / Math.max(1, cases.length)).toFixed(2)),
-    }
-  })
-  return { outcomes, totalRuntimeMs }
 }
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
@@ -295,56 +78,57 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     return
   }
 
-  const safeAssessmentId = isValidDocId(assessmentId) ? assessmentId : "oa-campus-live"
-
   try {
     const [userSnap, probSnap, hiddenSnap] = await Promise.all([
       db.collection("users").doc(decoded.uid).get(),
       db.collection("oa_problems").doc(problemId).get(),
       db.collection("oa_problem_tests").doc(problemId).get(),
     ])
-    if (!probSnap.exists || !probSnap.data()?.published) {
+
+    let fnName = "solve"
+    let allCases: RemoteTestCaseInput[] = []
+    let defaultAssessmentId = "oa-campus-live"
+
+    if (probSnap.exists && probSnap.data()?.published) {
+      const probData = probSnap.data() ?? {}
+      try {
+        const names = JSON.parse(String(probData.functionNamesJson || "{}")) as Record<string, string>
+        if (isValidIdentifier(names[language])) fnName = names[language]
+      } catch {
+        // keep default
+      }
+      const publicCases = parseTests(probData.testCasesJson)
+      const hiddenCases = hiddenSnap.exists
+        ? parseTests(hiddenSnap.data()?.testCasesJson).map((tc) => ({ ...tc, hidden: true }))
+        : []
+      allCases = [...publicCases, ...hiddenCases]
+    } else if (Object.prototype.hasOwnProperty.call(BUILT_IN_OA_PROBLEMS, problemId)) {
+      const builtIn = BUILT_IN_OA_PROBLEMS[problemId]
+      defaultAssessmentId = builtIn.assessmentId || defaultAssessmentId
+      if (isValidIdentifier(builtIn.functionNames[language])) {
+        fnName = builtIn.functionNames[language]
+      }
+      allCases = builtIn.testCases
+    } else {
       res.status(404).json({ error: "Published OA problem not found.", code: "problem_not_found" })
       return
     }
-    const probData = probSnap.data() ?? {}
-    let fnName = "solve"
-    try {
-      const names = JSON.parse(String(probData.functionNamesJson || "{}")) as Record<string, string>
-      if (isValidIdentifier(names[language])) fnName = names[language]
-    } catch {
-      // keep default
-    }
 
-    const publicCases = parseTests(probData.testCasesJson)
-    const hiddenCases = hiddenSnap.exists
-      ? parseTests(hiddenSnap.data()?.testCasesJson).map((tc) => ({ ...tc, hidden: true }))
-      : []
-    const allCases = [...publicCases, ...hiddenCases]
     if (allCases.length === 0) {
       res.status(400).json({ error: "Problem has no executable test cases configured." })
       return
     }
 
-    let result: ReturnType<typeof runJsInVm> | null = null
-    let engineLabel = "SMK Server VM"
-
-    if (language === "javascript") {
-      result = runJsInVm(code, fnName, allCases)
-      engineLabel = "SMK Server JS Sandbox"
-    } else if (language === "python") {
-      result = await runPythonViaJudge0(code, fnName, allCases)
-      engineLabel = "Judge0 Python 3"
-    }
-
+    const result = await executeViaRemoteSandbox(language, code, fnName, allCases, 12_000)
     if (!result) {
       res.status(501).json({
-        error: `Server-side ${language} grading requires JUDGE0_API_URL to be configured.`,
-        code: "language_not_configured",
+        error: "Server-side grading requires JUDGE0_API_URL (e.g. OnlineCompiler.io) to be configured.",
+        code: "grader_not_configured",
       })
       return
     }
 
+    const safeAssessmentId = isValidDocId(assessmentId) ? assessmentId : defaultAssessmentId
     const passedCount = result.outcomes.filter((o) => o.passed).length
     const totalCount = allCases.length
     const allPassed = !result.compileError && passedCount === totalCount
@@ -369,7 +153,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
 
     res.status(200).json({
       language,
-      engineLabel,
+      engineLabel: result.engineLabel,
       passedCount,
       totalCount,
       allPassed,
@@ -378,7 +162,11 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       outcomes: result.outcomes,
       submissionId: subId,
     })
-  } catch {
-    res.status(500).json({ error: "Could not grade OA submission right now." })
+  } catch (err) {
+    const message =
+      err instanceof Error && err.name === "AbortError"
+        ? "Remote grading timed out. Please retry."
+        : "Could not grade OA submission right now."
+    res.status(502).json({ error: message })
   }
 }
