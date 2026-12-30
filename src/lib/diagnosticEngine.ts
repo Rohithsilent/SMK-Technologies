@@ -10,7 +10,7 @@ export const PENDING_DIAGNOSTIC_CLAIM_KEY = "smk_pending_diagnostic_claim_v2"
 async function parseDiagJson<T>(res: Response): Promise<T & { error?: string }> {
   const ct = res.headers.get("content-type") || ""
   if (!ct.includes("application/json")) {
-    throw new Error("Diagnostic API returned an unexpected response.")
+    throw new Error(`Diagnostic service is temporarily unavailable (${res.status}).`)
   }
   const data = (await res.json()) as T & { error?: string }
   if (!res.ok) {

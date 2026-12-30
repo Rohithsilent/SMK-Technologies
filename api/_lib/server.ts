@@ -97,9 +97,11 @@ export function isAllowedOrigin(req: ApiRequest): boolean {
   const origin = getHeader(req, "origin")
   if (!origin) return true
   const host = getHeader(req, "host")
+  const forwardedHost = getHeader(req, "x-forwarded-host").split(",")[0]?.trim()
   try {
     const parsedOrigin = new URL(origin)
     if (host && parsedOrigin.host === host) return true
+    if (forwardedHost && parsedOrigin.host === forwardedHost) return true
     if (
       parsedOrigin.hostname === "localhost" ||
       parsedOrigin.hostname === "127.0.0.1"
