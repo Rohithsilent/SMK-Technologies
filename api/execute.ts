@@ -12,7 +12,7 @@ import {
   requireVerifiedAuth,
   type ApiRequest,
   type ApiResponse,
-} from "./_lib/server"
+} from "./_lib/server.js"
 
 interface TestCaseInput {
   id: string

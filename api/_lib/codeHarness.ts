@@ -4,8 +4,8 @@
 
 import { randomBytes } from "node:crypto"
 import vm from "node:vm"
-import { fetchWithTimeout } from "./server"
-import type { DebugLang, DebugTestCase } from "./diagnosticDebugPool"
+import { fetchWithTimeout } from "./server.js"
+import type { DebugLang, DebugTestCase } from "./diagnosticDebugPool.js"
 
 export interface GradedDebugOutcome {
   passed: boolean

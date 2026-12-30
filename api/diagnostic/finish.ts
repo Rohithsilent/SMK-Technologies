@@ -5,16 +5,16 @@
 
 import { randomUUID } from "node:crypto"
 import { FieldValue } from "firebase-admin/firestore"
-import { gradeDebugSubmissionServer } from "../_lib/codeHarness"
-import { BANK_VERSION, SERVER_DIAGNOSTIC_BANK } from "../_lib/diagnosticBank"
-import { SERVER_DEBUG_POOL, type DebugLang } from "../_lib/diagnosticDebugPool"
+import { gradeDebugSubmissionServer } from "../_lib/codeHarness.js"
+import { BANK_VERSION, SERVER_DIAGNOSTIC_BANK } from "../_lib/diagnosticBank.js"
+import { SERVER_DEBUG_POOL, type DebugLang } from "../_lib/diagnosticDebugPool.js"
 import {
   buildStudyPlan,
   computeReadinessBand,
   computeWeeksEta,
   estimateAxisScores,
   estimateThetaMap,
-} from "../_lib/diagnosticIrt"
+} from "../_lib/diagnosticIrt.js"
 import {
   COOLDOWN_MS,
   OBJECTIVE_QUESTION_COUNT,
@@ -22,7 +22,7 @@ import {
   verifyToken,
   type DiagnosticClaimPayload,
   type DiagnosticSessionPayload,
-} from "../_lib/diagnosticToken"
+} from "../_lib/diagnosticToken.js"
 import {
   applyStandardHeaders,
   checkRateLimit,
@@ -31,7 +31,7 @@ import {
   isAllowedOrigin,
   type ApiRequest,
   type ApiResponse,
-} from "../_lib/server"
+} from "../_lib/server.js"
 
 const BANK_BY_ID = new Map(SERVER_DIAGNOSTIC_BANK.map((i) => [i.id, i]))
 const DEBUG_BY_ID = new Map(SERVER_DEBUG_POOL.map((d) => [d.id, d]))
@@ -118,7 +118,22 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   const elapsedSeconds = Math.max(1, Math.round((Date.now() - session.startedAt) / 1000))
 
   // Build full post-submit review (answer keys & explanations released ONLY here)
-  const reviewItems = session.responses.map((r) => {
+  const reviewItems: Array<{
+    id: string
+    kind: "objective" | "debug"
+    axis: string
+    difficulty: "Easy" | "Medium" | "Hard"
+    prompt: string
+    conceptLabel: string
+    correct: boolean
+    selectedLabel: string
+    correctLabel: string
+    explanation: string
+    roadmapSlug: string
+    stageId: string
+    href: string
+    rapidGuess: boolean
+  }> = session.responses.map((r) => {
     const item = BANK_BY_ID.get(r.id)!
     const picked = session.selectedOptions[r.id]
     const selectedOpt = item.options.find((o) => o.id === picked)?.label ?? "No answer"

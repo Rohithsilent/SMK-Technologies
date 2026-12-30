@@ -8,7 +8,7 @@ import {
   getTimestampMillis,
   verifyToken,
   type DiagnosticClaimPayload,
-} from "../_lib/diagnosticToken"
+} from "../_lib/diagnosticToken.js"
 import {
   applyStandardHeaders,
   checkRateLimit,
@@ -17,7 +17,7 @@ import {
   requireVerifiedAuth,
   type ApiRequest,
   type ApiResponse,
-} from "../_lib/server"
+} from "../_lib/server.js"
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
   applyStandardHeaders(res)

@@ -16,7 +16,7 @@ import {
   requireVerifiedAuth,
   type ApiRequest,
   type ApiResponse,
-} from "../_lib/server"
+} from "../_lib/server.js"
 
 interface TestCaseRow {
   id: string

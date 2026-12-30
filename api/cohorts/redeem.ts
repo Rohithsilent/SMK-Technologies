@@ -10,7 +10,7 @@ import {
   requireVerifiedAuth,
   type ApiRequest,
   type ApiResponse,
-} from "../_lib/server"
+} from "../_lib/server.js"
 
 interface RedeemBody {
   inviteCode?: string

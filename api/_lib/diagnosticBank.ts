@@ -1,7 +1,7 @@
 // Server-ONLY 60-item adaptive diagnostic question bank (zero client imports allowed).
 // 4 objective axes × 15 items (5 Easy / 5 Medium / 5 Hard) = 60 items.
 
-import type { IrtObjectiveAxis, IrtSlug, IrtTier } from "./diagnosticIrt"
+import type { IrtObjectiveAxis, IrtSlug, IrtTier } from "./diagnosticIrt.js"
 
 export const BANK_VERSION = "v2.0"
 

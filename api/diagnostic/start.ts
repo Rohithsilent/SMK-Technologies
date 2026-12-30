@@ -3,9 +3,9 @@
 // Honors 24h cooldown for signed-in official attempts (falls back to Practice Mode).
 
 import { randomUUID } from "node:crypto"
-import { SERVER_DIAGNOSTIC_BANK } from "../_lib/diagnosticBank"
-import { countAxes, selectNextItem, type IrtTier, type IrtYear } from "../_lib/diagnosticIrt"
-import type { DebugLang } from "../_lib/diagnosticDebugPool"
+import { SERVER_DIAGNOSTIC_BANK } from "../_lib/diagnosticBank.js"
+import { countAxes, selectNextItem, type IrtTier, type IrtYear } from "../_lib/diagnosticIrt.js"
+import type { DebugLang } from "../_lib/diagnosticDebugPool.js"
 import {
   COOLDOWN_MS,
   getTimestampMillis,
@@ -13,7 +13,7 @@ import {
   signToken,
   TOTAL_STEPS,
   type DiagnosticSessionPayload,
-} from "../_lib/diagnosticToken"
+} from "../_lib/diagnosticToken.js"
 import {
   applyStandardHeaders,
   checkRateLimit,
@@ -23,7 +23,7 @@ import {
   isAllowedOrigin,
   type ApiRequest,
   type ApiResponse,
-} from "../_lib/server"
+} from "../_lib/server.js"
 
 const VALID_YEARS = new Set<IrtYear>(["2nd Year", "3rd Year", "Final Year"])
 const VALID_TIERS = new Set<IrtTier>([

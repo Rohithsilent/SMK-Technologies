@@ -14,7 +14,7 @@ import {
   requireVerifiedAuth,
   type ApiRequest,
   type ApiResponse,
-} from "./_lib/server"
+} from "./_lib/server.js"
 
 interface LeetCodeReqBody {
   action?: "verify-handle" | "sync-progress"

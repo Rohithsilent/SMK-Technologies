@@ -2,7 +2,7 @@
 // Aggregates strictly from persisted Firestore records via Admin SDK (zero client-trusted metrics).
 
 import { FieldValue } from "firebase-admin/firestore"
-import { PROBLEM_DIFFICULTY } from "../_lib/problemMeta"
+import { PROBLEM_DIFFICULTY } from "../_lib/problemMeta.js"
 import {
   applyStandardHeaders,
   checkRateLimit,
@@ -11,7 +11,7 @@ import {
   requireVerifiedAuth,
   type ApiRequest,
   type ApiResponse,
-} from "../_lib/server"
+} from "../_lib/server.js"
 
 function toUtcDayKey(ts: unknown): string | null {
   let d: Date | null = null

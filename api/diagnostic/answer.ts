@@ -2,21 +2,21 @@
 // Verifies signed session token, grades the current objective item server-side,
 // updates IRT ability estimate, and selects the next highest-information item or debug task.
 
-import { SERVER_DIAGNOSTIC_BANK } from "../_lib/diagnosticBank"
-import { SERVER_DEBUG_POOL } from "../_lib/diagnosticDebugPool"
+import { SERVER_DIAGNOSTIC_BANK } from "../_lib/diagnosticBank.js"
+import { SERVER_DEBUG_POOL } from "../_lib/diagnosticDebugPool.js"
 import {
   countAxes,
   estimateThetaMap,
   selectDebugTaskId,
   selectNextItem,
-} from "../_lib/diagnosticIrt"
+} from "../_lib/diagnosticIrt.js"
 import {
   OBJECTIVE_QUESTION_COUNT,
   signToken,
   TOTAL_STEPS,
   verifyToken,
   type DiagnosticSessionPayload,
-} from "../_lib/diagnosticToken"
+} from "../_lib/diagnosticToken.js"
 import {
   applyStandardHeaders,
   checkRateLimit,
@@ -24,7 +24,7 @@ import {
   isAllowedOrigin,
   type ApiRequest,
   type ApiResponse,
-} from "../_lib/server"
+} from "../_lib/server.js"
 
 const BANK_BY_ID = new Map(SERVER_DIAGNOSTIC_BANK.map((item) => [item.id, item]))
 const DEBUG_BY_ID = new Map(SERVER_DEBUG_POOL.map((d) => [d.id, d]))

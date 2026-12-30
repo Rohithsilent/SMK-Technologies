@@ -10,7 +10,7 @@ import {
   isAllowedOrigin,
   type ApiRequest,
   type ApiResponse,
-} from "./_lib/server"
+} from "./_lib/server.js"
 
 interface EnquiryBody {
   name?: string

@@ -2,8 +2,8 @@
 // Fails closed in production if DIAGNOSTIC_SESSION_SECRET is missing.
 
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto"
-import type { IrtResponse, IrtSlug, IrtTier, IrtYear } from "./diagnosticIrt"
-import type { DebugLang } from "./diagnosticDebugPool"
+import type { IrtResponse, IrtSlug, IrtTier, IrtYear } from "./diagnosticIrt.js"
+import type { DebugLang } from "./diagnosticDebugPool.js"
 
 const GLOBAL_KEY = "__smkDiagDevSecret"
 
