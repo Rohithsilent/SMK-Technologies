@@ -241,18 +241,18 @@ export default function AuthPage({ mode, pathname, onNavigate }: AuthPageProps) 
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-background text-foreground">
+    <div className="flex min-h-screen flex-col overflow-x-clip bg-background text-foreground">
       <SiteHeader mode="app" activePath={pathname} onNavigate={onNavigate} />
 
-      <main className="relative flex flex-1 items-center pt-24 pb-16 sm:pt-28 sm:pb-24">
+      <main className="relative flex flex-1 items-center pt-22 pb-12 sm:pt-28 sm:pb-24">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 top-16 h-80 bg-[radial-gradient(ellipse_at_top_right,rgba(250,64,40,0.09),transparent_60%)]"
         />
 
-        <div className="relative mx-auto grid w-full max-w-6xl gap-10 px-5 sm:px-8 lg:grid-cols-[1.08fr_0.96fr] lg:items-center lg:gap-12 lg:px-10">
+        <div className="relative mx-auto grid w-full max-w-6xl min-w-0 gap-8 px-4 sm:gap-10 sm:px-8 lg:grid-cols-[1.08fr_0.96fr] lg:items-center lg:gap-12 lg:px-10">
           {/* Left Visual Summary Panel */}
-          <section className="flex flex-col gap-5">
+          <section className="flex min-w-0 flex-col gap-5">
             <div>
               <h1 className="font-display text-4xl leading-[1.02] tracking-tight text-foreground sm:text-5xl">
                 {mode === "register" ? (
@@ -323,7 +323,7 @@ export default function AuthPage({ mode, pathname, onNavigate }: AuthPageProps) 
           </section>
 
           {/* Right Architectural Auth Card */}
-          <section className="editorial-panel border p-6 sm:p-8" aria-label="Authentication form">
+          <section className="editorial-panel min-w-0 border p-4 sm:p-8" aria-label="Authentication form">
             {/* Mode Switcher */}
             {!onCampusProfileStep && mode !== "reset" && (
               <div className="mb-6 grid grid-cols-2 border border-border bg-secondary/40 p-1 text-sm font-medium">
@@ -514,7 +514,7 @@ export default function AuthPage({ mode, pathname, onNavigate }: AuthPageProps) 
                   >
                     Skip for now
                   </button>
-                  <Button type="submit" disabled={busy} className="cursor-pointer">
+                  <Button type="submit" disabled={busy} className="w-full cursor-pointer sm:w-auto">
                     <CheckCircle2 className="size-4" aria-hidden="true" />
                     {busy ? "Saving Profile..." : `Save & Open ${destinationLabel}`}
                   </Button>
@@ -677,7 +677,7 @@ export default function AuthPage({ mode, pathname, onNavigate }: AuthPageProps) 
                           <button
                             type="button"
                             onClick={() => onNavigate(`/forgot-password${nextQuerySuffix}`)}
-                            className="font-mono text-[13px] text-path-accent hover:underline cursor-pointer"
+                            className="min-h-10 px-1 py-2 font-mono text-[13px] text-path-accent hover:underline cursor-pointer sm:min-h-0 sm:py-0"
                           >
                             Forgot password?
                           </button>

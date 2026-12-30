@@ -9,6 +9,7 @@ import {
 } from "react"
 import {
   collection,
+  deleteDoc,
   doc,
   limit,
   onSnapshot,
@@ -37,7 +38,6 @@ import type {
   CollegeRecord,
   CohortRecord,
   PersistedProjectSubmission,
-  ScheduledOaRecord,
 } from "@/types/lms"
 
 interface MentorDataContextValue {
@@ -46,7 +46,6 @@ interface MentorDataContextValue {
   lessons: LessonRecord[]
   leetcodeAssignments: LeetCodeAssignmentRecord[]
   oaProblems: OaProblemRecord[]
-  scheduledOas: ScheduledOaRecord[]
   batchSessions: BatchSessionRecord[]
   sessionCodes: Record<string, string>
   cohortTelemetry: PersistedCohortTelemetry[]
@@ -58,27 +57,27 @@ interface MentorDataContextValue {
   saveLesson: (
     payload: Omit<LessonRecord, "id" | "createdBy" | "updatedAt"> & { id?: string },
   ) => Promise<void>
+  toggleLessonPublished: (lessonId: string, published: boolean) => Promise<void>
+  reorderLessons: (updates: { id: string; orderIndex: number }[]) => Promise<void>
+  deleteLesson: (lessonId: string) => Promise<void>
   createLeetCodeAssignment: (
     payload: Omit<LeetCodeAssignmentRecord, "id" | "createdBy" | "createdAt">,
   ) => Promise<void>
   createOaProblem: (
     payload: Omit<OaProblemRecord, "id" | "createdBy" | "createdAt">,
   ) => Promise<string>
-  publishOaAssessment: (payload: {
-    title: string
-    tier: "Service / Core IT" | "Product Engineering"
-    durationMinutes: number
-    cohortId: string
-    problemIds?: string[]
-  }) => Promise<void>
   createBatchSession: (payload: {
     collegeId: string
     cohortId: string
     title: string
     sessionDate: string
     checkInCode: string
-  }) => Promise<void>
+  }) => Promise<string>
   setBatchSessionActive: (sessionId: string, active: boolean) => Promise<void>
+  closeAndMarkRemainingAbsent: (payload: {
+    session: BatchSessionRecord
+    cohortStudents: PersistedCohortTelemetry[]
+  }) => Promise<number>
   markStudentAttendance: (payload: {
     sessionId: string
     cohortId: string
@@ -135,7 +134,6 @@ export function MentorDataProvider({ children }: { children: ReactNode }) {
   const [lessons, setLessons] = useState<LessonRecord[]>([])
   const [leetcodeAssignments, setLeetCodeAssignments] = useState<LeetCodeAssignmentRecord[]>([])
   const [oaProblems, setOaProblems] = useState<OaProblemRecord[]>([])
-  const [scheduledOas, setScheduledOas] = useState<ScheduledOaRecord[]>([])
   const [batchSessions, setBatchSessions] = useState<BatchSessionRecord[]>([])
   const [sessionCodes, setSessionCodes] = useState<Record<string, string>>({})
   const [cohortTelemetry, setCohortTelemetry] = useState<PersistedCohortTelemetry[]>([])
@@ -152,7 +150,6 @@ export function MentorDataProvider({ children }: { children: ReactNode }) {
       setLessons([])
       setLeetCodeAssignments([])
       setOaProblems([])
-      setScheduledOas([])
       setBatchSessions([])
       setSessionCodes({})
       setCohortTelemetry([])
@@ -212,15 +209,6 @@ export function MentorDataProvider({ children }: { children: ReactNode }) {
           )
         },
         onListenerError("OA problems"),
-      ),
-      onSnapshot(
-        query(collection(db, "oa_assessments"), limit(200)),
-        (snap) => {
-          setScheduledOas(
-            snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<ScheduledOaRecord, "id">) })),
-          )
-        },
-        onListenerError("scheduled OAs"),
       ),
       onSnapshot(
         query(collection(db, "batch_sessions"), limit(300)),
@@ -309,31 +297,89 @@ export function MentorDataProvider({ children }: { children: ReactNode }) {
       if (!user || !db) return
       const id = payload.id || makeDocId("lesson")
       const existing = payload.id ? lessons.find((l) => l.id === payload.id) : undefined
-      const { publicJson, hiddenJson } = splitTestCasesJson(payload.testCasesJson)
-      const batch = writeBatch(db)
-      batch.set(doc(db, "lessons", id), {
+      const lessonDoc: Record<string, unknown> = {
         programSlug: payload.programSlug,
         stageId: payload.stageId.slice(0, 40),
         orderIndex: Math.min(200, Math.max(0, payload.orderIndex)),
         title: payload.title.trim().slice(0, 140),
         summary: payload.summary.trim().slice(0, 500),
-        markdownBody: payload.markdownBody.slice(0, 20000),
-        starterLanguage: payload.starterLanguage,
-        functionName: payload.functionName.slice(0, 64),
-        starterCode: payload.starterCode.slice(0, 8000),
-        testCasesJson: publicJson.slice(0, 8000),
+        cohortId: (payload.cohortId ?? "all-cohorts").trim().slice(0, 128) || "all-cohorts",
         published: payload.published,
         createdBy: existing?.createdBy || user.uid,
         updatedAt: serverTimestamp(),
-      })
-      batch.set(doc(db, "lesson_tests", id), {
-        testCasesJson: hiddenJson.slice(0, 24000),
-        updatedBy: user.uid,
-        updatedAt: serverTimestamp(),
-      })
+      }
+
+      const cleanDocUrl = (payload.documentUrl ?? "").trim().slice(0, 1000)
+      if (cleanDocUrl) {
+        lessonDoc.documentUrl = cleanDocUrl
+        lessonDoc.documentTitle = (payload.documentTitle ?? "").trim().slice(0, 160)
+        lessonDoc.documentKind = payload.documentKind ?? "pdf"
+      }
+
+      const cleanVideoUrl = (payload.videoUrl ?? "").trim().slice(0, 1000)
+      if (cleanVideoUrl) {
+        lessonDoc.videoUrl = cleanVideoUrl
+        lessonDoc.videoTitle = (payload.videoTitle ?? "").trim().slice(0, 160)
+      }
+
+      // Preserve optional legacy markdown/code fields only when explicitly supplied.
+      if (payload.markdownBody && payload.markdownBody.trim().length > 0) {
+        lessonDoc.markdownBody = payload.markdownBody.slice(0, 20000)
+      }
+
+      const batch = writeBatch(db)
+      if (payload.testCasesJson && payload.testCasesJson.trim().length > 0) {
+        const { publicJson, hiddenJson } = splitTestCasesJson(payload.testCasesJson)
+        lessonDoc.starterLanguage = payload.starterLanguage ?? "python"
+        lessonDoc.functionName = (payload.functionName ?? "solve").slice(0, 64)
+        lessonDoc.starterCode = (payload.starterCode ?? "").slice(0, 8000)
+        lessonDoc.testCasesJson = publicJson.slice(0, 8000)
+        batch.set(doc(db, "lesson_tests", id), {
+          testCasesJson: hiddenJson.slice(0, 24000),
+          updatedBy: user.uid,
+          updatedAt: serverTimestamp(),
+        })
+      }
+
+      batch.set(doc(db, "lessons", id), lessonDoc)
       await batch.commit()
     },
     [user, lessons],
+  )
+
+  const toggleLessonPublished = useCallback(
+    async (lessonId: string, published: boolean) => {
+      if (!user || !db) return
+      await updateDoc(doc(db, "lessons", lessonId), {
+        published,
+        updatedAt: serverTimestamp(),
+      })
+    },
+    [user],
+  )
+
+  const reorderLessons = useCallback(
+    async (updates: { id: string; orderIndex: number }[]) => {
+      if (!user || !db || updates.length === 0) return
+      const batch = writeBatch(db)
+      for (const item of updates) {
+        batch.update(doc(db, "lessons", item.id), {
+          orderIndex: Math.min(200, Math.max(0, item.orderIndex)),
+          updatedAt: serverTimestamp(),
+        })
+      }
+      await batch.commit()
+    },
+    [user],
+  )
+
+  const deleteLesson = useCallback(
+    async (lessonId: string) => {
+      if (!user || !db) return
+      await deleteDoc(doc(db, "lessons", lessonId))
+      await deleteDoc(doc(db, "lesson_tests", lessonId)).catch(() => {})
+    },
+    [user],
   )
 
   const createLeetCodeAssignment = useCallback(
@@ -401,34 +447,6 @@ export function MentorDataProvider({ children }: { children: ReactNode }) {
     [user],
   )
 
-  const publishOaAssessment = useCallback(
-    async (payload: {
-      title: string
-      tier: "Service / Core IT" | "Product Engineering"
-      durationMinutes: number
-      cohortId: string
-      problemIds?: string[]
-    }) => {
-      if (!user || !db) return
-      const id = makeDocId("oa")
-      try {
-        await setDoc(doc(db, "oa_assessments", id), {
-          title: payload.title.trim().slice(0, 140),
-          tier: payload.tier,
-          durationMinutes: Math.min(180, Math.max(10, payload.durationMinutes)),
-          cohortId: payload.cohortId.slice(0, 128),
-          problemIds: (payload.problemIds ?? []).slice(0, 20),
-          published: true,
-          createdBy: user.uid,
-          createdAt: serverTimestamp(),
-        })
-      } catch (err) {
-        handleFirestoreError(err, OperationType.CREATE, `oa_assessments/${id}`)
-      }
-    },
-    [user],
-  )
-
   const createBatchSession = useCallback(
     async (payload: {
       collegeId: string
@@ -436,14 +454,18 @@ export function MentorDataProvider({ children }: { children: ReactNode }) {
       title: string
       sessionDate: string
       checkInCode: string
-    }) => {
-      if (!user || !db) return
+    }): Promise<string> => {
+      if (!user || !db) return ""
       const id = makeDocId("sess")
       const cleanCode = payload.checkInCode.trim().toUpperCase().replace(/[^A-Z0-9]/g, "")
       if (cleanCode.length < 4 || cleanCode.length > 16) {
         throw new Error("Check-in code must be 4–16 alphanumeric characters.")
       }
-      // Split plaintext check-in code into mentor/admin/server-only collection.
+      const bytes = new Uint8Array(32)
+      crypto.getRandomValues(bytes)
+      const totpSecret = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("")
+
+      // Split plaintext check-in code & HMAC secret into mentor/admin/server-only collection.
       const batch = writeBatch(db)
       batch.set(doc(db, "batch_sessions", id), {
         collegeId: payload.collegeId,
@@ -456,17 +478,60 @@ export function MentorDataProvider({ children }: { children: ReactNode }) {
       })
       batch.set(doc(db, "batch_session_secrets", id), {
         checkInCode: cleanCode,
+        totpSecret,
         updatedAt: serverTimestamp(),
       })
       await batch.commit()
+      return id
     },
     [user],
   )
 
   const setBatchSessionActive = useCallback(async (sessionId: string, active: boolean) => {
     if (!user || !db) return
-    await updateDoc(doc(db, "batch_sessions", sessionId), { active })
+    await updateDoc(doc(db, "batch_sessions", sessionId), {
+      active,
+      closedAt: active ? null : serverTimestamp(),
+    })
   }, [user])
+
+  const closeAndMarkRemainingAbsent = useCallback(
+    async (payload: {
+      session: BatchSessionRecord
+      cohortStudents: PersistedCohortTelemetry[]
+    }): Promise<number> => {
+      if (!user || !db) return 0
+      const markedUserIds = new Set(
+        cohortAttendanceRecords
+          .filter((a) => a.sessionId === payload.session.id)
+          .map((a) => a.userId),
+      )
+      const unmarked = payload.cohortStudents.filter((s) => !markedUserIds.has(s.userId))
+      const batch = writeBatch(db)
+      batch.update(doc(db, "batch_sessions", payload.session.id), {
+        active: false,
+        closedAt: serverTimestamp(),
+      })
+      for (const stu of unmarked) {
+        const attId = `${payload.session.id}_${stu.userId}`
+          .replace(/[^a-zA-Z0-9_-]/g, "_")
+          .slice(0, 128)
+        batch.set(doc(db, "session_attendance", attId), {
+          sessionId: payload.session.id,
+          cohortId: payload.session.cohortId,
+          collegeId: payload.session.collegeId,
+          userId: stu.userId,
+          studentName: stu.displayName.slice(0, 100),
+          status: "absent",
+          source: "mentor",
+          recordedAt: serverTimestamp(),
+        })
+      }
+      await batch.commit()
+      return unmarked.length
+    },
+    [user, cohortAttendanceRecords],
+  )
 
   const markStudentAttendance = useCallback(
     async (payload: {
@@ -488,6 +553,7 @@ export function MentorDataProvider({ children }: { children: ReactNode }) {
         userId: payload.userId,
         studentName: payload.studentName.slice(0, 100),
         status: payload.status,
+        source: "mentor",
         recordedAt: serverTimestamp(),
       })
     },
@@ -572,7 +638,6 @@ export function MentorDataProvider({ children }: { children: ReactNode }) {
       lessons,
       leetcodeAssignments,
       oaProblems,
-      scheduledOas,
       batchSessions,
       sessionCodes,
       cohortTelemetry,
@@ -582,11 +647,14 @@ export function MentorDataProvider({ children }: { children: ReactNode }) {
       projectsForReview,
       dataError,
       saveLesson,
+      toggleLessonPublished,
+      reorderLessons,
+      deleteLesson,
       createLeetCodeAssignment,
       createOaProblem,
-      publishOaAssessment,
       createBatchSession,
       setBatchSessionActive,
+      closeAndMarkRemainingAbsent,
       markStudentAttendance,
       replyTopicDoubt,
       issueCertificate,
@@ -598,7 +666,6 @@ export function MentorDataProvider({ children }: { children: ReactNode }) {
       lessons,
       leetcodeAssignments,
       oaProblems,
-      scheduledOas,
       batchSessions,
       sessionCodes,
       cohortTelemetry,
@@ -608,11 +675,14 @@ export function MentorDataProvider({ children }: { children: ReactNode }) {
       projectsForReview,
       dataError,
       saveLesson,
+      toggleLessonPublished,
+      reorderLessons,
+      deleteLesson,
       createLeetCodeAssignment,
       createOaProblem,
-      publishOaAssessment,
       createBatchSession,
       setBatchSessionActive,
+      closeAndMarkRemainingAbsent,
       markStudentAttendance,
       replyTopicDoubt,
       issueCertificate,

@@ -286,10 +286,10 @@ export function StudentProfilePage() {
           </section>
         )}
 
-        <div className="grid gap-5 xl:grid-cols-[1.25fr_0.75fr]">
+        <div className="grid min-w-0 gap-5 xl:grid-cols-[1.25fr_0.75fr]">
           {/* Editable Academic & Cohort Form */}
-          <section className="editorial-panel border p-5 sm:p-6">
-            <div className="flex items-center justify-between gap-2 border-b border-border/80 pb-4">
+          <section className="editorial-panel min-w-0 border p-4 sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/80 pb-4">
               <div className="flex items-center gap-2">
                 <h2 className="font-display text-[28px] sm:text-3xl text-foreground">
                   Academic Details

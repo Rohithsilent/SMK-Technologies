@@ -47,11 +47,19 @@ function buildThemeExtension(theme: "dark" | "light") {
     {
       "&": {
         height: "100%",
-        fontSize: "13.5px",
+        fontSize: "14px",
         fontFamily:
           'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace',
         backgroundColor: isDark ? "#040928" : "#FFFFFF",
         color: isDark ? "#F8FAFC" : "#00063D",
+      },
+      "@media (max-width: 639px)": {
+        "&": {
+          fontSize: "15px",
+        },
+        ".cm-gutters": {
+          minWidth: "34px",
+        },
       },
       ".cm-scroller": {
         overflow: "auto",

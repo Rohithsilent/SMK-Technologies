@@ -139,6 +139,7 @@ export default function DiagnosticPage({ onNavigate }: { onNavigate: (href: stri
   const [debugRunResult, setDebugRunResult] = useState<CodeRunResult | null>(null)
   const [debugRunning, setDebugRunning] = useState(false)
   const [showHint, setShowHint] = useState(false)
+  const [mobileDebugTab, setMobileDebugTab] = useState<"problem" | "code" | "output">("problem")
 
   const [previewAxisIdx, setPreviewAxisIdx] = useState<number | null>(null)
   const [elapsedSeconds, setElapsedSeconds] = useState(0)
@@ -247,6 +248,9 @@ export default function DiagnosticPage({ onNavigate }: { onNavigate: (href: stri
   async function handleRunSampleDebug() {
     if (currentItem?.kind !== "debug") return
     setDebugRunning(true)
+    if (typeof window !== "undefined" && window.innerWidth < 1024) {
+      setMobileDebugTab("output")
+    }
     try {
       const authToken = user ? await user.getIdToken().catch(() => undefined) : undefined
       const outcome = await runSandboxedCode({
@@ -377,13 +381,13 @@ export default function DiagnosticPage({ onNavigate }: { onNavigate: (href: stri
                   <p className="text-[15px] font-semibold text-foreground sm:text-base">
                     1. B.Tech Year
                   </p>
-                  <div className="mt-3 grid grid-cols-3 gap-2.5 sm:gap-3" role="radiogroup" aria-label="B.Tech year">
+                  <div className="mt-3 grid grid-cols-3 gap-2 sm:gap-3" role="radiogroup" aria-label="B.Tech year">
                     {YEARS.map((yr) => (
                       <button
                         key={yr}
                         type="button"
                         onClick={() => setBtechYear(yr)}
-                        className={`whitespace-nowrap rounded-[4px] border px-2 py-3.5 text-[13px] font-medium transition-colors cursor-pointer sm:px-4 sm:text-base ${btechYear === yr
+                        className={`min-h-11 whitespace-nowrap rounded-[4px] border px-1.5 py-3 text-xs font-medium transition-colors cursor-pointer sm:px-4 sm:py-3.5 sm:text-base ${btechYear === yr
                           ? "border-accent bg-[var(--coral-bg)] text-foreground"
                           : "border-border bg-background/50 text-muted-foreground hover:border-foreground/40 hover:text-foreground light:bg-[var(--surface-card)]"
                           }`}
@@ -450,7 +454,7 @@ export default function DiagnosticPage({ onNavigate }: { onNavigate: (href: stri
                   type="button"
                   disabled={busy}
                   onClick={() => void handleStart()}
-                  className="cursor-pointer px-8 py-3.5 text-base"
+                  className="w-full cursor-pointer px-5 py-3.5 text-base sm:w-auto sm:px-8"
                 >
                   {busy ? "Starting..." : "Start Adaptive Diagnostic"}
                   <ArrowRight className="size-4" aria-hidden="true" />
@@ -650,159 +654,203 @@ export default function DiagnosticPage({ onNavigate }: { onNavigate: (href: stri
               </div>
             )}
 
-            {/* Step 12: Live Coding Task */}
+            {/* Step 12: Live Coding Task (Segmented tabs on <1024px, side-by-side split on lg+) */}
             {currentItem.kind === "debug" && (
-              <div className="grid min-w-0 flex-1 lg:grid-cols-[0.9fr_1.1fr]">
-                {/* Left Pane: Light-blue wash in light mode matching landing page */}
-                <div className="flex min-h-[500px] flex-col justify-between gap-5 border-b border-border/80 bg-background/40 p-6 light:bg-secondary lg:border-b-0 lg:border-r sm:p-7">
-                  <div className="grid gap-4">
-                    <div className="flex flex-wrap items-center gap-2 font-mono text-xs sm:text-[13px]">
-                      <span className="border border-accent/45 bg-[var(--coral-bg)] px-2.5 py-1 font-semibold text-path-accent">
-                        Step 12 · Live Coding
-                      </span>
-                      <span className={`border px-2.5 py-1 font-semibold ${DIFF_STYLES[currentItem.difficulty]}`}>
-                        {currentItem.difficulty}
-                      </span>
-                    </div>
-
-                    <h2 className="font-display text-3xl text-foreground sm:text-4xl">{currentItem.title}</h2>
-                    <p className="text-[15px] leading-7 text-foreground/95">
-                      <InlineCodeText text={currentItem.prompt} />
-                    </p>
-
-                    <div className="border border-border/80 bg-[var(--surface-card)]">
-                      <button
-                        type="button"
-                        onClick={() => setShowHint((h) => !h)}
-                        className="flex w-full items-center justify-between px-3.5 py-2.5 text-left text-xs font-semibold text-foreground cursor-pointer"
-                      >
-                        <span className="inline-flex items-center gap-1.5">
-                          <Lightbulb className="size-3.5 text-path-accent" aria-hidden="true" />
-                          Hint
-                        </span>
-                        {showHint ? (
-                          <EyeOff className="size-3.5 text-muted-foreground" aria-hidden="true" />
-                        ) : (
-                          <Eye className="size-3.5 text-muted-foreground" aria-hidden="true" />
-                        )}
-                      </button>
-                      {showHint && (
-                        <div className="border-t border-border/70 px-3.5 py-2.5 text-xs leading-5 text-foreground/90">
-                          <InlineCodeText text={currentItem.hint} />
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="grid gap-1.5" aria-live="polite">
-                      {currentItem.sampleTestCases.map((tc) => {
-                        const oc = debugRunResult?.outcomes.find((o) => o.id === tc.id)
-                        return (
-                          <div
-                            key={tc.id}
-                            className={`flex items-center justify-between gap-2 border px-3 py-2 font-mono text-xs ${!oc
-                              ? "border-border/80 bg-[var(--surface-card)] text-muted-foreground"
-                              : oc.passed
-                                ? "border-emerald-500/40 bg-emerald-500/10 text-foreground"
-                                : "border-accent/45 bg-[var(--coral-bg)] text-foreground"
-                              }`}
-                          >
-                            <span className="truncate">{tc.label}</span>
-                            <span className="shrink-0 font-semibold">
-                              {!oc ? (
-                                "READY"
-                              ) : oc.passed ? (
-                                <Check className="size-3.5 text-[var(--success-ink)]" aria-hidden="true" />
-                              ) : (
-                                <X className="size-3.5 text-path-accent" aria-hidden="true" />
-                              )}
-                            </span>
-                          </div>
-                        )
-                      })}
-                      {debugRunResult?.compileError && (
-                        <pre className="whitespace-pre-wrap break-words border border-accent/50 bg-[var(--coral-bg)] p-2.5 font-mono text-xs text-foreground">
-                          {debugRunResult.compileError}
-                        </pre>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/80 pt-3.5">
+              <div className="flex min-w-0 flex-1 flex-col">
+                <div
+                  role="tablist"
+                  aria-label="Live coding workspace view"
+                  className="grid shrink-0 grid-cols-3 border-b border-border/80 bg-secondary/40 p-1 lg:hidden"
+                >
+                  {(
+                    [
+                      { id: "problem", label: "Problem" },
+                      { id: "code", label: "Code" },
+                      {
+                        id: "output",
+                        label: debugRunResult
+                          ? `Output (${debugRunResult.passedCount}/${debugRunResult.totalCount})`
+                          : "Output",
+                      },
+                    ] as const
+                  ).map((t) => (
                     <button
+                      key={t.id}
                       type="button"
-                      disabled={busy}
-                      onClick={() => void handleFinish(true)}
-                      className="font-mono text-xs text-muted-foreground hover:text-foreground cursor-pointer"
+                      role="tab"
+                      aria-selected={mobileDebugTab === t.id}
+                      onClick={() => setMobileDebugTab(t.id)}
+                      className={`min-h-10 rounded-[3px] px-2 text-xs font-semibold transition-colors cursor-pointer ${mobileDebugTab === t.id
+                        ? "bg-[var(--coral-fill)] text-white"
+                        : "text-muted-foreground hover:text-foreground"
+                        }`}
                     >
-                      Skip debug →
+                      {t.label}
                     </button>
-                    <Button
-                      type="button"
-                      variant="accent"
-                      disabled={busy}
-                      onClick={() => void handleFinish(false)}
-                      className="cursor-pointer"
-                    >
-                      {busy ? "Grading..." : "Finish & Grade"}
-                      <ArrowRight className="size-4" aria-hidden="true" />
-                    </Button>
-                  </div>
+                  ))}
                 </div>
 
-                {/* Right Pane: CodeMirror 6 Editor */}
-                <div className="flex min-h-[420px] min-w-0 flex-col bg-background">
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/80 px-3 py-2">
-                    <div className="inline-flex flex-wrap rounded-[4px] border border-border p-0.5" role="group" aria-label="Debug language">
-                      {LANGUAGES.map((l) => (
-                        <button
-                          key={l.id}
-                          type="button"
-                          onClick={() => switchDebugLanguage(l.id)}
-                          className={`rounded-[3px] px-2.5 py-1 font-mono text-xs font-medium cursor-pointer ${debugLang === l.id
-                            ? "bg-primary text-primary-foreground"
-                            : "text-muted-foreground hover:text-foreground"
-                            }`}
-                        >
-                          {l.label}
-                        </button>
-                      ))}
+                <div className="grid min-w-0 flex-1 lg:grid-cols-[0.9fr_1.1fr]">
+                  {/* Left Pane: Light-blue wash in light mode matching landing page */}
+                  <div
+                    className={`${mobileDebugTab === "code" ? "hidden" : "flex"} min-w-0 flex-col justify-between gap-5 border-b border-border/80 bg-background/40 p-4 light:bg-secondary sm:p-7 lg:flex lg:min-h-[500px] lg:border-b-0 lg:border-r`}
+                  >
+                    <div className="grid min-w-0 gap-4">
+                      <div className={`${mobileDebugTab === "output" ? "hidden lg:grid" : "grid"} gap-4`}>
+                        <div className="flex flex-wrap items-center gap-2 font-mono text-xs sm:text-[13px]">
+                          <span className="border border-accent/45 bg-[var(--coral-bg)] px-2.5 py-1 font-semibold text-path-accent">
+                            Step 12 · Live Coding
+                          </span>
+                          <span className={`border px-2.5 py-1 font-semibold ${DIFF_STYLES[currentItem.difficulty]}`}>
+                            {currentItem.difficulty}
+                          </span>
+                        </div>
+
+                        <h2 className="font-display text-3xl text-foreground sm:text-4xl">{currentItem.title}</h2>
+                        <p className="text-[15px] leading-7 text-foreground/95">
+                          <InlineCodeText text={currentItem.prompt} />
+                        </p>
+
+                        <div className="border border-border/80 bg-[var(--surface-card)]">
+                          <button
+                            type="button"
+                            onClick={() => setShowHint((h) => !h)}
+                            className="flex min-h-10 w-full items-center justify-between px-3.5 py-2.5 text-left text-xs font-semibold text-foreground cursor-pointer"
+                          >
+                            <span className="inline-flex items-center gap-1.5">
+                              <Lightbulb className="size-3.5 text-path-accent" aria-hidden="true" />
+                              Hint
+                            </span>
+                            {showHint ? (
+                              <EyeOff className="size-3.5 text-muted-foreground" aria-hidden="true" />
+                            ) : (
+                              <Eye className="size-3.5 text-muted-foreground" aria-hidden="true" />
+                            )}
+                          </button>
+                          {showHint && (
+                            <div className="border-t border-border/70 px-3.5 py-2.5 text-xs leading-5 text-foreground/90">
+                              <InlineCodeText text={currentItem.hint} />
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      <div
+                        className={`${mobileDebugTab === "problem" ? "hidden lg:grid" : "grid"} gap-1.5`}
+                        aria-live="polite"
+                      >
+                        {currentItem.sampleTestCases.map((tc) => {
+                          const oc = debugRunResult?.outcomes.find((o) => o.id === tc.id)
+                          return (
+                            <div
+                              key={tc.id}
+                              className={`flex items-center justify-between gap-2 border px-3 py-2 font-mono text-xs ${!oc
+                                ? "border-border/80 bg-[var(--surface-card)] text-muted-foreground"
+                                : oc.passed
+                                  ? "border-emerald-500/40 bg-emerald-500/10 text-foreground"
+                                  : "border-accent/45 bg-[var(--coral-bg)] text-foreground"
+                                }`}
+                            >
+                              <span className="min-w-0 truncate">{tc.label}</span>
+                              <span className="shrink-0 font-semibold">
+                                {!oc ? (
+                                  "READY"
+                                ) : oc.passed ? (
+                                  <Check className="size-3.5 text-[var(--success-ink)]" aria-hidden="true" />
+                                ) : (
+                                  <X className="size-3.5 text-path-accent" aria-hidden="true" />
+                                )}
+                              </span>
+                            </div>
+                          )
+                        })}
+                        {debugRunResult?.compileError && (
+                          <pre className="whitespace-pre-wrap break-words border border-accent/50 bg-[var(--coral-bg)] p-2.5 font-mono text-xs text-foreground">
+                            {debugRunResult.compileError}
+                          </pre>
+                        )}
+                      </div>
                     </div>
-                    <div className="flex items-center gap-2">
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/80 pt-3.5">
                       <button
                         type="button"
-                        onClick={() => switchDebugLanguage(debugLang)}
-                        className="inline-flex items-center gap-1 rounded-[4px] border border-border px-2.5 py-1 font-mono text-xs text-muted-foreground hover:text-foreground cursor-pointer"
+                        disabled={busy}
+                        onClick={() => void handleFinish(true)}
+                        className="min-h-10 font-mono text-xs text-muted-foreground hover:text-foreground cursor-pointer"
                       >
-                        <RotateCcw className="size-3" aria-hidden="true" /> Reset
+                        Skip debug →
                       </button>
                       <Button
                         type="button"
-                        size="sm"
-                        disabled={debugRunning}
-                        onClick={() => void handleRunSampleDebug()}
+                        variant="accent"
+                        disabled={busy}
+                        onClick={() => void handleFinish(false)}
                         className="cursor-pointer"
                       >
-                        <Play className="size-3.5" aria-hidden="true" />
-                        {debugRunning ? "Running..." : "Run Sample"}
+                        {busy ? "Grading..." : "Finish & Grade"}
+                        <ArrowRight className="size-4" aria-hidden="true" />
                       </Button>
                     </div>
                   </div>
-                  <div className="flex min-h-[340px] flex-1 flex-col p-2">
-                    <Suspense
-                      fallback={
-                        <div className="flex flex-1 items-center justify-center border border-border/80 bg-[var(--terminal-surface)] font-mono text-xs text-muted-foreground">
-                          Loading editor...
-                        </div>
-                      }
-                    >
-                      <CodeEditor
-                        value={debugCode}
-                        language={debugLang}
-                        onChange={setDebugCode}
-                        ariaLabel="Diagnostic debugging code editor"
-                        onRunShortcut={() => void handleRunSampleDebug()}
-                      />
-                    </Suspense>
+
+                  {/* Right Pane: CodeMirror 6 Editor */}
+                  <div
+                    className={`${mobileDebugTab === "code" ? "flex" : "hidden"} min-h-[420px] min-w-0 flex-col bg-background lg:flex`}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/80 px-3 py-2">
+                      <div className="inline-flex flex-wrap rounded-[4px] border border-border p-0.5" role="group" aria-label="Debug language">
+                        {LANGUAGES.map((l) => (
+                          <button
+                            key={l.id}
+                            type="button"
+                            onClick={() => switchDebugLanguage(l.id)}
+                            className={`min-h-9 rounded-[3px] px-2.5 py-1 font-mono text-xs font-medium cursor-pointer sm:min-h-0 ${debugLang === l.id
+                              ? "bg-primary text-primary-foreground"
+                              : "text-muted-foreground hover:text-foreground"
+                              }`}
+                          >
+                            {l.label}
+                          </button>
+                        ))}
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => switchDebugLanguage(debugLang)}
+                          className="inline-flex min-h-9 items-center gap-1 rounded-[4px] border border-border px-2.5 py-1 font-mono text-xs text-muted-foreground hover:text-foreground cursor-pointer sm:min-h-0"
+                        >
+                          <RotateCcw className="size-3" aria-hidden="true" /> Reset
+                        </button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          disabled={debugRunning}
+                          onClick={() => void handleRunSampleDebug()}
+                          className="cursor-pointer"
+                        >
+                          <Play className="size-3.5" aria-hidden="true" />
+                          {debugRunning ? "Running..." : "Run Sample"}
+                        </Button>
+                      </div>
+                    </div>
+                    <div className="flex min-h-[340px] flex-1 flex-col p-2">
+                      <Suspense
+                        fallback={
+                          <div className="flex flex-1 items-center justify-center border border-border/80 bg-[var(--terminal-surface)] font-mono text-xs text-muted-foreground">
+                            Loading editor...
+                          </div>
+                        }
+                      >
+                        <CodeEditor
+                          value={debugCode}
+                          language={debugLang}
+                          onChange={setDebugCode}
+                          ariaLabel="Diagnostic debugging code editor"
+                          onRunShortcut={() => void handleRunSampleDebug()}
+                        />
+                      </Suspense>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -839,23 +887,23 @@ export default function DiagnosticPage({ onNavigate }: { onNavigate: (href: stri
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-3">
-                    <div className="border border-border bg-background/60 px-4 py-2.5 text-right light:bg-[var(--surface-card)]">
+                  <div className="grid w-full grid-cols-2 gap-2.5 sm:flex sm:w-auto sm:items-center sm:gap-3">
+                    <div className="min-w-0 border border-border bg-background/60 px-3 py-2.5 text-right light:bg-[var(--surface-card)] sm:px-4">
                       <p className="font-mono text-xs text-muted-foreground">Your Score</p>
-                      <p className="mt-0.5 font-display text-4xl leading-none text-foreground tabular-nums sm:text-[42px]">
+                      <p className="mt-0.5 font-display text-3xl leading-none text-foreground tabular-nums sm:text-[42px]">
                         {result.overallScore}
-                        <span className="font-mono text-sm text-muted-foreground">/100</span>
+                        <span className="font-mono text-xs text-muted-foreground sm:text-sm">/100</span>
                       </p>
                       <p className="mt-1 font-mono text-[11px] text-muted-foreground tabular-nums">
                         Range {Math.max(5, result.overallScore - result.ciMargin)}–{Math.min(98, result.overallScore + result.ciMargin)}
                       </p>
                     </div>
-                    <div className="border border-border bg-background/60 px-4 py-2.5 text-right light:bg-[var(--surface-card)]">
+                    <div className="min-w-0 border border-border bg-background/60 px-3 py-2.5 text-right light:bg-[var(--surface-card)] sm:px-4">
                       <p className="font-mono text-xs text-muted-foreground">Est. Prep Time</p>
-                      <p className="mt-0.5 font-display text-4xl leading-none text-[var(--svg-blue-ink)] tabular-nums sm:text-[42px]">
+                      <p className="mt-0.5 font-display text-3xl leading-none text-[var(--svg-blue-ink)] tabular-nums sm:text-[42px]">
                         {result.estimatedWeeksToReady === 0
                           ? "Ready"
-                          : `${result.estimatedWeeksToReady} ${result.estimatedWeeksToReady === 1 ? "week" : "weeks"}`}
+                          : `${result.estimatedWeeksToReady} ${result.estimatedWeeksToReady === 1 ? "wk" : "wks"}`}
                       </p>
                       <p className="mt-1 font-mono text-[11px] text-muted-foreground">
                         {result.estimatedWeeksToReady === 0 ? "Target reached" : "To reach target"}
@@ -941,7 +989,7 @@ export default function DiagnosticPage({ onNavigate }: { onNavigate: (href: stri
             <div className="relative min-w-0">
               <section className="editorial-panel flex min-h-0 min-w-0 flex-col border p-5 sm:p-7 xl:absolute xl:inset-0">
                 <div
-                  className="flex shrink-0 items-center gap-1.5 border-b border-border/80 pb-3"
+                  className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-border/80 pb-3"
                   role="tablist"
                   aria-label="Diagnostic results sections"
                 >
@@ -958,7 +1006,7 @@ export default function DiagnosticPage({ onNavigate }: { onNavigate: (href: stri
                       role="tab"
                       aria-selected={resultsTab === t.id}
                       onClick={() => setResultsTab(t.id)}
-                      className={`rounded-[4px] border px-3.5 py-2 text-sm font-semibold transition-colors cursor-pointer ${resultsTab === t.id
+                      className={`min-h-10 rounded-[4px] border px-3 py-2 text-xs font-semibold transition-colors cursor-pointer sm:px-3.5 sm:text-sm ${resultsTab === t.id
                         ? "border-accent bg-[var(--coral-bg)] text-foreground"
                         : "border-transparent text-muted-foreground hover:text-foreground"
                         }`}

@@ -50,7 +50,7 @@ const DIFF_STYLES: Record<OaProblem["difficulty"], string> = {
 }
 
 type LeftTab = "description" | "hints" | "submissions"
-type MobilePane = "problem" | "code"
+type MobilePane = "problem" | "code" | "output"
 
 function draftKey(problemId: string, lang: SupportedLanguage): string {
   return `smk_oa_draft_${problemId}_${lang}`
@@ -191,6 +191,9 @@ export function ProblemSolverPage() {
     setMobilePane("code")
     if (!timerRunning) setTimerRunning(true)
 
+    if (typeof window !== "undefined" && window.innerWidth < 1024) {
+      setMobilePane("output")
+    }
     const suite =
       mode === "sample"
         ? problem.testCases.filter((tc) => !tc.hidden)
@@ -353,7 +356,7 @@ export function ProblemSolverPage() {
             type="button"
             onClick={() => setTimerRunning((r) => !r)}
             aria-label={timerRunning ? "Pause timer" : "Start timer"}
-            className="hidden items-center gap-1.5 rounded-[4px] border border-border bg-background/70 px-2.5 py-1.5 font-mono text-xs tabular-nums text-foreground hover:border-accent md:inline-flex cursor-pointer"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-[4px] border border-border bg-background/70 px-2 py-1 font-mono text-xs tabular-nums text-foreground hover:border-accent sm:px-2.5 sm:py-1.5 cursor-pointer"
           >
             <Timer className={`size-3.5 ${timerRunning ? "text-path-accent" : "text-muted-foreground"}`} aria-hidden="true" />
             {formatTimer(secondsLeft)}
@@ -363,7 +366,7 @@ export function ProblemSolverPage() {
             type="button"
             onClick={toggleTheme}
             aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
-            className="rounded-[4px] border border-border p-1.5 text-muted-foreground hover:border-accent hover:text-foreground cursor-pointer"
+            className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-[4px] border border-border p-1.5 text-muted-foreground hover:border-accent hover:text-foreground cursor-pointer"
           >
             {theme === "dark" ? (
               <Sun className="size-4" aria-hidden="true" />
@@ -398,16 +401,22 @@ export function ProblemSolverPage() {
         </div>
       </header>
 
-      {/* Mobile Pane Toggle */}
+      {/* Mobile / Tablet Segmented Workspace Tabs (<1024px) */}
       <div
-        className="flex shrink-0 border-b border-border/80 bg-background/80 lg:hidden"
+        className="grid shrink-0 grid-cols-3 border-b border-border/80 bg-background/80 lg:hidden"
         role="tablist"
         aria-label="Workspace view"
       >
         {(
           [
             { id: "problem", label: "Problem" },
-            { id: "code", label: "Code & Tests" },
+            { id: "code", label: "Code" },
+            {
+              id: "output",
+              label: result && !result.compileError
+                ? `Output (${result.passedCount}/${result.totalCount})`
+                : "Output",
+            },
           ] as { id: MobilePane; label: string }[]
         ).map((pane) => (
           <button
@@ -416,7 +425,7 @@ export function ProblemSolverPage() {
             role="tab"
             aria-selected={mobilePane === pane.id}
             onClick={() => setMobilePane(pane.id)}
-            className={`flex-1 py-2 font-mono text-xs font-semibold uppercase border-b-2 transition-colors cursor-pointer ${
+            className={`min-h-11 truncate border-b-2 px-2 py-2 font-mono text-xs font-semibold uppercase transition-colors cursor-pointer ${
               mobilePane === pane.id
                 ? "border-accent text-foreground"
                 : "border-transparent text-muted-foreground"
@@ -431,12 +440,12 @@ export function ProblemSolverPage() {
       <main className="grid min-h-0 flex-1 overflow-hidden lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">
         {/* Left Pane: Description / Hints / Submissions */}
         <section
-          className={`min-h-0 flex-col border-r border-border/80 bg-background/40 light:bg-secondary ${
+          className={`min-h-0 min-w-0 flex-col border-border/80 bg-background/40 light:bg-secondary lg:border-r ${
             mobilePane === "problem" ? "flex" : "hidden lg:flex"
           }`}
         >
           <div
-            className="flex shrink-0 items-center gap-1 border-b border-border/80 px-3 py-2"
+            className="flex shrink-0 items-center gap-1 overflow-x-auto border-b border-border/80 px-3 py-2"
             role="tablist"
             aria-label="Problem tabs"
           >
@@ -460,7 +469,7 @@ export function ProblemSolverPage() {
                   role="tab"
                   aria-selected={active}
                   onClick={() => setLeftTab(t.id)}
-                  className={`inline-flex items-center gap-1.5 rounded-[4px] border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                  className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[4px] border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer sm:min-h-8 ${
                     active
                       ? "border-accent bg-[var(--coral-bg)] text-foreground"
                       : "border-transparent text-muted-foreground hover:text-foreground"
@@ -675,12 +684,12 @@ export function ProblemSolverPage() {
 
         {/* Right Pane: CodeMirror Editor + Test Console */}
         <section
-          className={`min-h-0 flex-col bg-background ${
-            mobilePane === "code" ? "flex" : "hidden lg:flex"
+          className={`min-h-0 min-w-0 flex-col bg-background ${
+            mobilePane === "code" || mobilePane === "output" ? "flex" : "hidden lg:flex"
           }`}
         >
           {/* Editor Toolbar */}
-          <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border/80 px-3 py-2">
+          <div className={`${mobilePane === "output" ? "hidden lg:flex" : "flex"} shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border/80 px-3 py-2`}>
             <div
               className="inline-flex flex-wrap rounded-[4px] border border-border p-0.5"
               role="group"
@@ -691,7 +700,7 @@ export function ProblemSolverPage() {
                   key={l.id}
                   type="button"
                   onClick={() => setLanguage(l.id)}
-                  className={`rounded-[3px] px-2.5 py-1 font-mono text-xs font-medium transition-colors cursor-pointer ${
+                  className={`min-h-9 rounded-[3px] px-2.5 py-1 font-mono text-xs font-medium transition-colors cursor-pointer sm:min-h-0 ${
                     language === l.id
                       ? "bg-primary text-primary-foreground"
                       : "text-muted-foreground hover:text-foreground"
@@ -717,7 +726,7 @@ export function ProblemSolverPage() {
           </div>
 
           {/* CodeMirror 6 Host */}
-          <div className="flex min-h-[260px] flex-1 flex-col p-2">
+          <div className={`${mobilePane === "output" ? "hidden lg:flex" : "flex"} min-h-[260px] flex-1 flex-col p-2`}>
             <Suspense
               fallback={
                 <div className="flex flex-1 items-center justify-center border border-border/80 bg-[var(--terminal-surface)] font-mono text-xs text-muted-foreground">
@@ -737,7 +746,7 @@ export function ProblemSolverPage() {
 
           {/* Test Cases Console */}
           <div
-            className="flex shrink-0 flex-col border-t border-border/80 bg-[var(--surface-card)]"
+            className={`${mobilePane === "code" ? "hidden lg:flex" : "flex"} min-h-0 flex-1 flex-col border-t border-border/80 bg-[var(--surface-card)] lg:flex-none lg:shrink-0`}
             aria-live="polite"
           >
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/80 px-3 py-2 font-mono text-xs">
@@ -758,7 +767,7 @@ export function ProblemSolverPage() {
               </span>
             </div>
 
-            <div className="max-h-[200px] overflow-y-auto p-3">
+            <div className="flex-1 overflow-y-auto p-3 lg:max-h-[200px] lg:flex-none">
               {result?.compileError ? (
                 <pre className="whitespace-pre-wrap break-words border border-accent/50 bg-[var(--coral-bg)] p-3 font-mono text-xs text-foreground">
                   {result.compileError}

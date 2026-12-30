@@ -86,7 +86,7 @@ export function DemoMentorPage() {
         </p>
       )}
 
-      <div className="grid gap-4">
+      <div className="grid min-w-0 grid-cols-1 gap-4">
         <KpiStrip
           items={[
             { label: "Colleges", value: DEMO_COLLEGES.length },
@@ -105,8 +105,8 @@ export function DemoMentorPage() {
         />
 
         {/* Balanced Single-Screen 2×2 Operations Grid */}
-        <div className="grid gap-4 xl:grid-cols-2">
-          <section className="editorial-panel border p-4">
+        <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-2">
+          <section className="editorial-panel min-w-0 border p-4">
             <div className="flex items-center justify-between gap-2 border-b border-border/80 pb-2.5">
               <h2 className="flex items-center gap-2 font-display text-xl text-foreground">
                 <MessageSquare className="size-4 text-path-accent" aria-hidden="true" />
@@ -117,28 +117,28 @@ export function DemoMentorPage() {
               </span>
             </div>
 
-            <div className="mt-3 grid gap-2.5">
+            <div className="mt-3 grid min-w-0 grid-cols-1 gap-2.5">
               {doubts.map((doubt) => (
-                <div key={doubt.id} className="border border-border/80 bg-background/50 p-3 text-sm">
+                <div key={doubt.id} className="min-w-0 border border-border/80 bg-background/50 p-3 text-sm">
                   <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
-                    <span className="font-semibold text-foreground">
+                    <span className="min-w-0 break-words font-semibold text-foreground">
                       {doubt.studentName} · {doubt.contextLabel}
                     </span>
                     <span
-                      className={`font-semibold ${
+                      className={`shrink-0 font-semibold ${
                         doubt.status === "answered" ? "text-[var(--success-ink)]" : "text-path-accent"
                       }`}
                     >
                       {doubt.status.toUpperCase()}
                     </span>
                   </div>
-                  <p className="mt-1 text-xs leading-relaxed text-foreground/95">{doubt.question}</p>
+                  <p className="mt-1 break-words text-xs leading-relaxed text-foreground/95">{doubt.question}</p>
                   {doubt.mentorReply ? (
-                    <p className="mt-1.5 border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1.5 text-xs text-foreground">
+                    <p className="mt-1.5 break-words border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1.5 text-xs text-foreground">
                       {doubt.mentorReply}
                     </p>
                   ) : (
-                    <div className="mt-2 flex gap-2">
+                    <div className="mt-2 flex flex-wrap gap-2">
                       <input
                         id={`demo-reply-${doubt.id}`}
                         name={`reply-${doubt.id}`}
@@ -148,7 +148,7 @@ export function DemoMentorPage() {
                           setReplyDrafts((prev) => ({ ...prev, [doubt.id]: e.target.value }))
                         }
                         placeholder="Write a sample reply..."
-                        className="form-control flex-1 py-1 text-xs"
+                        className="form-control min-h-10 min-w-0 flex-1 py-1.5 text-sm"
                       />
                       <Button
                         type="button"
@@ -177,23 +177,23 @@ export function DemoMentorPage() {
             </div>
           </section>
 
-          <section className="editorial-panel border p-4">
-            <div className="flex items-center justify-between gap-2 border-b border-border/80 pb-2.5">
+          <section className="editorial-panel min-w-0 border p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/80 pb-2.5">
               <h2 className="font-display text-xl text-foreground">Project Reviews</h2>
-              <span className="font-mono text-xs text-muted-foreground tabular-nums">
+              <span className="shrink-0 font-mono text-xs text-muted-foreground tabular-nums">
                 {pendingCapstonesCount} pending
               </span>
             </div>
 
-            <div className="mt-3 grid gap-2.5">
+            <div className="mt-3 grid min-w-0 grid-cols-1 gap-2.5">
               {capstones.map((proj) => (
-                <div key={proj.id} className="border border-border/80 bg-background/50 p-3 text-sm">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="font-mono text-xs text-muted-foreground">
+                <div key={proj.id} className="min-w-0 border border-border/80 bg-background/50 p-3 text-sm">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="min-w-0 flex-1">
+                      <p className="break-words font-mono text-xs text-muted-foreground">
                         {proj.studentName} (@{proj.studentHandle})
                       </p>
-                      <p className="mt-0.5 truncate font-semibold text-foreground">{proj.title}</p>
+                      <p className="mt-0.5 break-words font-semibold text-foreground">{proj.title}</p>
                     </div>
                     <span
                       className={`shrink-0 font-mono text-xs font-semibold uppercase ${
@@ -233,13 +233,13 @@ export function DemoMentorPage() {
             </div>
           </section>
 
-          <section className="editorial-panel border p-4">
+          <section className="editorial-panel min-w-0 border p-4">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/80 pb-2.5">
               <h2 className="flex items-center gap-2 font-display text-xl text-foreground">
-                <Users className="size-4 text-path-accent" aria-hidden="true" />
+                <Users className="size-4 shrink-0 text-path-accent" aria-hidden="true" />
                 Cohorts &amp; Check-In
               </h2>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <span className="border border-border bg-secondary/40 px-2 py-0.5 font-mono text-xs font-semibold text-path-accent">
                   {latestCode}
                 </span>
@@ -260,20 +260,20 @@ export function DemoMentorPage() {
               </div>
             </div>
 
-            <div className="mt-3 grid gap-2">
+            <div className="mt-3 grid min-w-0 grid-cols-1 gap-2">
               {DEMO_COHORTS.map((coh) => (
                 <div
                   key={coh.id}
-                  className="flex flex-wrap items-center justify-between gap-2 border border-border/80 bg-background/50 px-3 py-2.5 text-xs"
+                  className="flex min-w-0 flex-wrap items-center justify-between gap-2 border border-border/80 bg-background/50 px-3 py-2.5 text-xs"
                 >
-                  <div>
-                    <p className="font-semibold text-foreground">{coh.name}</p>
-                    <p className="font-mono text-muted-foreground">{coh.collegeName}</p>
+                  <div className="min-w-0 flex-1">
+                    <p className="break-words font-semibold text-foreground">{coh.name}</p>
+                    <p className="break-words font-mono text-muted-foreground">{coh.collegeName}</p>
                   </div>
                   <button
                     type="button"
                     onClick={() => void copyInvite(coh.inviteCode)}
-                    className="inline-flex items-center gap-1 rounded-[4px] border border-border bg-background px-2 py-1 font-mono font-semibold text-foreground hover:border-accent cursor-pointer"
+                    className="inline-flex min-h-10 items-center gap-1 rounded-[4px] border border-border bg-background px-2.5 py-1 font-mono font-semibold text-foreground hover:border-accent cursor-pointer sm:min-h-8"
                   >
                     {copiedInvite === coh.inviteCode ? (
                       <>
@@ -290,30 +290,30 @@ export function DemoMentorPage() {
             </div>
           </section>
 
-          <section className="editorial-panel border p-4">
+          <section className="editorial-panel min-w-0 border p-4">
             <div className="flex items-center justify-between gap-2 border-b border-border/80 pb-2.5">
               <h2 className="flex items-center gap-2 font-display text-xl text-foreground">
-                <BookOpen className="size-4 text-path-accent" aria-hidden="true" />
+                <BookOpen className="size-4 shrink-0 text-path-accent" aria-hidden="true" />
                 Remedial Focus
               </h2>
               <button
                 type="button"
                 onClick={() => navigate("/demo/student")}
-                className="inline-flex items-center gap-1 font-mono text-xs font-medium text-path-accent hover:underline cursor-pointer"
+                className="inline-flex shrink-0 items-center gap-1 font-mono text-xs font-medium text-path-accent hover:underline cursor-pointer"
               >
                 Student Lab <ArrowRight className="size-3" aria-hidden="true" />
               </button>
             </div>
 
-            <div className="mt-3 grid gap-2">
+            <div className="mt-3 grid min-w-0 grid-cols-1 gap-2">
               {worstBottlenecks.map((item) => (
                 <button
                   key={item.topic}
                   type="button"
                   onClick={() => navigate(item.roadmapHref)}
-                  className="flex w-full items-center justify-between gap-2 border border-border/80 bg-background/50 px-3 py-2.5 text-left text-xs transition-colors hover:border-accent cursor-pointer"
+                  className="flex min-w-0 w-full flex-wrap items-center justify-between gap-2 border border-border/80 bg-background/50 px-3 py-2.5 text-left text-xs transition-colors hover:border-accent cursor-pointer"
                 >
-                  <span className="truncate font-semibold text-foreground">{item.topic}</span>
+                  <span className="min-w-0 truncate font-semibold text-foreground">{item.topic}</span>
                   <span
                     className={`shrink-0 font-mono font-semibold tabular-nums ${
                       item.passRatePct < 50 ? "text-path-accent" : "text-[var(--svg-blue-ink)]"

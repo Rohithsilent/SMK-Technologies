@@ -4,7 +4,7 @@ import type { ComponentProps } from "react"
 import { cn } from "@/lib/utils"
 
 const buttonVariants = cva(
-  "inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-[4px] font-medium transition-[background-color,border-color,color,transform,box-shadow] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+  "inline-flex max-w-full cursor-pointer items-center justify-center gap-2 whitespace-normal rounded-[4px] text-center font-medium transition-[background-color,border-color,color,transform,box-shadow] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:shrink-0 sm:whitespace-nowrap [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
@@ -21,11 +21,11 @@ const buttonVariants = cva(
         ghost: "text-foreground hover:bg-foreground/[0.08]",
       },
       size: {
-        default: "h-10 px-5 text-[15px]",
-        xs: "h-8 px-3 text-[13px]",
-        sm: "h-9 px-4 text-sm",
-        lg: "min-h-13 px-8 text-[15px] sm:px-10 sm:py-4 sm:text-base",
-        icon: "size-10",
+        default: "min-h-11 px-4 py-2 text-[15px] sm:min-h-10 sm:px-5 sm:py-0",
+        xs: "min-h-9 px-3 py-1 text-[13px] sm:min-h-8 sm:py-0",
+        sm: "min-h-10 px-3.5 py-1.5 text-sm sm:min-h-9 sm:px-4 sm:py-0",
+        lg: "min-h-12 px-5 py-3 text-[15px] sm:min-h-13 sm:px-10 sm:py-4 sm:text-base",
+        icon: "size-10 shrink-0",
       },
     },
     defaultVariants: {

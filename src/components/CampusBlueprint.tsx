@@ -142,9 +142,9 @@ export default function CampusBlueprint({ onSelectBatch, onNavigate }: CampusBlu
   return (
     <section
       id="campus"
-      className="border-t border-border/80 bg-background px-6 py-16 sm:px-10 sm:py-20"
+      className="border-t border-border/80 bg-background px-4 py-14 sm:px-10 sm:py-20"
     >
-      <div className="mx-auto max-w-7xl">
+      <div className="mx-auto max-w-7xl min-w-0">
         {/* Compact Section Header */}
         <div className="mb-8">
           <h2 className="font-display text-4xl leading-[1.0] tracking-tight sm:text-5xl">
@@ -154,15 +154,15 @@ export default function CampusBlueprint({ onSelectBatch, onNavigate }: CampusBlu
         </div>
 
         {/* Aligned 2-Column Interactive Grid */}
-        <div className="grid gap-8 lg:grid-cols-[0.88fr_1.12fr] lg:items-stretch">
+        <div className="grid min-w-0 gap-6 lg:grid-cols-[0.88fr_1.12fr] lg:items-stretch lg:gap-8">
           {/* Left Column: 3 Crisp Scannable Pillars */}
-          <ol className="flex h-full flex-col gap-3">
-            <li className="editorial-panel flex flex-1 items-center gap-4 border p-6">
+          <ol className="flex h-full min-w-0 flex-col gap-3">
+            <li className="editorial-panel flex flex-1 items-center gap-4 border p-4 sm:p-6">
               <span className="font-mono text-sm font-semibold text-path-accent tabular-nums">
                 01
               </span>
-              <div>
-                <h3 className="font-display text-[28px] sm:text-3xl font-normal leading-tight text-foreground">
+              <div className="min-w-0">
+                <h3 className="font-display text-2xl font-normal leading-tight text-foreground sm:text-3xl">
                   Batch-matched tracks
                 </h3>
                 <p className="mt-1 text-sm text-muted-foreground">
@@ -170,12 +170,12 @@ export default function CampusBlueprint({ onSelectBatch, onNavigate }: CampusBlu
                 </p>
               </div>
             </li>
-            <li className="editorial-panel flex flex-1 items-center gap-4 border p-6">
+            <li className="editorial-panel flex flex-1 items-center gap-4 border p-4 sm:p-6">
               <span className="font-mono text-sm font-semibold text-path-accent tabular-nums">
                 02
               </span>
-              <div>
-                <h3 className="font-display text-[28px] sm:text-3xl font-normal leading-tight text-foreground">
+              <div className="min-w-0">
+                <h3 className="font-display text-2xl font-normal leading-tight text-foreground sm:text-3xl">
                   Live TPO analytics
                 </h3>
                 <p className="mt-1 text-sm text-muted-foreground">
@@ -183,12 +183,12 @@ export default function CampusBlueprint({ onSelectBatch, onNavigate }: CampusBlu
                 </p>
               </div>
             </li>
-            <li className="editorial-panel flex flex-1 items-center gap-4 border p-6">
+            <li className="editorial-panel flex flex-1 items-center gap-4 border p-4 sm:p-6">
               <span className="font-mono text-sm font-semibold text-path-accent tabular-nums">
                 03
               </span>
-              <div>
-                <h3 className="font-display text-[28px] sm:text-3xl font-normal leading-tight text-foreground">
+              <div className="min-w-0">
+                <h3 className="font-display text-2xl font-normal leading-tight text-foreground sm:text-3xl">
                   Offline or hybrid
                 </h3>
                 <p className="mt-1 text-sm text-muted-foreground">
@@ -199,8 +199,8 @@ export default function CampusBlueprint({ onSelectBatch, onNavigate }: CampusBlu
           </ol>
 
           {/* Right Column: Interactive Batch Blueprint + TPO Sample Report Panel (zero internal scroll) */}
-          <div className="editorial-panel flex flex-col justify-between border lg:min-h-[520px]">
-            <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-border/80 px-5 py-3 sm:flex-nowrap sm:px-6">
+          <div className="editorial-panel flex min-w-0 flex-col justify-between border lg:min-h-[520px]">
+            <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-border/80 px-4 py-3 sm:px-6 xl:flex-nowrap">
               <div className="flex shrink-0 items-center gap-2">
                 <span className="size-2 bg-accent" aria-hidden="true" />
                 <p className="font-mono text-[13px] font-semibold text-foreground whitespace-nowrap">
@@ -208,7 +208,7 @@ export default function CampusBlueprint({ onSelectBatch, onNavigate }: CampusBlu
                 </p>
               </div>
               <div
-                className="flex w-full overflow-x-auto rounded-[4px] border border-border p-0.5 sm:w-auto sm:shrink-0"
+                className="flex w-full max-w-full overflow-x-auto rounded-[4px] border border-border p-0.5 xl:w-auto xl:shrink-0"
                 role="tablist"
                 aria-label="Select college batch year or TPO preview"
               >
@@ -266,7 +266,7 @@ export default function CampusBlueprint({ onSelectBatch, onNavigate }: CampusBlu
               <>
                 <div
                   id={`campus-panel-${activeBatchKey}`}
-                  className="flex flex-1 flex-col justify-between p-6 sm:p-7"
+                  className="flex min-w-0 flex-1 flex-col justify-between p-4 sm:p-7"
                   role="tabpanel"
                   aria-labelledby={`campus-tab-${activeBatchKey}`}
                 >
@@ -312,12 +312,13 @@ export default function CampusBlueprint({ onSelectBatch, onNavigate }: CampusBlu
                   </ul>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/80 bg-background/35 px-6 py-4">
+                <div className="flex flex-col gap-2.5 border-t border-border/80 bg-background/35 px-4 py-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3 sm:px-6">
                   <Button
                     type="button"
                     variant="outline"
                     size="sm"
                     onClick={() => setShowBriefModal(true)}
+                    className="w-full sm:w-auto"
                   >
                     <FileText className="size-3.5" aria-hidden="true" />
                     Generate Custom Syllabus Brief
@@ -333,7 +334,7 @@ export default function CampusBlueprint({ onSelectBatch, onNavigate }: CampusBlu
                         active.tabLabel,
                       )
                     }
-                    className="px-4"
+                    className="w-full px-4 sm:w-auto"
                   >
                     Discuss {active.tabLabel} batch <ArrowUpRight className="size-3.5" aria-hidden="true" />
                   </Button>
@@ -343,12 +344,12 @@ export default function CampusBlueprint({ onSelectBatch, onNavigate }: CampusBlu
               <>
                 <div
                   id="campus-panel-tpo-report"
-                  className="flex flex-1 flex-col justify-between p-5 sm:p-6"
+                  className="flex min-w-0 flex-1 flex-col justify-between p-4 sm:p-6"
                   role="tabpanel"
                   aria-labelledby="campus-tab-tpo-report"
                 >
                   <div>
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/80 pb-2.5 lg:flex-nowrap">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/80 pb-2.5 xl:flex-nowrap">
                       <div className="flex min-w-0 flex-wrap items-center gap-2">
                         <h3 className="font-display text-[25px] leading-tight text-foreground sm:text-[1.7rem]">
                           TPO Placement Readiness Matrix
@@ -420,36 +421,39 @@ export default function CampusBlueprint({ onSelectBatch, onNavigate }: CampusBlu
                       </div>
                     </div>
 
-                    <div className="flex flex-col">
+                    <div className="flex min-w-0 flex-col">
                       <p className="font-mono text-[13px] font-semibold text-muted-foreground">
                         6-Week OA Pass-Rate Trend
                       </p>
-                      <div className="mt-2 flex flex-1 items-end gap-2 border border-border/70 bg-background/50 px-3 pb-3 pt-5">
-                        {SAMPLE_COHORT_DATA.oaTrend.map((pt) => (
-                          <div key={pt.week} className="flex h-full flex-1 flex-col items-center justify-end gap-1.5">
-                            <span className="font-mono text-xs text-foreground tabular-nums">
-                              {pt.passRatePct}%
-                            </span>
-                            <div className="flex w-full flex-1 items-end bg-border/30">
-                              <div
-                                className="w-full bg-[var(--svg-blue)] transition-[height]"
-                                style={{ height: `${pt.passRatePct}%` }}
-                              />
+                      <div className="mt-2 min-w-0 overflow-x-auto border border-border/70 bg-background/50 px-3 pb-3 pt-5 flex-1 flex flex-col justify-end">
+                        <div className="flex min-h-[120px] min-w-[260px] flex-1 items-end gap-2">
+                          {SAMPLE_COHORT_DATA.oaTrend.map((pt) => (
+                            <div key={pt.week} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1.5">
+                              <span className="font-mono text-[11px] text-foreground tabular-nums sm:text-xs">
+                                {pt.passRatePct}%
+                              </span>
+                              <div className="flex w-full flex-1 items-end bg-border/30">
+                                <div
+                                  className="w-full bg-[var(--svg-blue)] transition-[height]"
+                                  style={{ height: `${pt.passRatePct}%` }}
+                                />
+                              </div>
+                              <span className="font-mono text-[11px] text-muted-foreground sm:text-xs">{pt.week}</span>
                             </div>
-                            <span className="font-mono text-xs text-muted-foreground">{pt.week}</span>
-                          </div>
-                        ))}
+                          ))}
+                        </div>
                       </div>
                     </div>
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/80 bg-background/35 px-6 py-4">
+                <div className="flex flex-col gap-2.5 border-t border-border/80 bg-background/35 px-4 py-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3 sm:px-6">
                   <Button
                     type="button"
                     variant="outline"
                     size="sm"
                     onClick={() => setShowBriefModal(true)}
+                    className="w-full sm:w-auto"
                   >
                     <FileText className="size-3.5" aria-hidden="true" />
                     Generate Custom Syllabus Brief
@@ -459,7 +463,7 @@ export default function CampusBlueprint({ onSelectBatch, onNavigate }: CampusBlu
                     variant="default"
                     size="sm"
                     onClick={() => onNavigate?.("/demo/tpo")}
-                    className="px-4"
+                    className="w-full px-4 sm:w-auto"
                   >
                     Preview TPO Demo Dashboard <ArrowUpRight className="size-3.5" aria-hidden="true" />
                   </Button>
@@ -474,7 +478,7 @@ export default function CampusBlueprint({ onSelectBatch, onNavigate }: CampusBlu
       {showBriefModal &&
         createPortal(
           <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--modal-scrim)] p-4 backdrop-blur-[3px] print:static print:bg-white print:p-0"
+            className="fixed inset-0 z-50 flex items-end justify-center bg-[var(--modal-scrim)] p-0 backdrop-blur-[3px] sm:items-center sm:p-4 print:static print:bg-white print:p-0"
             role="dialog"
             aria-modal="true"
             aria-labelledby="syllabus-brief-title"
@@ -484,25 +488,25 @@ export default function CampusBlueprint({ onSelectBatch, onNavigate }: CampusBlu
           >
           <div
             ref={briefDialogRef}
-            className="editorial-panel flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden border print:max-h-none print:border-0 print:shadow-none"
+            className="editorial-panel flex max-h-[92svh] w-full max-w-3xl flex-col overflow-hidden rounded-t-[8px] border sm:rounded-none print:max-h-none print:border-0 print:shadow-none"
           >
-            <div className="flex items-center justify-between border-b border-border px-6 py-4 print:hidden">
-              <h3 id="syllabus-brief-title" className="font-display text-[28px] sm:text-3xl text-foreground">
+            <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border px-4 py-3.5 sm:px-6 sm:py-4 print:hidden">
+              <h3 id="syllabus-brief-title" className="truncate font-display text-2xl text-foreground sm:text-3xl">
                 Custom Syllabus Brief
               </h3>
               <button
                 type="button"
                 onClick={() => setShowBriefModal(false)}
                 aria-label="Close syllabus brief generator"
-                className="inline-flex size-9 items-center justify-center rounded-[4px] border border-border text-foreground hover:border-accent hover:text-path-accent cursor-pointer"
+                className="inline-flex size-10 shrink-0 items-center justify-center rounded-[4px] border border-border text-foreground hover:border-accent hover:text-path-accent cursor-pointer"
               >
                 <X className="size-4" aria-hidden="true" />
               </button>
             </div>
 
             {/* Configurator Controls (Hidden in Print) */}
-            <div className="grid gap-3 border-b border-border bg-background/50 px-6 py-4 sm:grid-cols-3 print:hidden">
-              <div>
+            <div className="grid shrink-0 gap-3 border-b border-border bg-background/50 px-4 py-3.5 sm:grid-cols-3 sm:px-6 sm:py-4 print:hidden">
+              <div className="min-w-0">
                 <label htmlFor="brief-college" className="text-[13px] font-medium text-muted-foreground">
                   College Name
                 </label>
@@ -514,7 +518,7 @@ export default function CampusBlueprint({ onSelectBatch, onNavigate }: CampusBlu
                   className="form-control mt-1 py-1.5 text-sm"
                 />
               </div>
-              <div>
+              <div className="min-w-0">
                 <label htmlFor="brief-size" className="text-[13px] font-medium text-muted-foreground">
                   Estimated Batch Size
                 </label>
@@ -528,7 +532,7 @@ export default function CampusBlueprint({ onSelectBatch, onNavigate }: CampusBlu
                   className="form-control mt-1 py-1.5 text-sm tabular-nums"
                 />
               </div>
-              <div>
+              <div className="min-w-0">
                 <label htmlFor="brief-mode" className="text-[13px] font-medium text-muted-foreground">
                   Delivery Mode
                 </label>

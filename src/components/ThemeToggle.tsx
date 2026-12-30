@@ -16,7 +16,7 @@ export default function ThemeToggle({ className = "" }: ThemeToggleProps) {
       aria-checked={isLight}
       aria-label={isLight ? "Switch to dark night mode" : "Switch to light day mode"}
       title={isLight ? "Switch to Night Mode" : "Switch to Day Mode"}
-      className={`theme-switch group relative inline-flex h-10 w-[68px] shrink-0 items-center justify-between overflow-hidden rounded-[4px] p-[3px] cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:scale-[0.97] sm:h-9 ${
+      className={`theme-switch group relative inline-flex h-10 w-[64px] shrink-0 items-center justify-between overflow-hidden rounded-[4px] p-[3px] cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:scale-[0.97] sm:w-[68px] ${
         isLight
           ? "border border-border bg-secondary hover:border-foreground/45"
           : "border border-border bg-secondary/85 hover:border-foreground/45"
@@ -31,9 +31,9 @@ export default function ThemeToggle({ className = "" }: ThemeToggleProps) {
       {/* Sliding 3px Architectural Shuttle */}
       <span
         aria-hidden="true"
-        className={`theme-switch-shuttle pointer-events-none absolute left-[3px] top-[3px] bottom-[3px] w-[29px] rounded-[3px] ${
+        className={`theme-switch-shuttle pointer-events-none absolute left-[3px] top-[3px] bottom-[3px] w-[27px] rounded-[3px] sm:w-[29px] ${
           isLight
-            ? "translate-x-[31px] bg-primary shadow-[0_2px_8px_rgba(0,6,61,0.22)]"
+            ? "translate-x-[29px] bg-primary shadow-[0_2px_8px_rgba(0,6,61,0.22)] sm:translate-x-[31px]"
             : "translate-x-0 bg-primary shadow-[0_2px_10px_rgba(0,0,0,0.45)]"
         }`}
       />
@@ -41,7 +41,7 @@ export default function ThemeToggle({ className = "" }: ThemeToggleProps) {
       {/* Left Slot: Night Moon */}
       <span
         aria-hidden="true"
-        className={`relative z-10 flex h-full w-[29px] items-center justify-center transition-[transform,color] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        className={`relative z-10 flex h-full w-[27px] items-center justify-center transition-[transform,color] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:w-[29px] ${
           !isLight
             ? "scale-100 text-primary-foreground"
             : "scale-90 text-foreground/45 group-hover:text-foreground/80"
@@ -74,7 +74,7 @@ export default function ThemeToggle({ className = "" }: ThemeToggleProps) {
       {/* Right Slot: Day Sun */}
       <span
         aria-hidden="true"
-        className={`relative z-10 flex h-full w-[29px] items-center justify-center transition-[transform,color] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        className={`relative z-10 flex h-full w-[27px] items-center justify-center transition-[transform,color] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:w-[29px] ${
           isLight
             ? "scale-100 text-primary-foreground"
             : "scale-90 text-muted-foreground/65 group-hover:text-foreground/85"

@@ -170,8 +170,8 @@ export default function SiteHeader({
           isScrolled || mode !== "home" || menuOpen ? "is-scrolled" : ""
         }`}
       >
-        <div className="flex h-16 w-full items-center justify-between gap-4 px-5 sm:px-8 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:px-10">
-          <div className="justify-self-start">
+        <div className="flex h-16 w-full items-center justify-between gap-2 px-3 sm:gap-4 sm:px-6 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:px-8 xl:px-10">
+          <div className="min-w-0 justify-self-start">
             <BrandSignature
               href={isWorkspace && !activePath.startsWith("/demo") ? workspaceHref : "/"}
               onNavigate={onNavigate}
@@ -188,7 +188,7 @@ export default function SiteHeader({
             </div>
           ) : (
             <nav
-              className="hidden items-center gap-8 justify-self-center lg:flex"
+              className="hidden items-center gap-5 justify-self-center lg:flex xl:gap-8"
               aria-label="Main navigation"
             >
               {navItems.map((item) => (
@@ -219,7 +219,7 @@ export default function SiteHeader({
             </nav>
           )}
 
-          <div className="flex items-center gap-2.5 justify-self-end sm:gap-3">
+          <div className="flex shrink-0 items-center gap-2 justify-self-end sm:gap-3">
             <ThemeToggle />
             {isWorkspace && user ? (
               <a
@@ -227,7 +227,7 @@ export default function SiteHeader({
                 onClick={(e) => handleNavClick(e, resolvedProfileHref)}
                 aria-current={isProfileActive ? "page" : undefined}
                 aria-label="Profile"
-                className={`inline-flex h-10 items-center gap-2 rounded-[4px] border px-2 text-sm font-medium transition-colors sm:h-9 sm:px-2.5 sm:pr-3 ${
+                className={`inline-flex h-10 min-w-10 items-center justify-center gap-2 rounded-[4px] border px-2 text-sm font-medium transition-colors sm:px-2.5 sm:pr-3 ${
                   isProfileActive
                     ? "border-accent bg-[var(--coral-bg)] text-foreground"
                     : "border-border text-foreground hover:border-accent"

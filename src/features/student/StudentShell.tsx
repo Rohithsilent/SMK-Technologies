@@ -47,7 +47,7 @@ export function StudentShell({
   children,
 }: StudentShellProps) {
   const { profile, logout } = useAuth()
-  const { diagnostics, verifiedTopicIds, oaSubmissions, oaProblems } = useStudentData()
+  const { cohorts, diagnostics, verifiedTopicIds, oaSubmissions, oaProblems } = useStudentData()
 
   const latestDiagScore = diagnostics[diagnostics.length - 1]?.overallScore ?? null
   const passedOaCount = oaSubmissions.filter((s) => s.status === "passed").length
@@ -125,7 +125,12 @@ export function StudentShell({
     },
   ]
 
-  const roleBadge = profile?.cohortId ? "Campus cohort" : "Student"
+  const activeCohort = cohorts[0]
+  const roleBadge = activeCohort
+    ? `${activeCohort.collegeName} · ${activeCohort.name}`
+    : profile?.cohortId
+      ? "Campus cohort"
+      : "Student"
 
   return (
       <WorkspaceShell

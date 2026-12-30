@@ -153,9 +153,9 @@ export default function ApproachShowcase({
   return (
     <section
       id="approach"
-      className="border-t border-border/80 bg-secondary px-6 py-16 sm:px-10 sm:py-20"
+      className="border-t border-border/80 bg-secondary px-4 py-14 sm:px-10 sm:py-20"
     >
-      <div className="mx-auto max-w-7xl">
+      <div className="mx-auto max-w-7xl min-w-0">
         <div className="mb-8">
           <h2 className="font-display text-4xl leading-[1.0] tracking-tight sm:text-5xl">
             Learn it. Code it live.{" "}
@@ -163,9 +163,9 @@ export default function ApproachShowcase({
           </h2>
         </div>
 
-        <div className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-stretch">
+        <div className="grid min-w-0 gap-6 lg:grid-cols-[0.9fr_1.1fr] lg:items-stretch lg:gap-8">
           {/* Interactive 3-Step Rail */}
-          <div className="flex h-full flex-col gap-3" role="tablist" aria-label="SMK learning loop stages">
+          <div className="flex h-full min-w-0 flex-col gap-3" role="tablist" aria-label="SMK learning loop stages">
             {STEPS.map((step, idx) => {
               const isSelected = activeStep === step.id
               const StepIcon = step.icon
@@ -211,10 +211,10 @@ export default function ApproachShowcase({
             })}
           </div>
 
-          {/* Interactive Live Preview Canvas (locked desktop height for zero-jump alignment) */}
+          {/* Interactive Live Preview Canvas */}
           <div
             id={`approach-panel-${activeStep}`}
-            className="editorial-panel flex flex-col justify-between border lg:h-[516px] lg:overflow-hidden"
+            className="editorial-panel flex min-w-0 flex-col justify-between border lg:min-h-[516px]"
             role="tabpanel"
             aria-labelledby={`approach-tab-${activeStep}`}
           >
@@ -261,7 +261,7 @@ export default function ApproachShowcase({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-4 gap-3 py-2">
+                <div className="grid grid-cols-2 gap-2.5 py-2 sm:grid-cols-4 sm:gap-3">
                   {ARRAY_VALS.map((val, idx) => {
                     const isLeft = idx === currentPointer.left
                     const isRight = idx === currentPointer.right
@@ -336,7 +336,7 @@ export default function ApproachShowcase({
                       </button>
                     </div>
 
-                    <div className="inline-flex rounded-[4px] border border-border p-0.5" role="group" aria-label="Load solution approach">
+                    <div className="inline-flex flex-wrap rounded-[4px] border border-border p-0.5" role="group" aria-label="Load solution approach">
                       <button
                         type="button"
                         onClick={() => switchPreset("brute")}

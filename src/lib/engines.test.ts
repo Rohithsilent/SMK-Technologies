@@ -5,11 +5,23 @@ import { runSandboxedCode } from "./codeRunner"
 import { computeDiagnosticResult, DIAGNOSTIC_DEBUG_CHALLENGE } from "./diagnosticEngine"
 import { CURATED_CHALLENGES, getMicroChallengeForTopic } from "./microChallenges"
 import {
+  detectDocumentKind,
   extractLeetCodeSlug,
+  getDocumentEmbedInfo,
+  getLessonCohortId,
+  getRoadmapStages,
+  getVideoEmbedInfo,
+  isLessonVisibleToCohort,
   matchLeetCodeAssignments,
   oaRecordToProblem,
   parseMarkdownBlocks,
+  sanitizeResourceUrl,
 } from "./lmsContent"
+import {
+  deriveRotatingCode,
+  hashDeviceToken,
+  verifyRotatingCode,
+} from "../../api/_lib/attendanceToken"
 import {
   buildHeatmapWeeks,
   computeCodingActivity,
@@ -539,6 +551,96 @@ test("lmsContent normalizes LeetCode slugs, matches recent ACs, parses Markdown 
   assert.equal(oaProblem.id, "prob-live-1")
   assert.equal(oaProblem.testCases.length, 1)
   assert.equal(oaProblem.functionNames.python, "solve")
+})
+
+test("lmsContent parses PDF/PPT/Slides documents and Meet/YouTube/Loom/Vimeo/MP4 videos safely", () => {
+  assert.equal(sanitizeResourceUrl("javascript:alert(1)"), null)
+  assert.equal(sanitizeResourceUrl("data:text/html,<script>"), null)
+  assert.equal(detectDocumentKind("https://docs.google.com/presentation/d/abc123/edit"), "slides")
+  assert.equal(detectDocumentKind("https://example.com/deck.pptx"), "ppt")
+  assert.equal(detectDocumentKind("https://example.com/notes.pdf"), "pdf")
+
+  const yt = getVideoEmbedInfo("https://youtu.be/dQw4w9WgXcQ")
+  assert.equal(yt?.provider, "youtube")
+  assert.equal(yt?.embedUrl, "https://www.youtube.com/embed/dQw4w9WgXcQ")
+  assert.equal(yt?.renderMode, "iframe")
+
+  const ytWatch = getVideoEmbedInfo("https://www.youtube.com/watch?v=abcDEF123&t=42s")
+  assert.equal(ytWatch?.embedUrl, "https://www.youtube.com/embed/abcDEF123")
+
+  const driveVid = getVideoEmbedInfo("https://drive.google.com/file/d/1XyZ999/view?usp=sharing")
+  assert.equal(driveVid?.provider, "drive")
+  assert.equal(driveVid?.embedUrl, "https://drive.google.com/file/d/1XyZ999/preview")
+
+  const loom = getVideoEmbedInfo("https://www.loom.com/share/a1b2c3d4")
+  assert.equal(loom?.embedUrl, "https://www.loom.com/embed/a1b2c3d4")
+
+  const vimeo = getVideoEmbedInfo("https://vimeo.com/123456789")
+  assert.equal(vimeo?.embedUrl, "https://player.vimeo.com/video/123456789")
+
+  const mp4 = getVideoEmbedInfo("https://cdn.example.com/class-1.mp4")
+  assert.equal(mp4?.renderMode, "video")
+
+  const meet = getVideoEmbedInfo("https://meet.google.com/abc-defg-hij")
+  assert.equal(meet?.label, "Google Meet")
+  assert.equal(meet?.renderMode, "link")
+
+  const slides = getDocumentEmbedInfo("https://docs.google.com/presentation/d/slideId1/edit")
+  assert.equal(slides?.provider, "slides")
+  assert.equal(
+    slides?.embedUrl,
+    "https://docs.google.com/presentation/d/slideId1/embed?start=false&loop=false",
+  )
+
+  const ppt = getDocumentEmbedInfo("https://cdn.example.com/trees.pptx", "ppt")
+  assert.equal(ppt?.provider, "office")
+  assert.equal(ppt?.renderMode, "iframe")
+  assert.ok(ppt?.embedUrl?.startsWith("https://view.officeapps.live.com/op/embed.aspx?src="))
+
+  const pdf = getDocumentEmbedInfo("https://cdn.example.com/notes.pdf", "pdf")
+  assert.equal(pdf?.provider, "direct-pdf")
+  assert.equal(pdf?.embedUrl, "https://cdn.example.com/notes.pdf")
+
+  assert.equal(getDocumentEmbedInfo("javascript:alert(1)", "pdf"), null)
+})
+
+test("attendanceToken rotates 6-char codes every 20s with 1-step grace and scopes device locks per session", () => {
+  const secret = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+  const baseMs = 1_700_000_000_000
+  const step = Math.floor(baseMs / 20_000)
+  const code = deriveRotatingCode(secret, step)
+
+  assert.equal(code.length, 6)
+  assert.ok(/^[A-HJ-NP-Z2-9]{6}$/.test(code), "code alphabet should avoid ambiguous 0/O/1/I chars")
+  assert.equal(verifyRotatingCode(secret, code, baseMs), true)
+  assert.equal(verifyRotatingCode(secret, code.toLowerCase(), baseMs + 20_000), true) // previous step grace
+  assert.equal(verifyRotatingCode(secret, code, baseMs + 40_000), false) // expired after 2 steps
+  assert.equal(verifyRotatingCode(secret, "AAAAAA", baseMs), false)
+
+  const lockA1 = hashDeviceToken("sess-1", "device-abc")
+  const lockA2 = hashDeviceToken("sess-1", "device-abc")
+  const lockB = hashDeviceToken("sess-2", "device-abc")
+  assert.equal(lockA1, lockA2)
+  assert.notEqual(lockA1, lockB)
+})
+
+test("lmsContent lesson cohort visibility and roadmap stage dropdown helpers work cleanly", () => {
+  assert.equal(getLessonCohortId({}), "all-cohorts")
+  assert.equal(getLessonCohortId({ cohortId: "" }), "all-cohorts")
+  assert.equal(getLessonCohortId({ cohortId: "coh-1" }), "coh-1")
+
+  assert.equal(isLessonVisibleToCohort({}, "coh-1"), true)
+  assert.equal(isLessonVisibleToCohort({ cohortId: "all-cohorts" }, "coh-2"), true)
+  assert.equal(isLessonVisibleToCohort({ cohortId: "coh-1" }, "coh-1"), true)
+  assert.equal(isLessonVisibleToCohort({ cohortId: "coh-1" }, "coh-2"), false)
+  assert.equal(isLessonVisibleToCohort({ cohortId: "coh-1" }, ""), false)
+
+  const dsaStages = getRoadmapStages("dsa")
+  assert.ok(dsaStages.length >= 5)
+  assert.equal(dsaStages[0]?.id, "dsa-s1")
+  assert.equal(getRoadmapStages("python")[0]?.id, "py-s1")
+  assert.equal(getRoadmapStages("web-development")[0]?.id, "web-s1")
+  assert.equal(getRoadmapStages("machine-learning")[0]?.id, "ml-s1")
 })
 
 test("tpoAnalytics live signals aggregate real rollNo, branch, attendance, LeetCode counts, bottlenecks, and OA trend", () => {

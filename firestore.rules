@@ -344,19 +344,40 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidResourceUrl(url) {
+      return url is string && url.size() >= 10 && url.size() <= 1000 && url.matches('^https?://.*$');
+    }
+
     function isValidLesson(data) {
-      return data.keys().hasAll(['programSlug', 'stageId', 'orderIndex', 'title', 'summary', 'markdownBody', 'starterLanguage', 'functionName', 'starterCode', 'testCasesJson', 'published', 'createdBy', 'updatedAt'])
-        && data.keys().hasOnly(['programSlug', 'stageId', 'orderIndex', 'title', 'summary', 'markdownBody', 'starterLanguage', 'functionName', 'starterCode', 'testCasesJson', 'published', 'createdBy', 'updatedAt'])
+      return data.keys().hasAll(['programSlug', 'stageId', 'orderIndex', 'title', 'summary', 'published', 'createdBy', 'updatedAt'])
+        && data.keys().hasOnly([
+          'programSlug', 'stageId', 'orderIndex', 'title', 'summary', 'cohortId',
+          'documentUrl', 'documentTitle', 'documentKind',
+          'videoUrl', 'videoTitle',
+          'markdownBody', 'starterLanguage', 'functionName', 'starterCode', 'testCasesJson',
+          'published', 'createdBy', 'updatedAt'
+        ])
         && isValidProgramSlug(data.programSlug)
         && data.stageId is string && data.stageId.size() >= 2 && data.stageId.size() <= 40
         && data.orderIndex is number && data.orderIndex >= 0 && data.orderIndex <= 200
         && data.title is string && data.title.size() >= 3 && data.title.size() <= 140
         && data.summary is string && data.summary.size() <= 500
-        && data.markdownBody is string && data.markdownBody.size() >= 10 && data.markdownBody.size() <= 20000
-        && data.starterLanguage is string && data.starterLanguage in ['python', 'javascript', 'cpp', 'java']
-        && data.functionName is string && data.functionName.size() <= 64
-        && data.starterCode is string && data.starterCode.size() <= 8000
-        && data.testCasesJson is string && data.testCasesJson.size() <= 8000
+        && (!('cohortId' in data) || (data.cohortId is string && data.cohortId.size() <= 128))
+        && (!('documentUrl' in data) || data.documentUrl == '' || isValidResourceUrl(data.documentUrl))
+        && (!('documentTitle' in data) || (data.documentTitle is string && data.documentTitle.size() <= 160))
+        && (!('documentKind' in data) || (data.documentKind is string && data.documentKind in ['pdf', 'ppt', 'slides']))
+        && (!('videoUrl' in data) || data.videoUrl == '' || isValidResourceUrl(data.videoUrl))
+        && (!('videoTitle' in data) || (data.videoTitle is string && data.videoTitle.size() <= 160))
+        && (!('markdownBody' in data) || (data.markdownBody is string && data.markdownBody.size() <= 20000))
+        && (!('starterLanguage' in data) || (data.starterLanguage is string && data.starterLanguage in ['python', 'javascript', 'cpp', 'java']))
+        && (!('functionName' in data) || (data.functionName is string && data.functionName.size() <= 64))
+        && (!('starterCode' in data) || (data.starterCode is string && data.starterCode.size() <= 8000))
+        && (!('testCasesJson' in data) || (data.testCasesJson is string && data.testCasesJson.size() <= 8000))
+        && (
+          ('documentUrl' in data && data.documentUrl is string && data.documentUrl.size() >= 10)
+          || ('videoUrl' in data && data.videoUrl is string && data.videoUrl.size() >= 10)
+          || ('markdownBody' in data && data.markdownBody is string && data.markdownBody.size() >= 10)
+        )
         && data.published is bool
         && data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128
         && data.updatedAt is timestamp;
@@ -403,20 +424,22 @@ service cloud.firestore {
 
     function isValidBatchSession(data) {
       return data.keys().hasAll(['collegeId', 'cohortId', 'title', 'sessionDate', 'active', 'createdBy', 'createdAt'])
-        && data.keys().hasOnly(['collegeId', 'cohortId', 'title', 'sessionDate', 'active', 'createdBy', 'createdAt'])
+        && data.keys().hasOnly(['collegeId', 'cohortId', 'title', 'sessionDate', 'active', 'closedAt', 'createdBy', 'createdAt'])
         && isValidId(data.collegeId)
         && isValidId(data.cohortId)
         && data.title is string && data.title.size() >= 3 && data.title.size() <= 140
         && data.sessionDate is string && data.sessionDate.size() >= 4 && data.sessionDate.size() <= 32
         && data.active is bool
+        && (!('closedAt' in data) || data.closedAt == null || data.closedAt is timestamp)
         && data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128
         && data.createdAt is timestamp;
     }
 
     function isValidBatchSessionSecret(data) {
       return data.keys().hasAll(['checkInCode', 'updatedAt'])
-        && data.keys().hasOnly(['checkInCode', 'updatedAt'])
+        && data.keys().hasOnly(['checkInCode', 'totpSecret', 'updatedAt'])
         && data.checkInCode is string && data.checkInCode.size() >= 4 && data.checkInCode.size() <= 16 && data.checkInCode.matches('^[A-Z0-9]+$')
+        && (!('totpSecret' in data) || (data.totpSecret is string && data.totpSecret.size() >= 16 && data.totpSecret.size() <= 128))
         && data.updatedAt is timestamp;
     }
 
@@ -430,13 +453,14 @@ service cloud.firestore {
 
     function isValidSessionAttendance(data) {
       return data.keys().hasAll(['sessionId', 'cohortId', 'collegeId', 'userId', 'studentName', 'status', 'recordedAt'])
-        && data.keys().hasOnly(['sessionId', 'cohortId', 'collegeId', 'userId', 'studentName', 'status', 'recordedAt'])
+        && data.keys().hasOnly(['sessionId', 'cohortId', 'collegeId', 'userId', 'studentName', 'status', 'source', 'recordedAt'])
         && isValidId(data.sessionId)
         && isValidId(data.cohortId)
         && isValidId(data.collegeId)
         && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128
         && data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 100
         && data.status is string && data.status in ['present', 'absent']
+        && (!('source' in data) || (data.source is string && data.source in ['qr_code', 'mentor']))
         && data.recordedAt is timestamp;
     }
 
@@ -707,7 +731,13 @@ service cloud.firestore {
     }
 
     match /lessons/{lessonId} {
-      allow get: if isValidId(lessonId) && isSignedIn() && (existing().published == true || isUserMentorOrAdmin());
+      allow get: if isValidId(lessonId) && isSignedIn() && (
+        isUserMentorOrAdmin() ||
+        (
+          existing().published == true &&
+          (!('cohortId' in existing()) || existing().cohortId in ['', 'all-cohorts'] || existing().cohortId == callerCohortId())
+        )
+      );
       allow list: if isSignedIn() && (resource.data.published == true || isUserMentorOrAdmin());
       allow create: if isVerifiedUser() && isValidId(lessonId)
         && isValidLesson(incoming())
@@ -719,7 +749,7 @@ service cloud.firestore {
         && isMentor()
         && incoming().createdBy == existing().createdBy
         && incoming().updatedAt == request.time;
-      allow delete: if isValidId(lessonId) && isAdmin();
+      allow delete: if isValidId(lessonId) && isUserMentorOrAdmin();
     }
 
     match /lesson_tests/{lessonId} {
@@ -729,7 +759,12 @@ service cloud.firestore {
         && isValidHiddenTests(incoming())
         && incoming().updatedBy == request.auth.uid
         && incoming().updatedAt == request.time;
-      allow delete: if isValidId(lessonId) && isAdmin();
+      allow delete: if isValidId(lessonId) && isUserMentorOrAdmin();
+    }
+
+    // Server-only device locks for 1-device-per-session anti-proxy attendance
+    match /session_devices/{lockId} {
+      allow read, write: if false;
     }
 
     match /lesson_progress/{progressId} {
@@ -745,10 +780,10 @@ service cloud.firestore {
     match /leetcode_assignments/{assignmentId} {
       allow get: if isValidId(assignmentId) && (
         isUserMentorOrAdmin() ||
-        (isVerifiedUser() && (existing().cohortId == '' || existing().cohortId == callerCohortId()))
+        (isVerifiedUser() && (existing().cohortId in ['', 'all-cohorts'] || existing().cohortId == callerCohortId()))
       );
       allow list: if isUserMentorOrAdmin() || (
-        isVerifiedUser() && (resource.data.cohortId == '' || resource.data.cohortId == callerCohortId())
+        isVerifiedUser() && (resource.data.cohortId in ['', 'all-cohorts'] || resource.data.cohortId == callerCohortId())
       );
       allow create: if isVerifiedUser() && isValidId(assignmentId)
         && isValidLeetCodeAssignment(incoming())

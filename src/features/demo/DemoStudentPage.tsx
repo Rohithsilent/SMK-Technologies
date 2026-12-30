@@ -105,7 +105,7 @@ export function DemoStudentPage() {
     setRunning(true)
     try {
       const res = await runSandboxedCode({
-        language: activeLesson.starterLanguage,
+        language: activeLesson.starterLanguage ?? "python",
         code,
         functionName: activeLesson.functionName || "solve",
         testCases: activeTests,
@@ -116,7 +116,7 @@ export function DemoStudentPage() {
       }
     } catch (err) {
       setRunResult({
-        language: activeLesson.starterLanguage,
+        language: activeLesson.starterLanguage ?? "python",
         engineLabel: "SMK Browser Sandbox",
         passedCount: 0,
         totalCount: activeTests.length,
@@ -174,7 +174,7 @@ export function DemoStudentPage() {
       </div>
 
       {tab === "overview" && (
-        <div className="grid gap-4">
+        <div className="grid min-w-0 grid-cols-1 gap-4">
           <KpiStrip
             items={[
               { label: "Diagnostic", value: "84%", tone: "emerald" },
@@ -192,24 +192,24 @@ export function DemoStudentPage() {
             ]}
           />
 
-          <div className="grid gap-4 lg:grid-cols-2">
-            <section className="editorial-panel border p-4">
-              <div className="flex items-center justify-between gap-2 border-b border-border/80 pb-2.5">
+          <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2">
+            <section className="editorial-panel min-w-0 border p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/80 pb-2.5">
                 <h2 className="font-display text-xl text-foreground">Batch Sessions</h2>
-                <span className="font-mono text-xs text-muted-foreground tabular-nums">
+                <span className="shrink-0 font-mono text-xs text-muted-foreground tabular-nums">
                   {checkedInIds.size}/{visibleSessions.length} present
                 </span>
               </div>
-              <div className="mt-2.5 grid gap-2">
+              <div className="mt-2.5 grid min-w-0 grid-cols-1 gap-2">
                 {visibleSessions.map((sess) => {
                   const marked = checkedInIds.has(sess.id)
                   return (
                     <div
                       key={sess.id}
-                      className="flex flex-wrap items-center justify-between gap-2 border border-border/80 bg-background/50 px-3 py-2.5 text-sm"
+                      className="flex min-w-0 flex-wrap items-center justify-between gap-2 border border-border/80 bg-background/50 px-3 py-2.5 text-sm"
                     >
-                      <div className="min-w-0">
-                        <p className="truncate font-semibold text-foreground">{sess.title}</p>
+                      <div className="min-w-0 flex-1">
+                        <p className="break-words font-semibold text-foreground sm:truncate">{sess.title}</p>
                         <p className="font-mono text-xs text-muted-foreground">
                           {sess.sessionDate} · {sess.checkInCode}
                         </p>
@@ -222,7 +222,7 @@ export function DemoStudentPage() {
                         <Button
                           type="button"
                           size="xs"
-                          className="cursor-pointer"
+                          className="shrink-0 cursor-pointer"
                           onClick={() => setCheckedInIds((prev) => new Set(prev).add(sess.id))}
                         >
                           Check In
@@ -234,24 +234,24 @@ export function DemoStudentPage() {
               </div>
             </section>
 
-            <section className="editorial-panel border p-4">
-              <div className="flex items-center justify-between gap-2 border-b border-border/80 pb-2.5">
+            <section className="editorial-panel min-w-0 border p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/80 pb-2.5">
                 <h2 className="font-display text-xl text-foreground">OAs &amp; Credentials</h2>
-                <span className="font-mono text-xs text-path-accent">SAMPLE</span>
+                <span className="shrink-0 font-mono text-xs text-path-accent">SAMPLE</span>
               </div>
-              <div className="mt-2.5 grid gap-2">
+              <div className="mt-2.5 grid min-w-0 grid-cols-1 gap-2">
                 {DEMO_SCHEDULED_OAS.map((oa) => (
                   <div
                     key={oa.id}
-                    className="flex items-center justify-between gap-2 border border-border/80 bg-background/50 px-3 py-2.5 text-sm"
+                    className="flex min-w-0 flex-wrap items-center justify-between gap-2 border border-border/80 bg-background/50 px-3 py-2.5 text-sm sm:flex-nowrap"
                   >
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
                       <p className="truncate font-semibold text-foreground">{oa.title}</p>
                       <p className="font-mono text-xs text-muted-foreground">
                         {oa.tier} · {oa.durationMinutes} min
                       </p>
                     </div>
-                    <Button type="button" variant="outline" size="xs" onClick={() => setTab("learn")}>
+                    <Button type="button" variant="outline" size="xs" className="shrink-0 whitespace-nowrap" onClick={() => setTab("learn")}>
                       Open Lab
                     </Button>
                   </div>
@@ -259,16 +259,16 @@ export function DemoStudentPage() {
                 {DEMO_CERTIFICATES.map((cert) => (
                   <div
                     key={cert.id}
-                    className="flex items-center justify-between gap-2 border border-emerald-500/35 bg-emerald-500/5 px-3 py-2.5 text-sm"
+                    className="flex min-w-0 flex-wrap items-center justify-between gap-2 border border-emerald-500/35 bg-emerald-500/5 px-3 py-2.5 text-sm"
                   >
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
                       <p className="truncate font-semibold text-foreground">{cert.programTitle}</p>
-                      <p className="font-mono text-xs text-[var(--success-ink)]">{cert.id}</p>
+                      <p className="break-all font-mono text-xs text-[var(--success-ink)]">{cert.id}</p>
                     </div>
                     <button
                       type="button"
                       onClick={() => navigate(`/demo/transcript/${cert.studentHandle}`)}
-                      className="inline-flex shrink-0 items-center gap-1 font-mono text-xs font-semibold text-[var(--success-ink)] hover:underline cursor-pointer"
+                      className="inline-flex min-h-9 shrink-0 items-center gap-1 font-mono text-xs font-semibold text-[var(--success-ink)] hover:underline cursor-pointer"
                     >
                       <Award className="size-3.5" aria-hidden="true" /> View
                     </button>
@@ -277,12 +277,12 @@ export function DemoStudentPage() {
               </div>
             </section>
 
-            <section className="editorial-panel border p-4">
-              <div className="flex items-center justify-between gap-2 border-b border-border/80 pb-2.5">
+            <section className="editorial-panel min-w-0 border p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/80 pb-2.5">
                 <h2 className="font-display text-xl text-foreground">Track Progress</h2>
-                <span className="font-mono text-xs text-muted-foreground">{programs.length} tracks</span>
+                <span className="shrink-0 font-mono text-xs text-muted-foreground">{programs.length} tracks</span>
               </div>
-              <div className="mt-2.5 grid gap-2 sm:grid-cols-2">
+              <div className="mt-2.5 grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
                 {programs.map((prog) => {
                   const topicCount = prog.stages.reduce((acc, s) => acc + s.topics.length, 0)
                   const pct = DEMO_TRACK_PROGRESS_PCT[prog.slug] ?? 30
@@ -291,11 +291,11 @@ export function DemoStudentPage() {
                       key={prog.slug}
                       type="button"
                       onClick={() => navigate(`/programs/${prog.slug}`)}
-                      className="block w-full border border-border/80 bg-background/50 p-2.5 text-left transition-colors hover:border-accent cursor-pointer"
+                      className="block min-w-0 w-full border border-border/80 bg-background/50 p-2.5 text-left transition-colors hover:border-accent cursor-pointer"
                     >
                       <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="truncate font-semibold text-foreground">{prog.shortName}</span>
-                        <span className="font-mono text-muted-foreground tabular-nums">
+                        <span className="min-w-0 truncate font-semibold text-foreground">{prog.shortName}</span>
+                        <span className="shrink-0 font-mono text-muted-foreground tabular-nums">
                           {pct}% · {topicCount}t
                         </span>
                       </div>
@@ -311,33 +311,33 @@ export function DemoStudentPage() {
               </div>
             </section>
 
-            <section className="editorial-panel border p-4">
-              <div className="flex items-center justify-between gap-2 border-b border-border/80 pb-2.5">
+            <section className="editorial-panel min-w-0 border p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/80 pb-2.5">
                 <h2 className="font-display text-xl text-foreground">LeetCode Queue</h2>
                 <button
                   type="button"
                   onClick={() => setTab("leetcode")}
-                  className="inline-flex items-center gap-1 font-mono text-xs font-medium text-path-accent hover:underline cursor-pointer"
+                  className="inline-flex min-h-9 shrink-0 items-center gap-1 font-mono text-xs font-medium text-path-accent hover:underline cursor-pointer"
                 >
                   All {DEMO_STUDENT_LC_ASSIGNMENTS.length} <ArrowRight className="size-3" aria-hidden="true" />
                 </button>
               </div>
-              <div className="mt-2.5 grid gap-2">
+              <div className="mt-2.5 grid min-w-0 grid-cols-1 gap-2">
                 {DEMO_STUDENT_LC_ASSIGNMENTS.slice(0, 3).map((item) => {
                   const isDone = verifiedLcIds.has(item.id)
                   return (
                     <div
                       key={item.id}
-                      className="flex items-center justify-between gap-2 border border-border/80 bg-background/50 px-3 py-2 text-xs"
+                      className="flex min-w-0 items-center justify-between gap-2 border border-border/80 bg-background/50 px-3 py-2 text-xs"
                     >
-                      <div className="min-w-0">
+                      <div className="min-w-0 flex-1">
                         <p className="truncate font-semibold text-foreground">{item.title}</p>
                         <p className="font-mono text-muted-foreground">{item.difficulty}</p>
                       </div>
                       <button
                         type="button"
                         onClick={() => toggleLcVerified(item.id)}
-                        className={`shrink-0 rounded-[4px] border px-2 py-1 font-mono font-semibold cursor-pointer ${
+                        className={`min-h-9 shrink-0 rounded-[4px] border px-2.5 py-1 font-mono font-semibold cursor-pointer ${
                           isDone
                             ? "border-emerald-500/40 bg-emerald-500/10 text-[var(--success-ink)]"
                             : "border-border bg-background text-muted-foreground hover:border-accent"
@@ -368,7 +368,50 @@ export function DemoStudentPage() {
             referenceDay="2026-12-29"
           />
 
-          <section className="editorial-panel min-w-0 max-w-full overflow-x-auto border" aria-label="Sample coding problems">
+          {/* Mobile Cards (<768px) */}
+          <div className="grid gap-2.5 md:hidden">
+            {DEMO_CODING_PROBLEMS.map((p) => (
+              <article key={p.id} className="editorial-panel flex flex-col gap-2 border p-3.5 text-sm">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-2">
+                    {p.status === "solved" ? (
+                      <CheckCircle2 className="size-4 shrink-0 text-[var(--success-ink)]" aria-label="Solved" />
+                    ) : p.status === "attempted" ? (
+                      <Clock className="size-4 shrink-0 text-[var(--svg-blue-ink)]" aria-label="Attempted" />
+                    ) : (
+                      <Circle className="size-4 shrink-0 text-muted-foreground/40" aria-label="Unsolved" />
+                    )}
+                    <span className="truncate font-semibold text-foreground">{p.title}</span>
+                  </div>
+                  <span
+                    className={`shrink-0 border px-2 py-0.5 font-mono text-[11px] font-semibold ${
+                      p.difficulty === "Easy"
+                        ? "border-emerald-500/40 bg-emerald-500/10 text-[var(--success-ink)]"
+                        : p.difficulty === "Medium"
+                          ? "border-[var(--svg-blue)]/40 bg-[var(--svg-blue-soft)] text-[var(--svg-blue-ink)]"
+                          : "border-accent/45 bg-[var(--coral-bg)] text-path-accent"
+                    }`}
+                  >
+                    {p.difficulty}
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-mono text-xs text-muted-foreground">
+                    {p.pattern} · {p.tier}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => navigate("/register")}
+                    className="inline-flex min-h-10 items-center gap-1 rounded-[4px] border border-border px-3 font-mono text-xs text-foreground hover:border-accent hover:text-path-accent cursor-pointer"
+                  >
+                    Solve <ArrowRight className="size-3" aria-hidden="true" />
+                  </button>
+                </div>
+              </article>
+            ))}
+          </div>
+
+          <section className="editorial-panel hidden min-w-0 max-w-full overflow-x-auto border md:block" aria-label="Sample coding problems">
             <table className="w-full min-w-[600px] border-collapse text-left text-sm">
               <thead className="border-b border-border/80 bg-background/60 font-mono text-[11px] uppercase text-muted-foreground">
                 <tr>
@@ -426,15 +469,15 @@ export function DemoStudentPage() {
       )}
 
       {tab === "learn" && activeLesson && (
-        <div className="grid gap-4 xl:grid-cols-[220px_minmax(0,1fr)_minmax(0,1.05fr)]">
-          <aside className="flex flex-col gap-2">
+        <div className="grid min-w-0 gap-4 xl:grid-cols-[220px_minmax(0,1fr)_minmax(0,1.05fr)]">
+          <aside className="flex min-w-0 flex-col gap-2">
             {DEMO_LESSONS.map((lesson) => (
               <button
                 key={lesson.id}
                 type="button"
                 onClick={() => {
                   setSelectedLessonId(lesson.id)
-                  setCode(lesson.starterCode)
+                  setCode(lesson.starterCode ?? "")
                   setRunResult(null)
                 }}
                 className={`editorial-panel border p-3 text-left transition-colors cursor-pointer ${
@@ -454,24 +497,24 @@ export function DemoStudentPage() {
             ))}
           </aside>
 
-          <section className="editorial-panel border p-4">
+          <section className="editorial-panel min-w-0 border p-4">
             <h2 className="font-display text-2xl leading-tight text-foreground">{activeLesson.title}</h2>
-            <div className="mt-3">
-              <MarkdownRenderer content={activeLesson.markdownBody} />
+            <div className="mt-3 min-w-0 overflow-x-auto">
+              <MarkdownRenderer content={activeLesson.markdownBody ?? ""} />
             </div>
           </section>
 
-          <section className="editorial-panel flex min-h-[460px] flex-col justify-between border">
+          <section className="editorial-panel flex min-h-[420px] min-w-0 flex-col justify-between border">
             <div className="flex flex-1 flex-col">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/80 px-4 py-2.5">
                 <span className="font-mono text-xs font-semibold uppercase text-foreground">
-                  {activeLesson.starterLanguage}
+                  {activeLesson.starterLanguage ?? "python"}
                 </span>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => {
-                      setCode(activeLesson.starterCode)
+                      setCode(activeLesson.starterCode ?? "")
                       setRunResult(null)
                     }}
                     className="inline-flex items-center gap-1 rounded-[4px] border border-border px-2.5 py-1 font-mono text-xs text-muted-foreground hover:text-foreground cursor-pointer"
@@ -546,7 +589,7 @@ export function DemoStudentPage() {
       )}
 
       {tab === "leetcode" && (
-        <div className="grid gap-4">
+        <div className="grid min-w-0 grid-cols-1 gap-4">
           <KpiStrip
             items={[
               { label: "Assigned", value: DEMO_STUDENT_LC_ASSIGNMENTS.length },

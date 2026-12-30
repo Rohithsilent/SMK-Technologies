@@ -1,5 +1,6 @@
 import type { CodeTestCase, SupportedLanguage } from "./codeRunner"
 import type { OaProblem, OaTier } from "./oaEngine"
+import { programs } from "../data/roadmaps"
 
 export type ProgramSlug = "python" | "dsa" | "web-development" | "machine-learning"
 export type BtechBranch = "CSE" | "IT" | "ECE" | "AI&DS" | "EEE" | "MECH" | "OTHER"
@@ -30,6 +31,8 @@ export interface LeetCodeSyncResponse {
   message?: string
 }
 
+export type LessonDocumentKind = "pdf" | "ppt" | "slides"
+
 export interface LessonRecord {
   id: string
   programSlug: ProgramSlug
@@ -37,14 +40,274 @@ export interface LessonRecord {
   orderIndex: number
   title: string
   summary: string
-  markdownBody: string
-  starterLanguage: SupportedLanguage
-  functionName: string
-  starterCode: string
-  testCasesJson: string
+  // Target cohort: empty or "all-cohorts" means visible to all active cohorts
+  cohortId?: string
+  // Resource-first lesson fields (PDF/PPT notes & recorded/Meet videos)
+  documentUrl?: string
+  documentTitle?: string
+  documentKind?: LessonDocumentKind
+  videoUrl?: string
+  videoTitle?: string
+  // Legacy optional text/code fields kept for backwards compatibility
+  markdownBody?: string
+  starterLanguage?: SupportedLanguage
+  functionName?: string
+  starterCode?: string
+  testCasesJson?: string
   published: boolean
   createdBy: string
   updatedAt?: unknown
+}
+
+export interface EmbeddedResourceInfo {
+  provider: "youtube" | "drive" | "slides" | "docs" | "loom" | "vimeo" | "direct-video" | "direct-pdf" | "office" | "link"
+  label: string
+  embedUrl: string | null
+  openUrl: string
+  renderMode: "iframe" | "video" | "link"
+}
+
+export function sanitizeResourceUrl(raw: string | undefined): string | null {
+  if (!raw) return null
+  const trimmed = raw.trim()
+  if (!trimmed) return null
+  try {
+    const parsed = new URL(trimmed)
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return null
+    return parsed.toString()
+  } catch {
+    return null
+  }
+}
+
+export function detectDocumentKind(url: string, fallback: LessonDocumentKind = "pdf"): LessonDocumentKind {
+  const lower = url.toLowerCase()
+  if (lower.includes("docs.google.com/presentation")) return "slides"
+  if (/\.pptx?(\?|#|$)/i.test(lower)) return "ppt"
+  if (/\.pdf(\?|#|$)/i.test(lower)) return "pdf"
+  return fallback
+}
+
+export function getVideoEmbedInfo(rawUrl: string | undefined): EmbeddedResourceInfo | null {
+  const openUrl = sanitizeResourceUrl(rawUrl)
+  if (!openUrl) return null
+
+  let url: URL
+  try {
+    url = new URL(openUrl)
+  } catch {
+    return null
+  }
+  const host = url.hostname.toLowerCase().replace(/^www\./, "")
+  const path = url.pathname
+
+  // YouTube (watch, youtu.be, shorts, live, embed)
+  if (host === "youtu.be") {
+    const id = path.split("/").filter(Boolean)[0]
+    if (id) {
+      return {
+        provider: "youtube",
+        label: "YouTube",
+        embedUrl: `https://www.youtube.com/embed/${encodeURIComponent(id)}`,
+        openUrl,
+        renderMode: "iframe",
+      }
+    }
+  }
+  if (host === "youtube.com" || host === "m.youtube.com" || host === "youtube-nocookie.com") {
+    const vParam = url.searchParams.get("v")
+    const segMatch = path.match(/^\/(?:embed|shorts|live)\/([^/?#]+)/i)
+    const id = vParam || segMatch?.[1]
+    if (id) {
+      return {
+        provider: "youtube",
+        label: "YouTube",
+        embedUrl: `https://www.youtube.com/embed/${encodeURIComponent(id)}`,
+        openUrl,
+        renderMode: "iframe",
+      }
+    }
+  }
+
+  // Google Drive (including recorded Google Meet videos stored on Drive)
+  if (host === "drive.google.com") {
+    const fileMatch = path.match(/\/file\/d\/([^/?#]+)/i)
+    const id = fileMatch?.[1] || url.searchParams.get("id")
+    if (id) {
+      return {
+        provider: "drive",
+        label: "Google Drive Video",
+        embedUrl: `https://drive.google.com/file/d/${encodeURIComponent(id)}/preview`,
+        openUrl,
+        renderMode: "iframe",
+      }
+    }
+  }
+
+  // Loom
+  if (host === "loom.com") {
+    const loomMatch = path.match(/\/(?:share|embed)\/([^/?#]+)/i)
+    if (loomMatch?.[1]) {
+      return {
+        provider: "loom",
+        label: "Loom",
+        embedUrl: `https://www.loom.com/embed/${encodeURIComponent(loomMatch[1])}`,
+        openUrl,
+        renderMode: "iframe",
+      }
+    }
+  }
+
+  // Vimeo
+  if (host === "vimeo.com" || host === "player.vimeo.com") {
+    const vimeoMatch = path.match(/\/(?:video\/)?(\d+)/)
+    if (vimeoMatch?.[1]) {
+      return {
+        provider: "vimeo",
+        label: "Vimeo",
+        embedUrl: `https://player.vimeo.com/video/${vimeoMatch[1]}`,
+        openUrl,
+        renderMode: "iframe",
+      }
+    }
+  }
+
+  // Direct video files (mp4, webm, ogg, mov)
+  if (/\.(mp4|webm|ogg|mov)(\?|#|$)/i.test(path)) {
+    return {
+      provider: "direct-video",
+      label: "Video File",
+      embedUrl: openUrl,
+      openUrl,
+      renderMode: "video",
+    }
+  }
+
+  return {
+    provider: "link",
+    label: host === "meet.google.com" ? "Google Meet" : "Video Link",
+    embedUrl: null,
+    openUrl,
+    renderMode: "link",
+  }
+}
+
+export function getDocumentEmbedInfo(
+  rawUrl: string | undefined,
+  kind?: LessonDocumentKind,
+): EmbeddedResourceInfo | null {
+  const openUrl = sanitizeResourceUrl(rawUrl)
+  if (!openUrl) return null
+
+  let url: URL
+  try {
+    url = new URL(openUrl)
+  } catch {
+    return null
+  }
+  const host = url.hostname.toLowerCase().replace(/^www\./, "")
+  const path = url.pathname
+
+  // Google Slides
+  if (host === "docs.google.com") {
+    const slidesMatch = path.match(/\/presentation\/d\/([^/?#]+)/i)
+    if (slidesMatch?.[1]) {
+      return {
+        provider: "slides",
+        label: "Google Slides",
+        embedUrl: `https://docs.google.com/presentation/d/${encodeURIComponent(slidesMatch[1])}/embed?start=false&loop=false`,
+        openUrl,
+        renderMode: "iframe",
+      }
+    }
+    const docsMatch = path.match(/\/document\/d\/([^/?#]+)/i)
+    if (docsMatch?.[1]) {
+      return {
+        provider: "docs",
+        label: "Google Docs",
+        embedUrl: `https://docs.google.com/document/d/${encodeURIComponent(docsMatch[1])}/preview`,
+        openUrl,
+        renderMode: "iframe",
+      }
+    }
+  }
+
+  // Google Drive (PDF or PPT hosted on Drive)
+  if (host === "drive.google.com") {
+    const fileMatch = path.match(/\/file\/d\/([^/?#]+)/i)
+    const id = fileMatch?.[1] || url.searchParams.get("id")
+    if (id) {
+      return {
+        provider: "drive",
+        label: kind === "ppt" ? "Drive PPT" : "Drive PDF",
+        embedUrl: `https://drive.google.com/file/d/${encodeURIComponent(id)}/preview`,
+        openUrl,
+        renderMode: "iframe",
+      }
+    }
+  }
+
+  // Direct PPT / PPTX -> Microsoft Office Web Viewer
+  if (/\.pptx?(\?|#|$)/i.test(path) || kind === "ppt") {
+    return {
+      provider: "office",
+      label: "PPT Presentation",
+      embedUrl: `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(openUrl)}`,
+      openUrl,
+      renderMode: "iframe",
+    }
+  }
+
+  // Direct PDF (including Firebase Storage download URLs with token query params)
+  if (/\.pdf(\?|#|$)/i.test(path) || path.toLowerCase().includes(".pdf") || kind === "pdf") {
+    return {
+      provider: "direct-pdf",
+      label: "PDF Notes",
+      embedUrl: openUrl,
+      openUrl,
+      renderMode: "iframe",
+    }
+  }
+
+  return {
+    provider: "link",
+    label: "Notes Link",
+    embedUrl: null,
+    openUrl,
+    renderMode: "link",
+  }
+}
+
+export function getLessonCohortId(lesson: Pick<LessonRecord, "cohortId">): string {
+  const raw = (lesson.cohortId ?? "").trim()
+  return raw || "all-cohorts"
+}
+
+export function isLessonVisibleToCohort(
+  lesson: Pick<LessonRecord, "cohortId">,
+  cohortId: string | undefined,
+): boolean {
+  const target = getLessonCohortId(lesson)
+  if (target === "all-cohorts") return true
+  if (!cohortId) return false
+  return target === cohortId
+}
+
+export interface RoadmapStageOption {
+  id: string
+  title: string
+  order: number
+}
+
+export function getRoadmapStages(programSlug: ProgramSlug): RoadmapStageOption[] {
+  const program = programs.find((p) => p.slug === programSlug)
+  if (!program) return []
+  return program.stages.map((s, idx) => ({ id: s.id, title: s.title, order: idx + 1 }))
+}
+
+export function getRoadmapStageLabel(programSlug: ProgramSlug, stageId: string): string {
+  const stage = getRoadmapStages(programSlug).find((s) => s.id === stageId)
+  return stage ? `Stage ${stage.order} · ${stage.title}` : stageId
 }
 
 export interface LessonProgressRecord {
@@ -114,6 +377,7 @@ export interface BatchSessionRecord {
   sessionDate: string
   checkInCode: string
   active: boolean
+  closedAt?: unknown
   createdBy: string
   createdAt?: unknown
 }
@@ -126,6 +390,7 @@ export interface SessionAttendanceRecord {
   userId: string
   studentName: string
   status: "present" | "absent"
+  source?: "qr_code" | "mentor"
   recordedAt?: unknown
 }
 

@@ -9,6 +9,7 @@ declare module "lucide-react" {
   export const ArrowDown: LucideIcon
   export const ArrowLeft: LucideIcon
   export const ArrowRight: LucideIcon
+  export const ArrowUp: LucideIcon
   export const ArrowUpRight: LucideIcon
   export const Award: LucideIcon
   export const BarChart3: LucideIcon
@@ -21,6 +22,7 @@ declare module "lucide-react" {
   export const ChevronDown: LucideIcon
   export const ChevronLeft: LucideIcon
   export const ChevronRight: LucideIcon
+  export const ChevronUp: LucideIcon
   export const Circle: LucideIcon
   export const Clock: LucideIcon
   export const Code2: LucideIcon
@@ -40,6 +42,7 @@ declare module "lucide-react" {
   export const FolderGit2: LucideIcon
   export const GitBranch: LucideIcon
   export const GraduationCap: LucideIcon
+  export const GripVertical: LucideIcon
   export const HelpCircle: LucideIcon
   export const History: LucideIcon
   export const Inbox: LucideIcon
@@ -55,9 +58,12 @@ declare module "lucide-react" {
   export const MessageSquare: LucideIcon
   export const Moon: LucideIcon
   export const PanelsTopLeft: LucideIcon
+  export const Pencil: LucideIcon
   export const Play: LucideIcon
   export const Plus: LucideIcon
+  export const Presentation: LucideIcon
   export const Printer: LucideIcon
+  export const QrCode: LucideIcon
   export const RefreshCw: LucideIcon
   export const RotateCcw: LucideIcon
   export const Save: LucideIcon
@@ -75,9 +81,11 @@ declare module "lucide-react" {
   export const Trash2: LucideIcon
   export const TrendingUp: LucideIcon
   export const Unlock: LucideIcon
+  export const Upload: LucideIcon
   export const User: LucideIcon
   export const UserPlus: LucideIcon
   export const Users: LucideIcon
+  export const Video: LucideIcon
   export const Wrench: LucideIcon
   export const X: LucideIcon
 }

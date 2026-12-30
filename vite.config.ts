@@ -126,6 +126,11 @@ export default defineConfig(({ mode }) => {
         attachDevApiMiddleware(server, "/api/execute", "/api/execute.ts")
         attachDevApiMiddleware(server, "/api/enquiry", "/api/enquiry.ts")
         attachDevApiMiddleware(server, "/api/attendance/check-in", "/api/attendance/check-in.ts")
+        attachDevApiMiddleware(
+          server,
+          "/api/attendance/rotating-code",
+          "/api/attendance/rotating-code.ts",
+        )
         attachDevApiMiddleware(server, "/api/cohorts/redeem", "/api/cohorts/redeem.ts")
         attachDevApiMiddleware(server, "/api/student/sync-summary", "/api/student/sync-summary.ts")
         attachDevApiMiddleware(server, "/api/oa/submit", "/api/oa/submit.ts")
@@ -133,6 +138,7 @@ export default defineConfig(({ mode }) => {
         attachDevApiMiddleware(server, "/api/diagnostic/answer", "/api/diagnostic/answer.ts")
         attachDevApiMiddleware(server, "/api/diagnostic/finish", "/api/diagnostic/finish.ts")
         attachDevApiMiddleware(server, "/api/diagnostic/claim", "/api/diagnostic/claim.ts")
+        attachDevApiMiddleware(server, "/api/admin/delete-user", "/api/admin/delete-user.ts")
       },
     },
   ],

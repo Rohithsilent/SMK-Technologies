@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { Flame } from "lucide-react"
 import { buildHeatmapWeeks } from "@/lib/codingActivity"
 
@@ -42,6 +42,13 @@ export function ActivityHeatmap({
     [dailyActivity, referenceDay],
   )
   const [hovered, setHovered] = useState<{ date: string; count: number } | null>(null)
+  const scrollRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const el = scrollRef.current
+    if (!el) return
+    el.scrollLeft = el.scrollWidth
+  }, [weeks.length])
 
   const totalSolved = solvedByDifficulty
     ? solvedByDifficulty.easy + solvedByDifficulty.medium + solvedByDifficulty.hard
@@ -84,7 +91,7 @@ export function ActivityHeatmap({
         </div>
       </div>
 
-      <div className="mt-4 min-w-0 max-w-full overflow-x-auto pb-1">
+      <div ref={scrollRef} className="mt-4 min-w-0 max-w-full overflow-x-auto pb-1 pr-4">
         <div className="inline-grid min-w-max gap-1">
           {/* Month labels */}
           <div className="flex items-center gap-[3px] pl-8 text-[10px] font-mono text-muted-foreground">

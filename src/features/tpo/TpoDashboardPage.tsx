@@ -117,7 +117,7 @@ export function TpoDashboardPage() {
             <button
               type="button"
               onClick={handleDownloadCsv}
-              className="inline-flex items-center gap-1.5 rounded-[4px] border border-border px-3.5 py-2 text-sm font-medium text-foreground transition-colors hover:border-accent hover:text-path-accent cursor-pointer"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-[4px] border border-border px-3.5 py-2 text-sm font-medium text-foreground transition-colors hover:border-accent hover:text-path-accent cursor-pointer"
             >
               <Download className="size-3.5" aria-hidden="true" />
               Download NAAC CSV
@@ -217,9 +217,9 @@ export function TpoDashboardPage() {
           </section>
 
           {(sectionMode === "overview" || sectionMode === "bottlenecks") && (
-            <section className="mt-5 grid gap-5 xl:grid-cols-[1.05fr_0.95fr]">
-              <div className="editorial-panel border p-6">
-                <h2 className="font-display text-3xl text-foreground">
+            <section className="mt-5 grid min-w-0 gap-5 xl:grid-cols-[1.05fr_0.95fr]">
+              <div className="editorial-panel min-w-0 border p-4 sm:p-6">
+                <h2 className="font-display text-2xl text-foreground sm:text-3xl">
                   Where This Batch Needs Remedial Labs
                 </h2>
                 <div className="mt-5 grid gap-3">
@@ -231,14 +231,14 @@ export function TpoDashboardPage() {
                         e.preventDefault()
                         navigate(item.roadmapHref)
                       }}
-                      className="group block border border-border/80 bg-background/50 p-3.5 transition-colors hover:border-accent"
+                      className="group block min-w-0 border border-border/80 bg-background/50 p-3.5 transition-colors hover:border-accent"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                        <div>
+                        <div className="min-w-0 break-words">
                           <span className="font-semibold text-foreground group-hover:text-path-accent">
                             {item.topic}
                           </span>
-                          <span className="ml-2 font-mono text-[13px] text-muted-foreground">
+                          <span className="block font-mono text-xs text-muted-foreground sm:ml-2 sm:inline sm:text-[13px]">
                             {item.track}
                           </span>
                         </div>
@@ -263,9 +263,9 @@ export function TpoDashboardPage() {
                 </div>
               </div>
 
-              <div className="flex flex-col gap-5">
-                <div className="editorial-panel border p-6">
-                  <h2 className="font-display text-3xl text-foreground">
+              <div className="flex min-w-0 flex-col gap-5">
+                <div className="editorial-panel min-w-0 border p-4 sm:p-6">
+                  <h2 className="font-display text-2xl text-foreground sm:text-3xl">
                     Placement Readiness Tiers
                   </h2>
                   <div className="mt-5 flex h-4 w-full overflow-hidden border border-border/80 bg-background">
@@ -279,20 +279,20 @@ export function TpoDashboardPage() {
                       className="bg-emerald-500"
                     />
                   </div>
-                  <dl className="mt-4 grid grid-cols-3 gap-3 font-mono text-sm tabular-nums">
-                    <div className="border border-border/70 bg-background/40 p-3">
+                  <dl className="mt-4 grid grid-cols-1 gap-2.5 font-mono text-sm tabular-nums sm:grid-cols-3 sm:gap-3">
+                    <div className="min-w-0 border border-border/70 bg-background/40 p-3">
                       <dt className="text-xs uppercase text-path-accent">Foundation</dt>
                       <dd className="mt-1 text-lg font-semibold text-foreground">
                         {summary.tierDistribution.foundation} ({tierPct.foundationPct}%)
                       </dd>
                     </div>
-                    <div className="border border-border/70 bg-background/40 p-3">
+                    <div className="min-w-0 border border-border/70 bg-background/40 p-3">
                       <dt className="text-xs uppercase text-[var(--svg-blue-ink)]">Core Ready</dt>
                       <dd className="mt-1 text-lg font-semibold text-foreground">
                         {summary.tierDistribution.assessmentReady} ({tierPct.assessmentReadyPct}%)
                       </dd>
                     </div>
-                    <div className="border border-border/70 bg-background/40 p-3">
+                    <div className="min-w-0 border border-border/70 bg-background/40 p-3">
                       <dt className="text-xs uppercase text-[var(--success-ink)]">Product-Tier</dt>
                       <dd className="mt-1 text-lg font-semibold text-foreground">
                         {summary.tierDistribution.productReady} ({tierPct.productReadyPct}%)
@@ -301,25 +301,27 @@ export function TpoDashboardPage() {
                   </dl>
                 </div>
 
-                <div className="editorial-panel flex-1 border p-6">
-                  <h2 className="font-display text-3xl text-foreground">
+                <div className="editorial-panel min-w-0 flex-1 border p-4 sm:p-6">
+                  <h2 className="font-display text-2xl text-foreground sm:text-3xl">
                     Timed OA Pass Rate Trend
                   </h2>
-                  <div className="mt-5 flex h-44 items-end gap-3 border border-border/70 bg-background/50 px-4 pb-3 pt-6">
-                    {summary.oaTrend.map((pt) => (
-                      <div key={pt.week} className="flex flex-1 flex-col items-center gap-1.5">
-                        <span className="font-mono text-[13px] font-semibold text-foreground tabular-nums">
-                          {pt.passRatePct}%
-                        </span>
-                        <div className="flex h-28 w-full items-end bg-border/30">
-                          <div
-                            className="w-full bg-[var(--svg-blue)]"
-                            style={{ height: `${pt.passRatePct}%` }}
-                          />
+                  <div className="mt-5 min-w-0 overflow-x-auto border border-border/70 bg-background/50 px-3 pb-3 pt-8 sm:px-4">
+                    <div className="flex min-h-[152px] min-w-[300px] items-end gap-2.5 sm:gap-3">
+                      {summary.oaTrend.map((pt) => (
+                        <div key={pt.week} className="flex min-w-0 flex-1 flex-col items-center gap-1.5">
+                          <span className="font-mono text-xs font-semibold text-foreground tabular-nums sm:text-[13px]">
+                            {pt.passRatePct}%
+                          </span>
+                          <div className="flex h-28 w-full items-end bg-border/30">
+                            <div
+                              className="w-full bg-[var(--svg-blue)]"
+                              style={{ height: `${pt.passRatePct}%` }}
+                            />
+                          </div>
+                          <span className="whitespace-nowrap font-mono text-xs text-muted-foreground sm:text-[13px]">{pt.week}</span>
                         </div>
-                        <span className="font-mono text-[13px] text-muted-foreground">{pt.week}</span>
-                      </div>
-                    ))}
+                      ))}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -327,19 +329,19 @@ export function TpoDashboardPage() {
           )}
 
           {(sectionMode === "overview" || sectionMode === "students" || sectionMode === "reports") && (
-            <section className="editorial-panel mt-5 border p-6">
+            <section className="editorial-panel mt-5 min-w-0 border p-4 sm:p-6">
               <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border/80 pb-5">
-                <div>
+                <div className="min-w-0">
                   <p className="font-mono text-[13px] font-semibold text-path-accent">
                     Student-Level Audit Matrix
                   </p>
-                  <h2 className="mt-1 font-display text-3xl text-foreground">
+                  <h2 className="mt-1 font-display text-2xl text-foreground sm:text-3xl">
                     OA Scoreboard &amp; Attendance Roster
                   </h2>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2.5 print:hidden">
-                  <div className="relative">
+                <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto print:hidden">
+                  <div className="relative min-w-0 flex-1 sm:w-64 sm:flex-none">
                     <Search
                       className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
                       aria-hidden="true"
@@ -349,17 +351,17 @@ export function TpoDashboardPage() {
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder="Search roll no, name, branch..."
-                      className="form-control py-1.5 pl-9 pr-3 text-sm"
+                      className="form-control min-h-10 min-w-0 py-1.5 pl-9 pr-3 text-sm"
                     />
                   </div>
 
-                  <div className="inline-flex flex-wrap rounded-[4px] border border-border p-0.5">
+                  <div className="inline-flex w-full flex-wrap rounded-[4px] border border-border p-0.5 sm:w-auto">
                     {TIER_FILTERS.map((tf) => (
                       <button
                         key={tf}
                         type="button"
                         onClick={() => setTierFilter(tf)}
-                        className={`rounded-[3px] px-2.5 py-1 text-[13px] font-medium transition-colors cursor-pointer ${
+                        className={`min-h-10 rounded-[3px] px-2.5 py-1 text-[13px] font-medium transition-colors cursor-pointer sm:min-h-8 ${
                           tierFilter === tf
                             ? "bg-primary text-primary-foreground"
                             : "text-muted-foreground hover:text-foreground"
@@ -372,7 +374,59 @@ export function TpoDashboardPage() {
                 </div>
               </div>
 
-              <div className="mt-4 overflow-x-auto">
+              {/* Mobile Stacked Student Cards (<768px) */}
+              <div className="mt-4 grid gap-2.5 md:hidden print:hidden">
+                {filteredStudents.map((stu) => (
+                  <article key={stu.id} className="border border-border/80 bg-background/50 p-3.5 text-sm">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="font-semibold text-foreground">{stu.name}</p>
+                        <p className="font-mono text-xs text-muted-foreground">
+                          {stu.rollNo} · {stu.branch}
+                        </p>
+                      </div>
+                      <span
+                        className={`shrink-0 border px-2 py-0.5 font-mono text-[11px] font-semibold ${
+                          stu.tier === "Product-Tier"
+                            ? "border-emerald-500/40 bg-emerald-500/10 text-[var(--success-ink)]"
+                            : stu.tier === "Assessment-Ready"
+                              ? "border-[var(--svg-blue)]/40 bg-[var(--svg-blue-soft)] text-[var(--svg-blue-ink)]"
+                              : "border-accent/45 bg-[var(--coral-bg)] text-path-accent"
+                        }`}
+                      >
+                        {stu.tier}
+                      </span>
+                    </div>
+                    <dl className="mt-3 grid grid-cols-2 gap-2 border-t border-border/70 pt-2.5 font-mono text-xs tabular-nums">
+                      <div>
+                        <dt className="text-muted-foreground">Diagnostic</dt>
+                        <dd className="font-semibold text-foreground">{stu.diagnosticScore}%</dd>
+                      </div>
+                      <div>
+                        <dt className="text-muted-foreground">OA Pass</dt>
+                        <dd className="font-semibold text-[var(--success-ink)]">{stu.oaPassRate}%</dd>
+                      </div>
+                      <div>
+                        <dt className="text-muted-foreground">Topics / LC</dt>
+                        <dd className="font-semibold text-foreground">{stu.verifiedTopics} / {stu.leetcodeSolved ?? 0}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-muted-foreground">Attendance</dt>
+                        <dd className="font-semibold text-foreground">{stu.attendancePct}%</dd>
+                      </div>
+                    </dl>
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/verify/${stu.handle}`)}
+                      className="mt-3 inline-flex min-h-10 w-full items-center justify-center gap-1 rounded-[4px] border border-border px-3 font-mono text-xs font-medium text-path-accent hover:border-accent cursor-pointer"
+                    >
+                      Verify Transcript <ArrowUpRight className="size-3" aria-hidden="true" />
+                    </button>
+                  </article>
+                ))}
+              </div>
+
+              <div className="mt-4 hidden overflow-x-auto md:block print:block print:overflow-visible">
                 <table className="w-full border-collapse text-left text-sm">
                   <thead>
                     <tr className="border-b border-border font-mono text-[13px] text-muted-foreground">

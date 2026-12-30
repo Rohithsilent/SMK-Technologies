@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react"
@@ -95,68 +96,98 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [authReady, setAuthReady] = useState(false)
   const [profileLoading, setProfileLoading] = useState(false)
   const [authError, setAuthError] = useState("")
+  const profileLoadsRef = useRef<Map<string, Promise<UserProfile | null>>>(new Map())
+  const pendingSignupNameRef = useRef<string>("")
 
   const loadUserProfile = useCallback(async (firebaseUser: User): Promise<UserProfile | null> => {
     if (!db) return null
-    const userRef = doc(db, "users", firebaseUser.uid)
-    const snap = await getDoc(userRef)
-    const isBootstrap = firebaseUser.email === BOOTSTRAP_ADMIN_EMAIL && firebaseUser.emailVerified
-    const defaultLcCode = makeLeetCodeVerificationCode(firebaseUser.uid)
+    const existingLoad = profileLoadsRef.current.get(firebaseUser.uid)
+    if (existingLoad) return existingLoad
 
-    if (snap.exists()) {
-      const data = snap.data() as Record<string, unknown>
-      const resolvedRole: UserRole = isBootstrap
-        ? "admin"
-        : ((data.role as UserRole) || "student")
-      if (isBootstrap && data.role !== "admin") {
-        await updateDoc(userRef, { role: "admin", updatedAt: serverTimestamp() }).catch(() => {})
+    const task = (async (): Promise<UserProfile | null> => {
+      if (!db) return null
+      const userRef = doc(db, "users", firebaseUser.uid)
+      const snap = await getDoc(userRef)
+      const isBootstrap = firebaseUser.email === BOOTSTRAP_ADMIN_EMAIL && firebaseUser.emailVerified
+      const defaultLcCode = makeLeetCodeVerificationCode(firebaseUser.uid)
+
+      if (snap.exists()) {
+        const data = snap.data() as Record<string, unknown>
+        const resolvedRole: UserRole = isBootstrap
+          ? "admin"
+          : ((data.role as UserRole) || "student")
+        if (isBootstrap && data.role !== "admin") {
+          await updateDoc(userRef, { role: "admin", updatedAt: serverTimestamp() }).catch(() => {})
+        }
+        return mapDocToProfile(firebaseUser, data, resolvedRole)
       }
-      return mapDocToProfile(firebaseUser, data, resolvedRole)
-    }
 
-    const role: UserRole = isBootstrap ? "admin" : "student"
-    const handle = makeHandle(firebaseUser.displayName || "learner", firebaseUser.uid)
-    const fullName = (firebaseUser.displayName || "SMK Student").slice(0, 100)
-    const email = (firebaseUser.email || "student@smktechvora.edu").slice(0, 160)
+      const role: UserRole = isBootstrap ? "admin" : "student"
+      const preferredName = pendingSignupNameRef.current || firebaseUser.displayName || "SMK Student"
+      pendingSignupNameRef.current = ""
+      const handle = makeHandle(preferredName || "learner", firebaseUser.uid)
+      const fullName = preferredName.slice(0, 100)
+      const email = (firebaseUser.email || "student@smktechvora.edu").slice(0, 160)
 
-    await setDoc(userRef, {
-      uid: firebaseUser.uid,
-      fullName,
-      email,
-      role,
-      collegeId: "",
-      cohortId: "",
-      inviteCode: "",
-      handle,
-      btechYear: "3rd Year",
-      rollNo: "",
-      branch: "OTHER",
-      phone: "",
-      leetcodeUsername: "",
-      leetcodeVerified: false,
-      leetcodeVerificationCode: defaultLcCode,
-      onboardingComplete: isBootstrap,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    })
+      try {
+        await setDoc(userRef, {
+          uid: firebaseUser.uid,
+          fullName,
+          email,
+          role,
+          collegeId: "",
+          cohortId: "",
+          inviteCode: "",
+          handle,
+          btechYear: "3rd Year",
+          rollNo: "",
+          branch: "OTHER",
+          phone: "",
+          leetcodeUsername: "",
+          leetcodeVerified: false,
+          leetcodeVerificationCode: defaultLcCode,
+          onboardingComplete: isBootstrap,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        })
+      } catch (err) {
+        // Handle cross-tab or concurrent create race: if the document now exists, read it instead of failing.
+        const retrySnap = await getDoc(userRef).catch(() => null)
+        if (retrySnap?.exists()) {
+          const data = retrySnap.data() as Record<string, unknown>
+          const resolvedRole: UserRole = isBootstrap
+            ? "admin"
+            : ((data.role as UserRole) || "student")
+          return mapDocToProfile(firebaseUser, data, resolvedRole)
+        }
+        throw err
+      }
 
-    return {
-      uid: firebaseUser.uid,
-      fullName,
-      email,
-      role,
-      collegeId: "",
-      cohortId: "",
-      inviteCode: "",
-      handle,
-      btechYear: "3rd Year",
-      rollNo: "",
-      branch: "OTHER",
-      phone: "",
-      leetcodeUsername: "",
-      leetcodeVerified: false,
-      leetcodeVerificationCode: defaultLcCode,
-      onboardingComplete: isBootstrap,
+      return {
+        uid: firebaseUser.uid,
+        fullName,
+        email,
+        role,
+        collegeId: "",
+        cohortId: "",
+        inviteCode: "",
+        handle,
+        btechYear: "3rd Year",
+        rollNo: "",
+        branch: "OTHER",
+        phone: "",
+        leetcodeUsername: "",
+        leetcodeVerified: false,
+        leetcodeVerificationCode: defaultLcCode,
+        onboardingComplete: isBootstrap,
+      }
+    })()
+
+    profileLoadsRef.current.set(firebaseUser.uid, task)
+    try {
+      return await task
+    } finally {
+      profileLoadsRef.current.delete(firebaseUser.uid)
     }
   }, [])
 
@@ -220,6 +251,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       await auth.currentUser.reload().catch(() => {})
       const refreshedUser = auth.currentUser
+      if (refreshedUser?.emailVerified) {
+        // Force a fresh ID token so Firestore rules and /api/* routes see email_verified=true immediately.
+        await refreshedUser.getIdToken(true).catch(() => {})
+      }
       setUser(refreshedUser)
       if (refreshedUser) {
         const nextProfile = await loadUserProfile(refreshedUser)
@@ -274,40 +309,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signUpWithEmail = useCallback(async (fullName: string, email: string, password: string) => {
     setAuthError("")
     if (!auth || !db) throw new Error("Firebase authentication is not configured.")
+    pendingSignupNameRef.current = fullName.trim().slice(0, 100)
     const cred = await createUserWithEmailAndPassword(auth, email, password)
-    await updateProfile(cred.user, { displayName: fullName.slice(0, 100) }).catch(() => {})
-    const handle = makeHandle(fullName, cred.user.uid)
-    const defaultLcCode = makeLeetCodeVerificationCode(cred.user.uid)
-    const userRef = doc(db, "users", cred.user.uid)
-    const snap = await getDoc(userRef)
-    if (!snap.exists()) {
-      await setDoc(userRef, {
-        uid: cred.user.uid,
-        fullName: fullName.slice(0, 100),
-        email: email.slice(0, 160),
-        role: "student",
-        collegeId: "",
-        cohortId: "",
-        inviteCode: "",
-        handle,
-        btechYear: "3rd Year",
-        rollNo: "",
-        branch: "OTHER",
-        phone: "",
-        leetcodeUsername: "",
-        leetcodeVerified: false,
-        leetcodeVerificationCode: defaultLcCode,
-        onboardingComplete: false,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      })
-    }
+    await updateProfile(cred.user, { displayName: fullName.trim().slice(0, 100) }).catch(() => {})
+    const nextProfile = await loadUserProfile(cred.user)
+    setProfile(nextProfile)
     try {
       await sendEmailVerification(cred.user)
     } catch {
       setAuthError("Account created, but verification email could not be sent yet. Use Resend on the verification screen.")
     }
-  }, [])
+  }, [loadUserProfile])
 
   const resetPassword = useCallback(async (email: string) => {
     setAuthError("")

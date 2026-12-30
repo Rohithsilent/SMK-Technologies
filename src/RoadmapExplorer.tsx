@@ -431,8 +431,8 @@ export default function RoadmapExplorer({
     <section id="roadmap" className="roadmap-section relative border-t border-border/80">
       {/* ─── Roadmap Utility Toolbar (Legend, Search, Phase Jump) ─── */}
       <div className="roadmap-toolbar">
-        <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 px-5 py-4 sm:px-8 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm" aria-label="Roadmap legend">
+        <div className="mx-auto flex w-full max-w-7xl flex-col gap-2.5 px-4 py-2.5 sm:px-8 md:gap-4 md:py-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="hidden flex-wrap items-center gap-x-5 gap-y-2 text-sm md:flex" aria-label="Roadmap legend">
             <span className="inline-flex items-center gap-2 font-medium text-foreground">
               <span className="roadmap-legend-dot roadmap-legend-dot--milestone" aria-hidden="true" />
               Milestone ({program.stages.length})
@@ -1183,7 +1183,7 @@ export default function RoadmapExplorer({
                     }}
                     className="cursor-pointer"
                   >
-                    <ArrowLeft className="size-3.5" aria-hidden="true" /> Previous Topic
+                    <ArrowLeft className="size-3.5" aria-hidden="true" /> Previous<span className="hidden sm:inline"> Topic</span>
                   </Button>
                   <span className="text-[13px] font-medium text-muted-foreground tabular-nums">
                     {activeFlatIndex + 1} / {totalTopics}
@@ -1199,7 +1199,7 @@ export default function RoadmapExplorer({
                     }}
                     className="cursor-pointer"
                   >
-                    Next Topic <ArrowRight className="size-3.5" aria-hidden="true" />
+                    Next<span className="hidden sm:inline"> Topic</span> <ArrowRight className="size-3.5" aria-hidden="true" />
                   </Button>
                 </>
               )}
@@ -1214,10 +1214,10 @@ export default function RoadmapExplorer({
                     onClick={() => setSelection({ kind: "stage", stageIndex: renderedSelection.stageIndex - 1 })}
                     className="cursor-pointer"
                   >
-                    <ArrowLeft className="size-3.5" aria-hidden="true" /> Previous Stage
+                    <ArrowLeft className="size-3.5" aria-hidden="true" /> Previous<span className="hidden sm:inline"> Stage</span>
                   </Button>
                   <span className="text-[13px] font-medium text-muted-foreground tabular-nums">
-                    Stage {renderedSelection.stageIndex + 1} / {program.stages.length}
+                    <span className="hidden sm:inline">Stage </span>{renderedSelection.stageIndex + 1} / {program.stages.length}
                   </span>
                   <Button
                     type="button"
@@ -1227,7 +1227,7 @@ export default function RoadmapExplorer({
                     onClick={() => setSelection({ kind: "stage", stageIndex: renderedSelection.stageIndex + 1 })}
                     className="cursor-pointer"
                   >
-                    Next Stage <ArrowRight className="size-3.5" aria-hidden="true" />
+                    Next<span className="hidden sm:inline"> Stage</span> <ArrowRight className="size-3.5" aria-hidden="true" />
                   </Button>
                 </>
               )}

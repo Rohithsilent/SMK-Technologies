@@ -19,12 +19,27 @@ export function InfoTip({
   className?: string
 }) {
   const [open, setOpen] = useState(false)
+  const [clampedLeft, setClampedLeft] = useState<number | null>(null)
   const rootRef = useRef<HTMLSpanElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const panelId = useId()
 
   useEffect(() => {
     if (!open) return
+    function updatePosition() {
+      if (!rootRef.current) return
+      const rect = rootRef.current.getBoundingClientRect()
+      const vw = window.innerWidth
+      if (vw < 640) {
+        setClampedLeft(null)
+        return
+      }
+      const panelW = Math.min(320, vw - 32)
+      const desiredLeft = align === "right" ? rect.right - panelW : rect.left
+      const safeLeft = Math.max(16, Math.min(desiredLeft, vw - panelW - 16))
+      setClampedLeft(safeLeft - rect.left)
+    }
+    updatePosition()
     function onPointerDown(e: PointerEvent) {
       if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
         setOpen(false)
@@ -36,13 +51,15 @@ export function InfoTip({
         triggerRef.current?.focus({ preventScroll: true })
       }
     }
+    window.addEventListener("resize", updatePosition)
     document.addEventListener("pointerdown", onPointerDown)
     document.addEventListener("keydown", onKeyDown)
     return () => {
+      window.removeEventListener("resize", updatePosition)
       document.removeEventListener("pointerdown", onPointerDown)
       document.removeEventListener("keydown", onKeyDown)
     }
-  }, [open])
+  }, [open, align])
 
   return (
     <span ref={rootRef} className={`relative inline-flex items-center ${className}`}>
@@ -56,7 +73,7 @@ export function InfoTip({
           e.stopPropagation()
           setOpen((prev) => !prev)
         }}
-        className="relative inline-flex size-6 items-center justify-center rounded-[4px] border border-border/80 bg-secondary/40 text-muted-foreground transition-colors before:absolute before:-inset-1.5 hover:border-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent cursor-pointer"
+        className="relative inline-flex size-6 items-center justify-center rounded-[4px] border border-border/80 bg-secondary/40 text-muted-foreground transition-colors before:absolute before:-inset-2.5 hover:border-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent cursor-pointer"
       >
         <HelpCircle className="size-3.5" aria-hidden="true" />
       </button>
@@ -65,9 +82,8 @@ export function InfoTip({
           id={panelId}
           role="dialog"
           aria-label={label}
-          className={`absolute top-full z-40 mt-2 w-[min(18rem,calc(100vw-2rem))] border border-border bg-background p-3.5 text-left text-[13px] leading-relaxed text-foreground shadow-xl sm:w-80 ${
-            align === "right" ? "right-0" : "left-0"
-          }`}
+          style={clampedLeft !== null ? { left: `${clampedLeft}px`, right: "auto" } : undefined}
+          className="fixed inset-x-4 bottom-4 z-50 border border-border bg-background p-4 text-left text-[13px] leading-relaxed text-foreground shadow-2xl sm:absolute sm:inset-x-auto sm:bottom-auto sm:top-full sm:mt-2 sm:w-80 sm:p-3.5 sm:shadow-xl"
         >
           {children}
         </div>
@@ -111,16 +127,19 @@ export function KpiStrip({
 
   return (
     <div
-      className={`grid ${colsClass} divide-x divide-y divide-border/80 border border-border/80 bg-secondary/25 sm:divide-y-0 ${className}`}
+      className={`grid ${colsClass} gap-px border border-border/80 bg-border/80 ${className}`}
     >
       {items.map((item, idx) => {
         const Icon = item.icon
         const spanClass = items.length === 3 && idx === 2 ? "col-span-2 sm:col-span-1" : ""
         return (
-          <div key={item.label} className={`flex min-w-0 items-center justify-between gap-2 px-3.5 py-2.5 ${spanClass}`}>
+          <div
+            key={item.label}
+            className={`flex min-w-0 items-center justify-between gap-2 bg-secondary/40 px-3.5 py-2.5 light:bg-background ${spanClass}`}
+          >
             <div className="min-w-0">
               <p className="truncate text-xs font-medium text-muted-foreground">{item.label}</p>
-              <p className={`mt-0.5 text-base font-semibold tabular-nums ${toneClass(item.tone)}`}>
+              <p className={`mt-0.5 break-words text-base font-semibold tabular-nums ${toneClass(item.tone)}`}>
                 {item.value}
               </p>
             </div>

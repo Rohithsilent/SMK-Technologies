@@ -7,7 +7,6 @@ import {
   Clock,
   FilterX,
   Search,
-  Timer,
 } from "lucide-react"
 import { ActivityHeatmap } from "@/components/ActivityHeatmap"
 import { EmptyState } from "@/components/ui/visual-primitives"
@@ -29,7 +28,7 @@ const DIFF_STYLES: Record<OaProblem["difficulty"], string> = {
 
 export function CodingTestsDashboard() {
   const navigate = useNavigate()
-  const { oaProblems, oaSubmissions, scheduledOas } = useStudentData()
+  const { oaProblems, oaSubmissions } = useStudentData()
 
   const problemBank = useMemo(() => {
     const live = oaProblems.map((record) => oaRecordToProblem(record))
@@ -99,11 +98,6 @@ export function CodingTestsDashboard() {
     })
   }, [problemBank, tier, difficulty, pattern, company, status, query, activity])
 
-  const publishedRounds = useMemo(
-    () => scheduledOas.filter((r) => r.published),
-    [scheduledOas],
-  )
-
   const hasFilters =
     query.trim() !== "" ||
     tier !== "All" ||
@@ -133,40 +127,8 @@ export function CodingTestsDashboard() {
         totalByDifficulty={activity.totalByDifficulty}
       />
 
-      {publishedRounds.length > 0 && (
-        <section className="editorial-panel border p-4" aria-label="Assigned timed rounds">
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-border/80">
-            <div className="flex items-center gap-2 font-mono text-xs font-semibold text-foreground">
-              <Timer className="size-3.5 text-path-accent" aria-hidden="true" />
-              Assigned Rounds ({publishedRounds.length})
-            </div>
-          </div>
-          <div className="mt-2.5 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            {publishedRounds.map((round) => {
-              const targetId = round.problemIds?.[0] || problemBank[0]?.id || "oa-two-sum"
-              return (
-                <button
-                  key={round.id}
-                  type="button"
-                  onClick={() => navigate(`/portal/assessments/${targetId}`)}
-                  className="flex items-center justify-between gap-2 border border-border/80 bg-background/55 px-3 py-2.5 text-left transition-colors hover:border-accent cursor-pointer"
-                >
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-foreground">{round.title}</p>
-                    <p className="font-mono text-xs text-muted-foreground">
-                      {round.tier} · {round.durationMinutes} min
-                    </p>
-                  </div>
-                  <ArrowRight className="size-4 shrink-0 text-path-accent" aria-hidden="true" />
-                </button>
-              )
-            })}
-          </div>
-        </section>
-      )}
-
       {/* Filter Toolbar */}
-      <section className="editorial-panel grid gap-3 border p-4" aria-label="Filter problems">
+      <section className="editorial-panel grid min-w-0 grid-cols-1 gap-3 border p-4" aria-label="Filter problems">
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div
             className="inline-flex flex-wrap rounded-[4px] border border-border p-0.5"
@@ -178,7 +140,7 @@ export function CodingTestsDashboard() {
                 key={t}
                 type="button"
                 onClick={() => setTier(t)}
-                className={`rounded-[3px] px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                className={`min-h-10 rounded-[3px] px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer sm:min-h-8 ${
                   tier === t
                     ? "bg-primary text-primary-foreground"
                     : "text-muted-foreground hover:text-foreground"
@@ -199,7 +161,7 @@ export function CodingTestsDashboard() {
                 key={d}
                 type="button"
                 onClick={() => setDifficulty(d)}
-                className={`rounded-[3px] px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                className={`min-h-10 rounded-[3px] px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer sm:min-h-8 ${
                   difficulty === d
                     ? "bg-primary text-primary-foreground"
                     : "text-muted-foreground hover:text-foreground"
@@ -211,8 +173,8 @@ export function CodingTestsDashboard() {
           </div>
         </div>
 
-        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.4fr)_repeat(3,minmax(0,0.8fr))_auto]">
-          <div className="relative">
+        <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-[minmax(0,1.4fr)_repeat(3,minmax(0,0.8fr))_auto]">
+          <div className="relative min-w-0 sm:col-span-2 xl:col-span-1">
             <Search
               className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
               aria-hidden="true"
@@ -223,7 +185,7 @@ export function CodingTestsDashboard() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search title, pattern, company..."
-              className="form-control py-2 pl-8 pr-3 text-sm"
+              className="form-control min-h-10 py-2 pl-9 pr-3 text-sm"
             />
           </div>
 
@@ -296,7 +258,59 @@ export function CodingTestsDashboard() {
           }
         />
       ) : (
-        <section className="editorial-panel min-w-0 max-w-full overflow-x-auto border" aria-label="Coding problems list">
+        <>
+          {/* Mobile Problem Cards (<768px) */}
+          <div className="grid gap-2.5 md:hidden" aria-label="Coding problems list">
+            {filtered.map((prob, idx) => {
+              const isSolved = activity.solvedProblemIds.has(prob.id)
+              const isAttempted = activity.attemptedProblemIds.has(prob.id)
+              const firstCompany = prob.companyStyle.split("/")[0]?.trim()
+              const rowNum = prob.order ?? idx + 1
+              return (
+                <article
+                  key={prob.id}
+                  onClick={() => navigate(`/portal/assessments/${prob.id}`)}
+                  className="editorial-panel flex flex-col gap-2.5 border p-3.5 text-sm transition-colors hover:border-accent cursor-pointer"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-2">
+                      {isSolved ? (
+                        <CheckCircle2 className="size-4 shrink-0 text-[var(--success-ink)]" aria-label="Solved" />
+                      ) : isAttempted ? (
+                        <Clock className="size-4 shrink-0 text-[var(--svg-blue-ink)]" aria-label="Attempted" />
+                      ) : (
+                        <Circle className="size-4 shrink-0 text-muted-foreground/40" aria-label="Unsolved" />
+                      )}
+                      <span className="font-mono text-xs text-muted-foreground tabular-nums">#{rowNum}</span>
+                      <span className="truncate font-semibold text-foreground">{prob.title}</span>
+                    </div>
+                    <span className={`shrink-0 border px-2 py-0.5 font-mono text-[11px] font-semibold ${DIFF_STYLES[prob.difficulty]}`}>
+                      {prob.difficulty}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px]">
+                      <span className="border border-border/80 bg-secondary/40 px-2 py-0.5 text-foreground">
+                        {prob.pattern}
+                      </span>
+                      {firstCompany && (
+                        <span className="border border-border/60 bg-background/60 px-1.5 py-0.5 text-muted-foreground">
+                          {firstCompany}
+                        </span>
+                      )}
+                    </div>
+                    <span className="inline-flex min-h-10 items-center gap-1 rounded-[4px] border border-border bg-background px-3 font-mono text-xs font-medium text-foreground">
+                      {isSolved ? "Review" : "Solve"}
+                      <ArrowRight className="size-3" aria-hidden="true" />
+                    </span>
+                  </div>
+                </article>
+              )
+            })}
+          </div>
+
+          {/* Tablet / Desktop Table (>=768px) */}
+          <section className="editorial-panel hidden min-w-0 max-w-full overflow-x-auto border md:block" aria-label="Coding problems list">
           <table className="w-full min-w-[720px] border-collapse text-left text-sm">
             <thead className="border-b border-border/80 bg-background/60 font-mono text-[11px] uppercase text-muted-foreground">
               <tr>
@@ -403,7 +417,8 @@ export function CodingTestsDashboard() {
               })}
             </tbody>
           </table>
-        </section>
+          </section>
+        </>
       )}
     </div>
   )

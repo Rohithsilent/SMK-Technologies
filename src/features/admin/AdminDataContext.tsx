@@ -57,6 +57,10 @@ interface AdminDataContextValue {
     role: UserRole
     collegeId: string
   }) => Promise<void>
+  deleteUserAccount: (targetUid: string) => Promise<{
+    authDeleted: boolean
+    firestoreDeletedCount: number
+  }>
 }
 
 const AdminDataContext = createContext<AdminDataContextValue | undefined>(undefined)
@@ -270,6 +274,41 @@ export function AdminDataProvider({ children }: { children: ReactNode }) {
     [user, isBootstrapAdmin],
   )
 
+  const deleteUserAccount = useCallback(
+    async (targetUid: string) => {
+      if (!user || !isBootstrapAdmin) {
+        throw new Error("Only the verified bootstrap admin can delete user accounts.")
+      }
+      const cleanUid = targetUid.trim()
+      if (!/^[a-zA-Z0-9_-]{1,128}$/.test(cleanUid)) {
+        throw new Error("Invalid target user ID.")
+      }
+      const token = await user.getIdToken()
+      const res = await fetch("/api/admin/delete-user", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ targetUid: cleanUid }),
+      })
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean
+        authDeleted?: boolean
+        firestoreDeletedCount?: number
+        error?: string
+      }
+      if (!res.ok || !data.ok) {
+        throw new Error(data.error || "Could not delete user account.")
+      }
+      return {
+        authDeleted: Boolean(data.authDeleted),
+        firestoreDeletedCount: Number(data.firestoreDeletedCount || 0),
+      }
+    },
+    [user, isBootstrapAdmin],
+  )
+
   const value = useMemo<AdminDataContextValue>(
     () => ({
       colleges,
@@ -286,6 +325,7 @@ export function AdminDataProvider({ children }: { children: ReactNode }) {
       toggleCohortActive,
       deleteCohort,
       assignUserRole,
+      deleteUserAccount,
     }),
     [
       colleges,
@@ -302,6 +342,7 @@ export function AdminDataProvider({ children }: { children: ReactNode }) {
       toggleCohortActive,
       deleteCohort,
       assignUserRole,
+      deleteUserAccount,
     ],
   )
 

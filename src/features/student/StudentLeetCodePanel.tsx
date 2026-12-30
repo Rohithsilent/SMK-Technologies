@@ -130,10 +130,10 @@ export function StudentLeetCodePanel() {
   }
 
   return (
-    <div className="grid gap-5 xl:grid-cols-[0.85fr_1.15fr]">
-      <div className="flex flex-col gap-5">
-        <section className="editorial-panel border p-5">
-          <div className="flex items-center justify-between gap-2">
+    <div className="grid min-w-0 gap-5 xl:grid-cols-[0.85fr_1.15fr]">
+      <div className="flex min-w-0 flex-col gap-5">
+        <section className="editorial-panel min-w-0 border p-4 sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <h2 className="font-display text-[28px] sm:text-3xl text-foreground">
                 LeetCode Sync
@@ -159,12 +159,12 @@ export function StudentLeetCodePanel() {
             ]}
           />
 
-          <div className="mt-3 flex items-center justify-between gap-2 border border-border bg-secondary/40 px-3 py-2">
-            <code className="font-mono text-sm font-bold text-foreground">{bioToken}</code>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border border-border bg-secondary/40 px-3 py-2">
+            <code className="min-w-0 break-all font-mono text-sm font-bold text-foreground">{bioToken}</code>
             <button
               type="button"
               onClick={() => void copyBioToken()}
-              className="inline-flex items-center gap-1 font-mono text-[13px] text-path-accent hover:underline cursor-pointer"
+              className="inline-flex min-h-9 shrink-0 items-center gap-1 font-mono text-[13px] text-path-accent hover:underline cursor-pointer"
             >
               {copiedToken ? <Check className="size-3" /> : <Copy className="size-3" />}
               {copiedToken ? "Copied" : "Copy"}
@@ -176,10 +176,10 @@ export function StudentLeetCodePanel() {
               value={handleInput}
               onChange={(e) => setHandleInput(e.target.value)}
               placeholder="LeetCode username (e.g. neetcodedev)"
-              className="form-control flex-1 py-2 font-mono text-sm"
+              className="form-control min-w-0 flex-1 py-2 font-mono text-sm"
               required
             />
-            <Button type="submit" size="sm" disabled={verifyBusy} className="cursor-pointer shrink-0">
+            <Button type="submit" size="sm" disabled={verifyBusy} className="w-full shrink-0 cursor-pointer sm:w-auto">
               <ShieldCheck className="size-3.5" aria-hidden="true" />
               {verifyBusy ? "Checking..." : "Verify Handle"}
             </Button>
@@ -196,22 +196,22 @@ export function StudentLeetCodePanel() {
 
           {profile?.leetcodeStats && (
             <div className="mt-5 border-t border-border/80 pt-4">
-              <div className="flex items-center justify-between gap-2">
-                <p className="font-mono text-xs font-semibold text-muted-foreground">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="min-w-0 truncate font-mono text-xs font-semibold text-muted-foreground">
                   Synced Stats · @{profile.leetcodeUsername}
                 </p>
                 <button
                   type="button"
                   disabled={syncBusy}
                   onClick={() => void handleSync()}
-                  className="inline-flex items-center gap-1 rounded-[3px] border border-border px-2.5 py-1 font-mono text-[13px] text-foreground hover:border-accent cursor-pointer disabled:opacity-60"
+                  className="inline-flex min-h-10 shrink-0 items-center gap-1 rounded-[3px] border border-border px-2.5 py-1 font-mono text-xs text-foreground hover:border-accent cursor-pointer disabled:opacity-60 sm:min-h-8 sm:text-[13px]"
                 >
                   <RefreshCw className={`size-3 ${syncBusy ? "animate-spin" : ""}`} aria-hidden="true" />
                   {syncBusy ? "Syncing..." : "Sync Last 20 ACs"}
                 </button>
               </div>
 
-              <div className="mt-3 grid grid-cols-4 gap-2 text-center font-mono">
+              <div className="mt-3 grid grid-cols-2 gap-2 text-center font-mono sm:grid-cols-4">
                 <div className="border border-border/80 bg-background/50 p-2.5">
                   <p className="text-xs text-[var(--success-ink)]">EASY</p>
                   <p className="mt-0.5 text-lg font-bold text-foreground tabular-nums">
@@ -257,7 +257,7 @@ export function StudentLeetCodePanel() {
         </section>
       </div>
 
-      <section className="editorial-panel border p-5">
+      <section className="editorial-panel min-w-0 border p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/80 pb-4">
           <div>
             <p className="font-mono text-[13px] font-semibold text-path-accent">
@@ -274,7 +274,7 @@ export function StudentLeetCodePanel() {
                 key={t}
                 type="button"
                 onClick={() => setTrackFilter(t)}
-                className={`rounded-[3px] border px-2.5 py-1 font-mono text-xs uppercase cursor-pointer ${
+                className={`min-h-10 rounded-[3px] border px-3 py-1 font-mono text-xs uppercase cursor-pointer sm:min-h-8 sm:px-2.5 ${
                   trackFilter === t
                     ? "border-accent bg-[var(--coral-bg)] text-foreground"
                     : "border-border text-muted-foreground"
@@ -323,7 +323,7 @@ export function StudentLeetCodePanel() {
                       )}
                     </div>
 
-                    <div className="flex flex-col items-end gap-2">
+                    <div className="flex flex-col items-start gap-2 sm:items-end">
                       {completion ? (
                         <span className="inline-flex items-center gap-1 rounded-[3px] border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1 font-mono text-xs font-semibold text-[var(--success-ink)]">
                           <CheckCircle2 className="size-3" aria-hidden="true" />
@@ -338,7 +338,7 @@ export function StudentLeetCodePanel() {
                           href={`https://leetcode.com/problems/${slug}/`}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1 rounded-[3px] border border-border px-2.5 py-1 font-mono text-[13px] text-path-accent hover:border-accent"
+                          className="inline-flex min-h-10 items-center gap-1 rounded-[3px] border border-border px-2.5 py-1 font-mono text-xs text-path-accent hover:border-accent sm:min-h-8 sm:text-[13px]"
                         >
                           Solve on LeetCode <ExternalLink className="size-3" aria-hidden="true" />
                         </a>
@@ -348,7 +348,7 @@ export function StudentLeetCodePanel() {
                             onClick={() =>
                               sandboxExpanded ? setSandboxOpenId(null) : openSandbox(item)
                             }
-                            className="inline-flex items-center gap-1 rounded-[3px] border border-border px-2.5 py-1 font-mono text-[13px] text-foreground hover:border-accent cursor-pointer"
+                            className="inline-flex min-h-10 items-center gap-1 rounded-[3px] border border-border px-2.5 py-1 font-mono text-xs text-foreground hover:border-accent cursor-pointer sm:min-h-8 sm:text-[13px]"
                           >
                             <Code2 className="size-3" aria-hidden="true" />
                             {sandboxExpanded ? "Close Runner" : "Verify Older Solve"}
@@ -367,17 +367,17 @@ export function StudentLeetCodePanel() {
                         value={sandboxCode}
                         onChange={(e) => setSandboxCode(e.target.value)}
                         spellCheck={false}
-                        className="h-44 w-full bg-[var(--terminal-surface)] p-3 font-mono text-sm text-[var(--terminal-ink)] outline-none"
+                        className="h-44 w-full overflow-x-auto whitespace-pre bg-[var(--terminal-surface)] p-3 font-mono text-base text-[var(--terminal-ink)] outline-none sm:text-sm"
                       />
-                      <div className="mt-2 flex items-center justify-between gap-2">
-                        <div className="font-mono text-[13px]">
+                      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                        <div className="min-w-0 font-mono text-[13px]">
                           {sandboxResult && !sandboxResult.compileError && (
                             <span className={sandboxResult.allPassed ? "text-[var(--success-ink)]" : "text-path-accent"}>
                               {sandboxResult.passedCount}/{sandboxResult.totalCount} cases passed
                             </span>
                           )}
                           {sandboxResult?.compileError && (
-                            <span className="text-path-accent">{sandboxResult.compileError}</span>
+                            <span className="break-words text-path-accent">{sandboxResult.compileError}</span>
                           )}
                         </div>
                         <Button

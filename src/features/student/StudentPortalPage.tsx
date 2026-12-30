@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from "react"
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react"
 import { useLocation, useNavigate } from "react-router-dom"
 import {
   ArrowRight,
@@ -7,6 +7,7 @@ import {
   Calendar,
   Check,
   CheckCircle2,
+  Code2,
   Copy,
   ExternalLink,
   KeyRound,
@@ -39,12 +40,15 @@ export function StudentPortalPage() {
   const navigate = useNavigate()
   const { profile } = useAuth()
   const {
+    cohorts,
     diagnostics,
     verifiedTopicIds,
     oaSubmissions,
     projectSubmissions,
-    scheduledOas,
     oaProblems,
+    lessons,
+    completedLessonIds,
+    leetcodeAssignments,
     leetcodeCompletions,
     batchSessions,
     sessionAttendance,
@@ -62,7 +66,45 @@ export function StudentPortalPage() {
   const [sessionFeedback, setSessionFeedback] = useState<Record<string, { ok: boolean; msg: string }>>({})
   const [inviteInput, setInviteInput] = useState("")
   const [inviteStatus, setInviteStatus] = useState<{ ok: boolean; message: string } | null>(null)
+  const [showChangeBatch, setShowChangeBatch] = useState(false)
   const [copiedTranscript, setCopiedTranscript] = useState(false)
+  const [qrCheckInNotice, setQrCheckInNotice] = useState<{ ok: boolean; msg: string } | null>(null)
+  const handledQrRef = useRef(false)
+  const { search } = useLocation()
+
+  // Auto check-in when student scans the Mentor's rotating projector QR link (/portal?checkIn=...&c=...)
+  useEffect(() => {
+    if (handledQrRef.current || !profile) return
+    const params = new URLSearchParams(search)
+    const checkInSessId = params.get("checkIn")
+    const checkInCode = params.get("c")
+    if (!checkInSessId || !checkInCode) return
+    handledQrRef.current = true
+    void checkInSessionAttendance(checkInSessId, checkInCode).then((res) => {
+      setQrCheckInNotice({ ok: res.ok, msg: res.message })
+      navigate("/portal", { replace: true })
+    })
+  }, [search, profile, checkInSessionAttendance, navigate])
+
+  const nextLessonToResume = useMemo(
+    () => lessons.find((l) => !completedLessonIds.has(l.id)) ?? lessons[0],
+    [lessons, completedLessonIds],
+  )
+
+  const completedLeetCodeIds = useMemo(
+    () => new Set(leetcodeCompletions.map((c) => c.assignmentId)),
+    [leetcodeCompletions],
+  )
+
+  const problemTitleById = useMemo(() => {
+    const map = new Map<string, string>()
+    for (const p of OA_PROBLEMS) map.set(p.id, p.title)
+    for (const p of oaProblems) map.set(p.id, p.title)
+    return map
+  }, [oaProblems])
+
+  const linkedCohort = cohorts[0]
+  const isCohortLinked = Boolean(profile?.cohortId || profile?.inviteCode)
 
   const totalProblemCount = useMemo(() => {
     const seen = new Set(oaProblems.map((p) => p.id))
@@ -81,7 +123,10 @@ export function StudentPortalPage() {
     e.preventDefault()
     const outcome = await redeemInviteCode(inviteInput)
     setInviteStatus(outcome)
-    if (outcome.ok) setInviteInput("")
+    if (outcome.ok) {
+      setInviteInput("")
+      setShowChangeBatch(false)
+    }
   }
 
   async function handleCapstoneSubmit(e: FormEvent) {
@@ -181,74 +226,74 @@ export function StudentPortalPage() {
     >
 
       {activeTab === "overview" && (
-        <div className="grid gap-5">
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <div className="editorial-panel border p-5">
-              <p className="font-mono text-[13px] text-muted-foreground">
+        <div className="grid min-w-0 grid-cols-1 gap-4 sm:gap-5">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+            <div className="editorial-panel min-w-0 border p-3.5 sm:p-5">
+              <p className="font-mono text-xs text-muted-foreground sm:text-[13px]">
                 Diagnostic Readiness
               </p>
-              <p className="mt-2 font-display text-4xl text-foreground tabular-nums">
+              <p className="mt-1.5 font-display text-3xl text-foreground tabular-nums sm:mt-2 sm:text-4xl">
                 {latestDiagScore !== null ? `${latestDiagScore}%` : "—"}
               </p>
               {latestDiag?.readinessBand && (
-                <p className="mt-1 font-mono text-xs text-muted-foreground tabular-nums">
+                <p className="mt-1 truncate font-mono text-[11px] text-muted-foreground tabular-nums sm:text-xs">
                   {latestDiag.readinessBand}
                   {typeof latestDiag.estimatedWeeks === "number"
                     ? latestDiag.estimatedWeeks === 0
-                      ? " · Ready now"
-                      : ` · ~${latestDiag.estimatedWeeks} wks prep`
+                      ? " · Ready"
+                      : ` · ~${latestDiag.estimatedWeeks}w`
                     : ""}
                 </p>
               )}
               <button
                 type="button"
                 onClick={() => navigate("/diagnostic")}
-                className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-path-accent hover:underline cursor-pointer"
+                className="mt-2 inline-flex min-h-9 items-center gap-1 text-left text-xs font-medium text-path-accent hover:underline cursor-pointer sm:mt-3 sm:text-sm"
               >
-                {latestDiagScore !== null ? "Retake diagnostic" : "Take adaptive diagnostic"}{" "}
-                <ArrowRight className="size-3" aria-hidden="true" />
+                {latestDiagScore !== null ? "Retake" : "Take diagnostic"}{" "}
+                <ArrowRight className="size-3 shrink-0" aria-hidden="true" />
               </button>
             </div>
 
-            <div className="editorial-panel border p-5">
-              <p className="font-mono text-[13px] text-muted-foreground">
-                Verified Roadmap Topics
+            <div className="editorial-panel min-w-0 border p-3.5 sm:p-5">
+              <p className="font-mono text-xs text-muted-foreground sm:text-[13px]">
+                Verified Topics
               </p>
-              <p className="mt-2 font-display text-4xl text-foreground tabular-nums">
+              <p className="mt-1.5 font-display text-3xl text-foreground tabular-nums sm:mt-2 sm:text-4xl">
                 {verifiedTopicIds.size}
-                <span className="text-lg text-muted-foreground">/{totalTopicsAllTracks}</span>
+                <span className="text-base text-muted-foreground sm:text-lg">/{totalTopicsAllTracks}</span>
               </p>
               <button
                 type="button"
                 onClick={() => navigate("/portal/roadmap")}
-                className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-path-accent hover:underline cursor-pointer"
+                className="mt-2 inline-flex min-h-9 items-center gap-1 text-left text-xs font-medium text-path-accent hover:underline cursor-pointer sm:mt-3 sm:text-sm"
               >
-                Verify more topics <ArrowRight className="size-3" aria-hidden="true" />
+                Verify more <ArrowRight className="size-3 shrink-0" aria-hidden="true" />
               </button>
             </div>
 
-            <div className="editorial-panel border p-5">
-              <p className="font-mono text-[13px] text-muted-foreground">
-                Coding Tests Solved
+            <div className="editorial-panel min-w-0 border p-3.5 sm:p-5">
+              <p className="font-mono text-xs text-muted-foreground sm:text-[13px]">
+                Coding Tests
               </p>
-              <p className="mt-2 font-display text-4xl text-foreground tabular-nums">
+              <p className="mt-1.5 font-display text-3xl text-foreground tabular-nums sm:mt-2 sm:text-4xl">
                 {passedOaCount}
-                <span className="text-lg text-muted-foreground">/{totalProblemCount}</span>
+                <span className="text-base text-muted-foreground sm:text-lg">/{totalProblemCount}</span>
               </p>
               <button
                 type="button"
                 onClick={() => navigate("/portal/assessments")}
-                className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-path-accent hover:underline cursor-pointer"
+                className="mt-2 inline-flex min-h-9 items-center gap-1 text-left text-xs font-medium text-path-accent hover:underline cursor-pointer sm:mt-3 sm:text-sm"
               >
-                Open Coding Tests <ArrowRight className="size-3" aria-hidden="true" />
+                Open tests <ArrowRight className="size-3 shrink-0" aria-hidden="true" />
               </button>
             </div>
 
-            <div className="editorial-panel border p-5">
-              <p className="font-mono text-[13px] text-muted-foreground">
+            <div className="editorial-panel min-w-0 border p-3.5 sm:p-5">
+              <p className="font-mono text-xs text-muted-foreground sm:text-[13px]">
                 LeetCode Solved
               </p>
-              <p className="mt-2 font-display text-4xl text-foreground tabular-nums">
+              <p className="mt-1.5 font-display text-3xl text-foreground tabular-nums sm:mt-2 sm:text-4xl">
                 {profile?.leetcodeVerified
                   ? Math.max(profile.leetcodeStats?.total ?? 0, leetcodeCompletions.length)
                   : leetcodeCompletions.length}
@@ -256,16 +301,16 @@ export function StudentPortalPage() {
               <button
                 type="button"
                 onClick={() => navigate("/portal/leetcode")}
-                className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-path-accent hover:underline cursor-pointer"
+                className="mt-2 inline-flex min-h-9 items-center gap-1 text-left text-xs font-medium text-path-accent hover:underline cursor-pointer sm:mt-3 sm:text-sm"
               >
-                Open LeetCode Tracker <ArrowRight className="size-3" aria-hidden="true" />
+                Open tracker <ArrowRight className="size-3 shrink-0" aria-hidden="true" />
               </button>
             </div>
           </div>
 
-          <div className="grid gap-5 lg:grid-cols-2">
-            <section className="editorial-panel border p-5">
-              <div className="flex items-center justify-between gap-2">
+          <div className="grid min-w-0 gap-4 sm:gap-5 xl:grid-cols-2">
+            <section className="editorial-panel min-w-0 border p-4 sm:p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5">
                   <Calendar className="size-4 text-path-accent" aria-hidden="true" />
                   <h2 className="font-display text-[28px] sm:text-3xl text-foreground">
@@ -276,6 +321,19 @@ export function StudentPortalPage() {
                   {attendancePct}%
                 </span>
               </div>
+
+              {qrCheckInNotice && (
+                <div
+                  role="status"
+                  className={`mt-3 border px-3 py-2 font-mono text-xs ${
+                    qrCheckInNotice.ok
+                      ? "border-emerald-500/40 bg-emerald-500/10 text-[var(--success-ink)]"
+                      : "border-accent/45 bg-[var(--coral-bg)] text-path-accent"
+                  }`}
+                >
+                  {qrCheckInNotice.msg}
+                </div>
+              )}
 
               {batchSessions.length === 0 ? (
                 <p className="mt-3 text-sm text-muted-foreground">
@@ -300,19 +358,19 @@ export function StudentPortalPage() {
                               <CheckCircle2 className="size-3" aria-hidden="true" /> {marked.status}
                             </span>
                           ) : sess.active ? (
-                            <div className="flex items-center gap-1.5">
+                            <div className="flex w-full flex-wrap items-center gap-1.5 sm:w-auto">
                               <input
                                 value={sessionCodes[sess.id] ?? ""}
                                 onChange={(e) =>
                                   setSessionCodes((prev) => ({ ...prev, [sess.id]: e.target.value }))
                                 }
-                                placeholder="6-char code"
-                                className="form-control w-28 py-1 font-mono text-[13px] uppercase"
+                                placeholder="Live 6-char code"
+                                className="form-control min-h-10 min-w-0 flex-1 py-1.5 font-mono text-[13px] uppercase sm:w-28 sm:flex-none"
                               />
                               <Button
                                 type="button"
                                 size="sm"
-                                className="cursor-pointer"
+                                className="shrink-0 cursor-pointer"
                                 onClick={async () => {
                                   const res = await checkInSessionAttendance(
                                     sess.id,
@@ -344,11 +402,11 @@ export function StudentPortalPage() {
               )}
             </section>
 
-            <section className="editorial-panel border p-5">
-              <div className="flex items-center justify-between gap-2">
+            <section className="editorial-panel min-w-0 border p-4 sm:p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5">
                   <Award className="size-4 text-path-accent" aria-hidden="true" />
-                  <h2 className="font-display text-[28px] sm:text-3xl text-foreground">
+                  <h2 className="font-display text-2xl text-foreground sm:text-3xl">
                     Certificates
                   </h2>
                   <span className="border border-border bg-secondary/40 px-2 py-0.5 font-mono text-xs font-semibold text-foreground tabular-nums">
@@ -359,10 +417,10 @@ export function StudentPortalPage() {
                   <button
                     type="button"
                     onClick={copyTranscriptLink}
-                    className="inline-flex items-center gap-1 font-mono text-[13px] text-path-accent hover:underline cursor-pointer"
+                    className="inline-flex min-h-10 max-w-full items-center gap-1 break-all text-left font-mono text-xs text-path-accent hover:underline cursor-pointer sm:text-[13px]"
                   >
-                    {copiedTranscript ? <Check className="size-3" /> : <Copy className="size-3" />}
-                    {copiedTranscript ? "Copied Link" : `/verify/${transcriptHandle}`}
+                    {copiedTranscript ? <Check className="size-3 shrink-0" /> : <Copy className="size-3 shrink-0" />}
+                    <span className="truncate">{copiedTranscript ? "Copied Link" : `/verify/${transcriptHandle}`}</span>
                   </button>
                 )}
               </div>
@@ -400,72 +458,107 @@ export function StudentPortalPage() {
             </section>
           </div>
 
-          <div className="grid gap-5 xl:grid-cols-[1.35fr_0.65fr]">
-            <div className="grid gap-5">
-              <section className="editorial-panel border p-6">
-                <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <h2 className="font-display text-[28px] sm:text-3xl text-foreground">
-                      Scheduled OAs
+          <div className="grid min-w-0 gap-5 xl:grid-cols-[1.35fr_0.65fr]">
+            <div className="grid min-w-0 grid-cols-1 gap-5">
+              <section className="editorial-panel min-w-0 border p-4 sm:p-6">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <h2 className="font-display text-2xl text-foreground sm:text-3xl">
+                      Assigned LeetCode
                     </h2>
+                    {leetcodeAssignments.length > 0 && (
+                      <span className="font-mono text-xs text-muted-foreground tabular-nums">
+                        {completedLeetCodeIds.size}/{leetcodeAssignments.length} solved
+                      </span>
+                    )}
                   </div>
                   <button
                     type="button"
-                    onClick={() => navigate("/portal/assessments")}
-                    className="text-sm font-medium text-path-accent hover:underline cursor-pointer"
+                    onClick={() => navigate("/portal/leetcode")}
+                    className="inline-flex min-h-10 items-center text-sm font-medium text-path-accent hover:underline cursor-pointer"
                   >
-                    Open Simulator →
+                    Open Sheet →
                   </button>
                 </div>
 
-                {scheduledOas.length === 0 ? (
+                {leetcodeAssignments.length === 0 ? (
                   <EmptyState
-                    icon={Award}
-                    title="No scheduled OAs"
-                    help="Practice anytime with the built-in OA Problem Bank inside the simulator."
+                    icon={Code2}
+                    title="No LeetCode assigned yet"
+                    help="Mentor-assigned problems appear here once posted for your cohort."
+                    action={
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => navigate("/portal/leetcode")}
+                        className="cursor-pointer"
+                      >
+                        Open LeetCode Tracker
+                      </Button>
+                    }
                     className="mt-4 py-5"
                   />
                 ) : (
                   <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                    {scheduledOas.map((oa) => (
-                      <div
-                        key={oa.id}
-                        className="flex flex-wrap items-center justify-between gap-3 border border-border/80 bg-background/50 p-4"
-                      >
-                        <div className="min-w-0">
-                          <p className="font-mono text-[13px] text-path-accent">
-                            {oa.tier} · {oa.durationMinutes} min
-                          </p>
-                          <p className="mt-1 text-sm font-semibold text-foreground">{oa.title}</p>
-                        </div>
-                        <Button
-                          type="button"
-                          size="sm"
-                          onClick={() => navigate("/portal/assessments")}
-                          className="cursor-pointer shrink-0"
+                    {leetcodeAssignments.map((item) => {
+                      const solved = completedLeetCodeIds.has(item.id)
+                      const diffClass =
+                        item.difficulty === "Easy"
+                          ? "text-[var(--success-ink)]"
+                          : item.difficulty === "Hard"
+                            ? "text-path-accent"
+                            : "text-[var(--svg-blue-ink)]"
+                      return (
+                        <div
+                          key={item.id}
+                          className="flex flex-wrap items-center justify-between gap-3 border border-border/80 bg-background/50 p-4"
                         >
-                          Start Round <ArrowRight className="size-3.5" aria-hidden="true" />
-                        </Button>
-                      </div>
-                    ))}
+                          <div className="min-w-0">
+                            <p className="flex flex-wrap items-center gap-2 font-mono text-xs">
+                              <span className={diffClass}>{item.difficulty}</span>
+                              {item.dueDate && (
+                                <span className="text-muted-foreground">· {item.dueDate}</span>
+                              )}
+                              {solved && (
+                                <span className="inline-flex items-center gap-1 text-[var(--success-ink)]">
+                                  <CheckCircle2 className="size-3" aria-hidden="true" /> Solved
+                                </span>
+                              )}
+                            </p>
+                            <p className="mt-1 truncate text-sm font-semibold text-foreground">
+                              {item.title}
+                            </p>
+                          </div>
+                          <a
+                            href={`https://leetcode.com/problems/${item.slug}/`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-[4px] border border-border px-2.5 py-1 text-xs font-medium text-foreground hover:border-accent hover:text-path-accent"
+                          >
+                            Solve <ExternalLink className="size-3" aria-hidden="true" />
+                          </a>
+                        </div>
+                      )
+                    })}
                   </div>
                 )}
               </section>
 
-              <section className="editorial-panel border p-6">
-                <div className="flex items-center justify-between gap-2">
-                  <div>
+              <section className="editorial-panel min-w-0 border p-4 sm:p-6">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="min-w-0">
                     <p className="font-mono text-[13px] font-semibold text-path-accent">
                       Curriculum Tracks
                     </p>
-                    <h2 className="mt-1 font-display text-[28px] sm:text-3xl text-foreground">
+                    <h2 className="mt-1 font-display text-2xl text-foreground sm:text-3xl">
                       Roadmap Verification Progress
                     </h2>
                   </div>
                   <button
                     type="button"
                     onClick={() => navigate("/portal/roadmap")}
-                    className="text-sm font-medium text-path-accent hover:underline cursor-pointer"
+                    className="inline-flex min-h-10 shrink-0 items-center text-sm font-medium text-path-accent hover:underline cursor-pointer"
                   >
                     All stages →
                   </button>
@@ -512,49 +605,162 @@ export function StudentPortalPage() {
               </section>
             </div>
 
-            <div className="flex flex-col gap-5">
-              <section className="editorial-panel border p-5">
-                <div className="flex items-center gap-2">
-                  <h2 className="font-display text-[28px] sm:text-3xl text-foreground">
-                    Link College Batch
-                  </h2>
-                  <InfoTip label="Invite code help">
-                    Use the invite code issued by your college TPO or SMK Admin to attach scores to your cohort.
-                  </InfoTip>
-                </div>
-
-                {profile?.inviteCode && (
-                  <div className="mt-3 border border-emerald-500/40 bg-emerald-500/10 px-3.5 py-2 font-mono text-sm text-foreground">
-                    Linked Cohort: <strong className="text-[var(--success-ink)]">{profile.inviteCode}</strong>
+            <div className="flex min-w-0 flex-col gap-5">
+              {!isCohortLinked || showChangeBatch ? (
+                <section className="editorial-panel min-w-0 border p-4 sm:p-5">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <h2 className="font-display text-2xl text-foreground sm:text-3xl">
+                        {isCohortLinked ? "Switch College Batch" : "Link College Batch"}
+                      </h2>
+                      <InfoTip label="Invite code help">
+                        Use the invite code issued by your college TPO or SMK Admin to attach scores to your cohort.
+                      </InfoTip>
+                    </div>
+                    {isCohortLinked && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowChangeBatch(false)
+                          setInviteStatus(null)
+                        }}
+                        className="font-mono text-xs text-muted-foreground hover:text-foreground cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                    )}
                   </div>
-                )}
 
-                <form onSubmit={handleRedeemInvite} className="mt-4 flex flex-col gap-2.5 sm:flex-row">
-                  <label htmlFor="cohort-invite-code" className="sr-only">
-                    College batch invite code
-                  </label>
-                  <input
-                    id="cohort-invite-code"
-                    value={inviteInput}
-                    onChange={(e) => setInviteInput(e.target.value)}
-                    placeholder="e.g. SMK-CSE-2026"
-                    className="form-control flex-1 py-2 font-mono text-sm uppercase"
-                  />
-                  <Button type="submit" className="cursor-pointer shrink-0">
-                    <KeyRound className="size-3.5" aria-hidden="true" /> Join Batch
-                  </Button>
-                </form>
+                  <form onSubmit={handleRedeemInvite} className="mt-4 flex flex-col gap-2.5 sm:flex-row xl:flex-col 2xl:flex-row">
+                    <label htmlFor="cohort-invite-code" className="sr-only">
+                      College batch invite code
+                    </label>
+                    <input
+                      id="cohort-invite-code"
+                      value={inviteInput}
+                      onChange={(e) => setInviteInput(e.target.value)}
+                      placeholder="e.g. SMK-CSE-2026"
+                      className="form-control min-h-10 min-w-0 flex-1 py-2 font-mono text-sm uppercase"
+                    />
+                    <Button type="submit" className="w-full shrink-0 cursor-pointer sm:w-auto xl:w-full 2xl:w-auto">
+                      <KeyRound className="size-3.5" aria-hidden="true" /> Join Batch
+                    </Button>
+                  </form>
 
-                {inviteStatus && (
-                  <p
-                    className={`mt-3 text-sm font-medium ${inviteStatus.ok ? "text-[var(--success-ink)]" : "text-path-accent"
-                      }`}
-                    role="status"
-                  >
-                    {inviteStatus.message}
-                  </p>
-                )}
-              </section>
+                  {inviteStatus && (
+                    <p
+                      className={`mt-3 text-sm font-medium ${inviteStatus.ok ? "text-[var(--success-ink)]" : "text-path-accent"
+                        }`}
+                      role="status"
+                    >
+                      {inviteStatus.message}
+                    </p>
+                  )}
+                </section>
+              ) : (
+                <section className="editorial-panel min-w-0 border p-4 sm:p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="font-display text-2xl text-foreground sm:text-3xl">
+                      Course Lessons
+                    </h2>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        navigate(
+                          nextLessonToResume
+                            ? `/portal/learn?lesson=${encodeURIComponent(nextLessonToResume.id)}`
+                            : "/portal/learn",
+                        )
+                      }
+                      className="inline-flex min-h-9 items-center text-sm font-medium text-path-accent hover:underline cursor-pointer"
+                    >
+                      {nextLessonToResume && !completedLessonIds.has(nextLessonToResume.id)
+                        ? "Resume →"
+                        : "Open Lessons →"}
+                    </button>
+                  </div>
+
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border border-emerald-500/35 bg-emerald-500/10 px-3 py-2 font-mono text-xs">
+                    <span className="min-w-0 truncate text-foreground">
+                      <span className="text-[var(--success-ink)]">●</span>{" "}
+                      {linkedCohort
+                        ? `${linkedCohort.collegeName} — ${linkedCohort.name}`
+                        : profile?.inviteCode}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setShowChangeBatch(true)}
+                      className="shrink-0 text-muted-foreground hover:text-foreground cursor-pointer"
+                    >
+                      Change
+                    </button>
+                  </div>
+
+                  <div className="mt-3">
+                    <div className="flex items-center justify-between font-mono text-xs text-muted-foreground">
+                      <span>Progress</span>
+                      <span className="tabular-nums">
+                        {completedLessonIds.size}/{lessons.length} completed
+                      </span>
+                    </div>
+                    <div className="mt-1.5 h-1.5 w-full bg-border/50">
+                      <div
+                        className="h-full bg-emerald-500 transition-[width]"
+                        style={{
+                          width: `${
+                            lessons.length > 0
+                              ? Math.round((completedLessonIds.size / lessons.length) * 100)
+                              : 0
+                          }%`,
+                        }}
+                      />
+                    </div>
+                  </div>
+
+                  {lessons.length === 0 ? (
+                    <p className="mt-3 text-sm text-muted-foreground">
+                      No lessons published yet.
+                    </p>
+                  ) : (
+                    <div className="mt-3 grid gap-2">
+                      {lessons.slice(0, 3).map((lesson) => {
+                        const done = completedLessonIds.has(lesson.id)
+                        return (
+                          <button
+                            key={lesson.id}
+                            type="button"
+                            onClick={() => navigate(`/portal/learn?lesson=${encodeURIComponent(lesson.id)}`)}
+                            className="flex items-center justify-between gap-2 border border-border/75 bg-background/50 px-3 py-2 text-left text-sm transition-colors hover:border-accent cursor-pointer"
+                          >
+                            <div className="min-w-0">
+                              <p className="truncate font-semibold text-foreground">{lesson.title}</p>
+                              <div className="mt-0.5 flex flex-wrap items-center gap-1.5 font-mono text-[11px] text-muted-foreground">
+                                <span>{lesson.programSlug}</span>
+                                {lesson.documentUrl && (
+                                  <span className="rounded-[2px] border border-accent/40 bg-[var(--coral-bg)] px-1 text-path-accent">
+                                    {(lesson.documentKind ?? "pdf").toUpperCase()}
+                                  </span>
+                                )}
+                                {lesson.videoUrl && (
+                                  <span className="rounded-[2px] border border-blue-500/40 bg-blue-500/10 px-1 text-[var(--svg-blue-ink)]">
+                                    VIDEO
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                            {done && (
+                              <CheckCircle2
+                                className="size-3.5 shrink-0 text-[var(--success-ink)]"
+                                aria-hidden="true"
+                              />
+                            )}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  )}
+                </section>
+              )}
 
               <section className="editorial-panel flex-1 border p-6">
                 <p className="font-mono text-[13px] font-semibold text-path-accent">
@@ -591,13 +797,15 @@ export function StudentPortalPage() {
                         className="flex items-center justify-between gap-2 border border-border/75 bg-background/50 px-3 py-2.5 text-sm"
                       >
                         <div className="min-w-0">
-                          <p className="truncate font-semibold text-foreground">{sub.problemId}</p>
+                          <p className="truncate font-semibold text-foreground">
+                            {problemTitleById.get(sub.problemId) ?? sub.problemId}
+                          </p>
                           <p className="font-mono text-[13px] text-muted-foreground">
                             {sub.language} · {sub.passedCount}/{sub.totalCount} cases
                           </p>
                         </div>
                         <span
-                          className={`font-mono text-[13px] font-semibold uppercase ${sub.status === "passed" ? "text-[var(--success-ink)]" : "text-path-accent"
+                          className={`shrink-0 whitespace-nowrap font-mono text-xs font-semibold uppercase ${sub.status === "passed" ? "text-[var(--success-ink)]" : "text-path-accent"
                             }`}
                         >
                           {sub.status}
@@ -613,7 +821,7 @@ export function StudentPortalPage() {
                           <p className="truncate font-semibold text-foreground">{proj.title}</p>
                           <p className="font-mono text-[13px] text-muted-foreground">Capstone</p>
                         </div>
-                        <span className="font-mono text-[13px] font-semibold uppercase text-[var(--svg-blue-ink)]">
+                        <span className="shrink-0 whitespace-nowrap font-mono text-xs font-semibold uppercase text-[var(--svg-blue-ink)]">
                           {proj.status.replace("_", " ")}
                         </span>
                       </div>
@@ -633,29 +841,29 @@ export function StudentPortalPage() {
       {activeTab === "assessments" && <CodingTestsDashboard />}
 
       {activeTab === "roadmap" && (
-        <div className="grid gap-5 xl:grid-cols-2">
+        <div className="grid min-w-0 gap-4 sm:gap-5 xl:grid-cols-2">
           {programs.map((prog) => {
             const allTopics = prog.stages.flatMap((s) => s.topics)
             const verified = allTopics.filter((t) => verifiedTopicIds.has(t.id)).length
             const pct = allTopics.length > 0 ? Math.round((verified / allTopics.length) * 100) : 0
 
             return (
-              <section key={prog.slug} className="editorial-panel flex flex-col justify-between border p-6">
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-[13px] font-semibold text-path-accent">
+              <section key={prog.slug} className="editorial-panel flex min-w-0 flex-col justify-between border p-4 sm:p-6">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                    <span className="min-w-0 font-mono text-xs font-semibold text-path-accent sm:text-[13px]">
                       {prog.code} · {prog.duration}
                     </span>
-                    <span className="font-mono text-sm font-semibold text-foreground tabular-nums">
-                      {verified} / {allTopics.length} verified ({pct}%)
+                    <span className="shrink-0 whitespace-nowrap font-mono text-xs font-semibold text-foreground tabular-nums sm:text-sm">
+                      {verified}/{allTopics.length} verified ({pct}%)
                     </span>
                   </div>
-                  <h2 className="mt-2 font-display text-3xl text-foreground">{prog.name}</h2>
+                  <h2 className="mt-2 font-display text-2xl text-foreground sm:text-3xl">{prog.name}</h2>
                   <div className="mt-3 h-2 w-full bg-border/50">
                     <div className="h-full bg-emerald-500 transition-[width]" style={{ width: `${pct}%` }} />
                   </div>
 
-                  <div className="mt-4 grid gap-2 sm:grid-cols-2">
+                  <div className="mt-4 grid min-w-0 gap-2 sm:grid-cols-2">
                     {prog.stages.map((st, idx) => {
                       const stVerified = st.topics.filter((t) => verifiedTopicIds.has(t.id)).length
                       return (
@@ -666,9 +874,9 @@ export function StudentPortalPage() {
                             e.preventDefault()
                             navigate(`/programs/${prog.slug}#${st.id}`)
                           }}
-                          className="flex items-center justify-between gap-2 border border-border/70 bg-background/45 px-3 py-2 text-sm transition-colors hover:border-accent"
+                          className="flex min-h-11 min-w-0 items-center justify-between gap-2 border border-border/70 bg-background/45 px-3 py-2 text-sm transition-colors hover:border-accent sm:min-h-0"
                         >
-                          <span className="truncate font-medium text-foreground">
+                          <span className="min-w-0 truncate font-medium text-foreground">
                             {String(idx + 1).padStart(2, "0")}. {st.title}
                           </span>
                           <span className="shrink-0 font-mono text-[13px] text-muted-foreground tabular-nums">
@@ -685,9 +893,9 @@ export function StudentPortalPage() {
                     type="button"
                     size="sm"
                     onClick={() => navigate(`/programs/${prog.slug}`)}
-                    className="cursor-pointer"
+                    className="w-full cursor-pointer sm:w-auto"
                   >
-                    Open {prog.shortName} Roadmap &amp; Verify Checks{" "}
+                    Open {prog.shortName} Roadmap{" "}
                     <ArrowUpRight className="size-3.5" aria-hidden="true" />
                   </Button>
                 </div>
@@ -698,8 +906,8 @@ export function StudentPortalPage() {
       )}
 
       {activeTab === "projects" && (
-        <div className="grid gap-5 xl:grid-cols-[0.95fr_1.05fr]">
-          <section className="editorial-panel border p-5">
+        <div className="grid min-w-0 gap-5 xl:grid-cols-[0.95fr_1.05fr]">
+          <section className="editorial-panel min-w-0 border p-4 sm:p-5">
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-display text-3xl text-foreground">
                 Submit Capstone
@@ -797,14 +1005,14 @@ export function StudentPortalPage() {
             </form>
           </section>
 
-          <section className="editorial-panel flex flex-col justify-between border p-6">
-            <div>
-              <div className="flex items-center justify-between gap-2">
-                <div>
+          <section className="editorial-panel flex min-w-0 flex-col justify-between border p-4 sm:p-6">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="min-w-0">
                   <p className="font-mono text-[13px] font-semibold text-path-accent">
                     Your Submissions
                   </p>
-                  <h2 className="mt-1 font-display text-3xl text-foreground">
+                  <h2 className="mt-1 font-display text-2xl text-foreground sm:text-3xl">
                     Rubric Review History
                   </h2>
                 </div>
@@ -812,7 +1020,7 @@ export function StudentPortalPage() {
                   <button
                     type="button"
                     onClick={() => navigate(`/verify/${transcriptHandle}`)}
-                    className="text-sm font-medium text-path-accent hover:underline cursor-pointer"
+                    className="inline-flex min-h-10 shrink-0 items-center text-sm font-medium text-path-accent hover:underline cursor-pointer"
                   >
                     Preview Transcript →
                   </button>

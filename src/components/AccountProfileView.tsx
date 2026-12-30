@@ -8,7 +8,7 @@ import { db } from "@/lib/firebase"
 import { getInitials } from "@/lib/utils"
 
 const INPUT_CLASS =
-  "w-full rounded-[4px] border border-border bg-background/80 px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground/70 outline-none transition-colors focus:border-accent"
+  "min-h-11 w-full min-w-0 rounded-[4px] border border-border bg-background/80 px-3 py-2 text-base text-foreground placeholder:text-muted-foreground/70 outline-none transition-colors focus:border-accent sm:min-h-10 sm:text-sm"
 
 const LABEL_CLASS = "mb-1.5 block text-[13px] font-medium text-muted-foreground"
 
@@ -78,7 +78,7 @@ export function AccountProfileView({
   }
 
   return (
-    <div className="grid gap-5">
+    <div className="grid min-w-0 grid-cols-1 gap-5">
       <section className="editorial-panel flex flex-wrap items-center justify-between gap-4 border p-5 sm:p-6">
         <div className="flex min-w-0 items-center gap-4">
           <div className="flex size-14 shrink-0 items-center justify-center rounded-[2px] bg-[var(--coral-fill)] font-mono text-xl font-semibold text-white">
@@ -113,13 +113,13 @@ export function AccountProfileView({
 
       {kpis && kpis.length > 0 && <KpiStrip items={kpis} />}
 
-      <div className="grid gap-5 xl:grid-cols-[1.2fr_0.8fr]">
-        <section className="editorial-panel border p-5 sm:p-6">
+      <div className="grid min-w-0 gap-5 xl:grid-cols-[1.2fr_0.8fr]">
+        <section className="editorial-panel min-w-0 border p-4 sm:p-6">
           <h2 className="border-b border-border/80 pb-3 font-display text-2xl text-foreground sm:text-[26px]">
             Account Details
           </h2>
-          <form onSubmit={(e) => void handleSave(e)} className="mt-5 grid gap-4 sm:grid-cols-2">
-            <div className="sm:col-span-2">
+          <form onSubmit={(e) => void handleSave(e)} className="mt-5 grid min-w-0 gap-4 sm:grid-cols-2">
+            <div className="min-w-0 sm:col-span-2">
               <label htmlFor="acct-name" className={LABEL_CLASS}>
                 Full Name *
               </label>
@@ -192,7 +192,7 @@ export function AccountProfileView({
           </form>
         </section>
 
-        <aside className="flex flex-col gap-4">
+        <aside className="flex min-w-0 flex-col gap-4">
           <section className="editorial-panel border p-5">
             <div className="flex items-center gap-2">
               <ShieldCheck className="size-4 text-path-accent" aria-hidden="true" />

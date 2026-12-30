@@ -19,12 +19,9 @@ export function MentorDashboardPage() {
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const {
-    cohorts,
     oaProblems,
-    scheduledOas,
     projectsForReview,
     createOaProblem,
-    publishOaAssessment,
     gradeCapstoneProject,
   } = useMentorData()
 
@@ -38,14 +35,9 @@ export function MentorDashboardPage() {
 
   const [statusNotice, setStatusNotice] = useState("")
 
-  const [oaTitle, setOaTitle] = useState("")
-  const [oaTier, setOaTier] = useState<"Service / Core IT" | "Product Engineering">(
+  const [probTier, setProbTier] = useState<"Service / Core IT" | "Product Engineering">(
     "Product Engineering",
   )
-  const [oaDuration, setOaDuration] = useState(45)
-  const [oaCohortId, setOaCohortId] = useState(cohorts[0]?.id ?? "")
-  const [selectedProblemIds, setSelectedProblemIds] = useState<string[]>([])
-
   const [probTitle, setProbTitle] = useState("")
   const [probDifficulty, setProbDifficulty] = useState<"Easy" | "Medium" | "Hard">("Medium")
   const [probStatement, setProbStatement] = useState("")
@@ -82,9 +74,9 @@ export function MentorDashboardPage() {
       flashNotice("Test Cases JSON is invalid. Check syntax.")
       return
     }
-    const id = await createOaProblem({
+    await createOaProblem({
       title: probTitle.trim(),
-      tier: oaTier,
+      tier: probTier,
       difficulty: probDifficulty,
       statement: probStatement.trim(),
       constraints: ["2 <= nums.length <= 10^5", "Target Complexity: O(N)"],
@@ -109,24 +101,9 @@ export function MentorDashboardPage() {
       testCasesJson: probTestsJson,
       published: true,
     })
-    setSelectedProblemIds((prev) => [...prev, id])
     setProbTitle("")
     setProbStatement("")
-    flashNotice("Custom OA coding problem saved & selected for publishing.")
-  }
-
-  async function handlePublishOa(e: FormEvent) {
-    e.preventDefault()
-    if (oaTitle.trim().length < 3) return
-    await publishOaAssessment({
-      title: oaTitle,
-      tier: oaTier,
-      durationMinutes: oaDuration,
-      cohortId: oaCohortId || cohorts[0]?.id || "all-cohorts",
-      problemIds: selectedProblemIds,
-    })
-    setOaTitle("")
-    flashNotice("Timed OA assessment published to Student Portal.")
+    flashNotice("Custom OA coding problem published to Problem Bank.")
   }
 
   async function handleGradeProject(
@@ -183,8 +160,8 @@ export function MentorDashboardPage() {
       {activeSection === "curriculum" && <MentorCurriculumPanel onNotice={flashNotice} />}
 
       {activeSection === "assessments" && (
-        <div className="grid gap-5 xl:grid-cols-[1.15fr_0.85fr]">
-          <section className="editorial-panel border p-5">
+        <div className="grid min-w-0 gap-5 xl:grid-cols-[1.15fr_0.85fr]">
+          <section className="editorial-panel min-w-0 border p-4 sm:p-5">
             <div className="flex items-center gap-2 font-mono text-[13px] font-semibold text-path-accent">
               <Terminal className="size-3.5" aria-hidden="true" />
               Dynamic Coding Problem Bank
@@ -194,19 +171,31 @@ export function MentorDashboardPage() {
             </h2>
 
             <form onSubmit={(e) => void handleCreateProblem(e)} className="mt-4 grid gap-3">
-              <div className="grid gap-3 sm:grid-cols-3">
-                <input
-                  value={probTitle}
-                  onChange={(e) => setProbTitle(e.target.value)}
-                  placeholder="Problem Title"
-                  className="form-control py-2 text-sm sm:col-span-2"
-                  required
-                />
+              <input
+                value={probTitle}
+                onChange={(e) => setProbTitle(e.target.value)}
+                placeholder="Problem Title"
+                className="form-control py-2 text-sm"
+                required
+              />
+              <div className="grid gap-3 sm:grid-cols-2">
+                <select
+                  value={probTier}
+                  onChange={(e) =>
+                    setProbTier(e.target.value as "Service / Core IT" | "Product Engineering")
+                  }
+                  aria-label="Problem tier"
+                  className="form-control py-2 text-sm"
+                >
+                  <option value="Service / Core IT">Service / Core IT</option>
+                  <option value="Product Engineering">Product Engineering</option>
+                </select>
                 <select
                   value={probDifficulty}
                   onChange={(e) =>
                     setProbDifficulty(e.target.value as "Easy" | "Medium" | "Hard")
                   }
+                  aria-label="Problem difficulty"
                   className="form-control py-2 text-sm"
                 >
                   <option value="Easy">Easy</option>
@@ -258,121 +247,36 @@ export function MentorDashboardPage() {
             </form>
           </section>
 
-          <section className="editorial-panel border p-5">
-            <p className="font-mono text-[13px] font-semibold text-path-accent">
-              Timed Assessment Publisher
-            </p>
-            <h2 className="mt-1 font-display text-[28px] sm:text-3xl text-foreground">
-              Publish OA Round
+          <section className="editorial-panel min-w-0 border p-4 sm:p-5">
+            <h2 className="font-display text-[28px] sm:text-3xl text-foreground">
+              Problem Bank ({oaProblems.length})
             </h2>
 
-            <form onSubmit={(e) => void handlePublishOa(e)} className="mt-4 grid gap-3">
-              <input
-                value={oaTitle}
-                onChange={(e) => setOaTitle(e.target.value)}
-                placeholder="OA Round Title (e.g. Week 4 DSA Mock)"
-                className="form-control py-2 text-sm"
-                required
-              />
-              <div className="grid gap-3 sm:grid-cols-2">
-                <select
-                  value={oaTier}
-                  onChange={(e) =>
-                    setOaTier(e.target.value as "Service / Core IT" | "Product Engineering")
-                  }
-                  className="form-control py-2 text-sm"
-                >
-                  <option value="Service / Core IT">Service / Core IT</option>
-                  <option value="Product Engineering">Product Engineering</option>
-                </select>
-                <input
-                  type="number"
-                  min={10}
-                  max={180}
-                  value={oaDuration}
-                  onChange={(e) => setOaDuration(Number(e.target.value) || 45)}
-                  className="form-control py-2 font-mono text-sm"
-                />
-              </div>
-              <select
-                value={oaCohortId}
-                onChange={(e) => setOaCohortId(e.target.value)}
-                className="form-control py-2 text-sm"
-              >
-                <option value="all-cohorts">All Active Cohorts</option>
-                {cohorts.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.collegeName} — {c.name}
-                  </option>
-                ))}
-              </select>
-
-              <Button type="submit" size="sm" className="cursor-pointer justify-self-start">
-                Publish OA Round
-              </Button>
-            </form>
-
-            <div className="mt-5 border-t border-border/80 pt-4">
-              <p className="font-mono text-xs text-muted-foreground">
-                Problem Bank ({oaProblems.length}) — toggle to attach
-              </p>
-              <div className="mt-2 grid max-h-40 gap-1.5 overflow-y-auto">
-                {oaProblems.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">No custom problems authored yet.</p>
-                ) : (
-                  oaProblems.map((prob) => {
-                    const checked = selectedProblemIds.includes(prob.id)
-                    return (
-                      <label
-                        key={prob.id}
-                        className="flex cursor-pointer items-center justify-between border border-border/75 bg-background/45 px-3 py-1.5 text-sm"
-                      >
-                        <span className="inline-flex items-center gap-2 truncate">
-                          <input
-                            type="checkbox"
-                            checked={checked}
-                            onChange={() =>
-                              setSelectedProblemIds((prev) =>
-                                checked ? prev.filter((id) => id !== prob.id) : [...prev, prob.id],
-                              )
-                            }
-                          />
-                          <span className="truncate text-foreground">{prob.title}</span>
-                        </span>
-                        <span className="font-mono text-xs text-muted-foreground">
-                          {prob.difficulty}
-                        </span>
-                      </label>
-                    )
-                  })
-                )}
-              </div>
-            </div>
-
-            <div className="mt-5 border-t border-border/80 pt-4">
-              <p className="font-mono text-xs text-muted-foreground">
-                Published Assessments ({scheduledOas.length})
-              </p>
-              <div className="mt-2 grid gap-2">
-                {scheduledOas.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">No OA rounds published yet.</p>
-                ) : (
-                  scheduledOas.map((oa) => (
-                    <div
-                      key={oa.id}
-                      className="flex items-center justify-between border border-border/75 bg-background/50 px-3 py-2 text-sm"
-                    >
-                      <div>
-                        <p className="font-semibold text-foreground">{oa.title}</p>
-                        <p className="font-mono text-xs text-muted-foreground">
-                          {oa.tier} · {oa.durationMinutes} min
-                        </p>
-                      </div>
-                      <span className="font-mono text-xs text-[var(--success-ink)]">LIVE</span>
+            <div className="mt-4 grid max-h-[32rem] gap-2 overflow-y-auto">
+              {oaProblems.length === 0 ? (
+                <p className="text-sm text-muted-foreground">No custom problems authored yet.</p>
+              ) : (
+                oaProblems.map((prob) => (
+                  <div
+                    key={prob.id}
+                    className="flex flex-wrap items-center justify-between gap-2 border border-border/75 bg-background/50 px-3 py-2.5 text-sm"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate font-semibold text-foreground">{prob.title}</p>
+                      <p className="font-mono text-xs text-muted-foreground">
+                        {prob.tier} · {prob.difficulty}
+                      </p>
                     </div>
-                  ))
-                )}
-              </div>
+                    <span
+                      className={`shrink-0 font-mono text-xs ${
+                        prob.published ? "text-[var(--success-ink)]" : "text-muted-foreground"
+                      }`}
+                    >
+                      {prob.published ? "LIVE" : "DRAFT"}
+                    </span>
+                  </div>
+                ))
+              )}
             </div>
           </section>
         </div>
@@ -381,7 +285,7 @@ export function MentorDashboardPage() {
       {activeSection === "operations" && <MentorOperationsPanel onNotice={flashNotice} />}
 
       {activeSection === "capstones" && (
-        <section className="editorial-panel border p-6">
+        <section className="editorial-panel min-w-0 border p-4 sm:p-6">
           <div className="flex items-center gap-2 font-mono text-[13px] font-semibold text-path-accent">
             <FolderGit2 className="size-3.5" aria-hidden="true" />
             Rubric Verification Queue ({projectsForReview.length})
@@ -404,10 +308,10 @@ export function MentorDashboardPage() {
                   notes: proj.mentorNotes || "",
                 }
                 return (
-                  <div key={proj.id} className="border border-border/80 bg-background/50 p-5">
+                  <div key={proj.id} className="min-w-0 border border-border/80 bg-background/50 p-3.5 sm:p-5">
                     <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div>
-                        <p className="font-mono text-[13px] text-muted-foreground">
+                      <div className="min-w-0">
+                        <p className="break-words font-mono text-[13px] text-muted-foreground">
                           {proj.studentName} (@{proj.studentHandle}) ·{" "}
                           {proj.programSlug === "web-development" ? "Full-Stack Web" : "AI & ML"}
                         </p>
@@ -493,12 +397,12 @@ export function MentorDashboardPage() {
                       className="form-control mt-3 min-h-[3.5rem] py-2 text-sm"
                     />
 
-                    <div className="mt-3 flex flex-wrap gap-2">
+                    <div className="mt-3 flex flex-col flex-wrap gap-2 sm:flex-row">
                       <Button
                         type="button"
                         size="sm"
                         onClick={() => void handleGradeProject(proj, "verified")}
-                        className="cursor-pointer"
+                        className="w-full cursor-pointer sm:w-auto"
                       >
                         <CheckCircle2 className="size-3.5" aria-hidden="true" />
                         Verify &amp; Publish to Transcript
@@ -506,7 +410,7 @@ export function MentorDashboardPage() {
                       <button
                         type="button"
                         onClick={() => void handleGradeProject(proj, "changes_requested")}
-                        className="rounded-[4px] border border-accent/50 px-3 py-1.5 text-sm font-medium text-path-accent hover:bg-[var(--coral-bg)] cursor-pointer"
+                        className="min-h-10 w-full rounded-[4px] border border-accent/50 px-3 py-1.5 text-sm font-medium text-path-accent hover:bg-[var(--coral-bg)] cursor-pointer sm:min-h-9 sm:w-auto"
                       >
                         Request Changes
                       </button>

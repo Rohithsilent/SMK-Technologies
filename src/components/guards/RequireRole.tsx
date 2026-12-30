@@ -56,8 +56,8 @@ export function RequireRole({
               {authError}
             </p>
           )}
-          <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
-            <Button type="button" size="sm" onClick={() => void refreshProfile()}>
+          <div className="mt-5 flex flex-col flex-wrap items-stretch justify-center gap-2.5 sm:flex-row sm:items-center">
+            <Button type="button" size="sm" onClick={() => void refreshProfile()} className="w-full sm:w-auto">
               <RefreshCw className="size-3.5" aria-hidden="true" />
               Retry Loading Profile
             </Button>
@@ -66,7 +66,7 @@ export function RequireRole({
               variant="outline"
               size="sm"
               onClick={() => void logout().then(() => navigate("/login"))}
-              className="text-muted-foreground hover:text-foreground"
+              className="w-full text-muted-foreground hover:text-foreground sm:w-auto"
             >
               <LogOut className="size-3.5" aria-hidden="true" />
               Sign Out
@@ -75,7 +75,7 @@ export function RequireRole({
           <button
             type="button"
             onClick={() => navigate("/")}
-            className="mt-3 inline-flex min-h-9 items-center justify-center rounded-[4px] px-3 py-1.5 text-sm font-medium text-muted-foreground underline-offset-4 transition-colors hover:text-path-accent hover:underline cursor-pointer"
+            className="mt-3 inline-flex min-h-11 items-center justify-center rounded-[4px] px-3 py-1.5 text-sm font-medium text-muted-foreground underline-offset-4 transition-colors hover:text-path-accent hover:underline cursor-pointer sm:min-h-9"
           >
             Back to Home
           </button>

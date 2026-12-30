@@ -28,6 +28,7 @@ import {
 } from "@/lib/firestoreHelpers"
 import {
   extractLeetCodeSlug,
+  isLessonVisibleToCohort,
   type BatchSessionRecord,
   type BtechBranch,
   type CertificateRecord,
@@ -49,7 +50,6 @@ import type {
   PersistedMastery,
   PersistedOaSubmission,
   PersistedProjectSubmission,
-  ScheduledOaRecord,
 } from "@/types/lms"
 
 interface StudentDataContextValue {
@@ -59,7 +59,6 @@ interface StudentDataContextValue {
   oaSubmissions: PersistedOaSubmission[]
   projectSubmissions: PersistedProjectSubmission[]
   cohorts: CohortRecord[]
-  scheduledOas: ScheduledOaRecord[]
   oaProblems: OaProblemRecord[]
   lessons: LessonRecord[]
   lessonProgress: LessonProgressRecord[]
@@ -114,6 +113,22 @@ interface StudentDataContextValue {
 
 const StudentDataContext = createContext<StudentDataContextValue | undefined>(undefined)
 
+function getOrCreateDeviceId(): string {
+  const key = "smk_device_id"
+  try {
+    const existing = window.localStorage.getItem(key)
+    if (existing && existing.length >= 8) return existing
+    const generated =
+      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID()
+        : `dev-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`
+    window.localStorage.setItem(key, generated)
+    return generated
+  } catch {
+    return ""
+  }
+}
+
 function parseJsonResponse<T>(res: Response): Promise<T | null> {
   const ct = res.headers.get("content-type") || ""
   if (!ct.includes("application/json")) return Promise.resolve(null)
@@ -128,7 +143,6 @@ export function StudentDataProvider({ children }: { children: ReactNode }) {
   const [oaSubmissions, setOaSubmissions] = useState<PersistedOaSubmission[]>([])
   const [projectSubmissions, setProjectSubmissions] = useState<PersistedProjectSubmission[]>([])
   const [cohorts, setCohorts] = useState<CohortRecord[]>([])
-  const [scheduledOas, setScheduledOas] = useState<ScheduledOaRecord[]>([])
   const [oaProblems, setOaProblems] = useState<OaProblemRecord[]>([])
   const [lessons, setLessons] = useState<LessonRecord[]>([])
   const [lessonProgress, setLessonProgress] = useState<LessonProgressRecord[]>([])
@@ -169,7 +183,6 @@ export function StudentDataProvider({ children }: { children: ReactNode }) {
       setOaSubmissions([])
       setProjectSubmissions([])
       setCohorts([])
-      setScheduledOas([])
       setOaProblems([])
       setLessons([])
       setLessonProgress([])
@@ -253,15 +266,6 @@ export function StudentDataProvider({ children }: { children: ReactNode }) {
         onListenerError("projects", "capstone submissions"),
       ),
       onSnapshot(
-        query(collection(db, "oa_assessments"), where("published", "==", true), limit(100)),
-        (snap) => {
-          setScheduledOas(
-            snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<ScheduledOaRecord, "id">) })),
-          )
-        },
-        onListenerError("oaAssessments", "scheduled assessments"),
-      ),
-      onSnapshot(
         query(collection(db, "oa_problems"), where("published", "==", true), limit(150)),
         (snap) => {
           setOaProblems(
@@ -273,11 +277,13 @@ export function StudentDataProvider({ children }: { children: ReactNode }) {
       onSnapshot(
         query(collection(db, "lessons"), where("published", "==", true), limit(150)),
         (snap) => {
-          const list = snap.docs.map((d) => ({
-            id: d.id,
-            ...(d.data() as Omit<LessonRecord, "id">),
-          }))
-          list.sort((a, b) => a.orderIndex - b.orderIndex)
+          const list = snap.docs
+            .map((d) => ({
+              id: d.id,
+              ...(d.data() as Omit<LessonRecord, "id">),
+            }))
+            .filter((l) => isLessonVisibleToCohort(l, cohortId))
+          list.sort((a, b) => a.orderIndex - b.orderIndex || a.title.localeCompare(b.title))
           setLessons(list)
         },
         onListenerError("lessons", "lessons"),
@@ -297,7 +303,7 @@ export function StudentDataProvider({ children }: { children: ReactNode }) {
       onSnapshot(
         query(
           collection(db, "leetcode_assignments"),
-          where("cohortId", "in", cohortId ? ["", cohortId] : [""]),
+          where("cohortId", "in", cohortId ? ["", "all-cohorts", cohortId] : ["", "all-cohorts"]),
           limit(150),
         ),
         (snap) => {
@@ -359,6 +365,17 @@ export function StudentDataProvider({ children }: { children: ReactNode }) {
     if (cohortId) {
       unsubs.push(
         onSnapshot(
+          doc(db, "cohorts", cohortId),
+          (snap) => {
+            if (snap.exists()) {
+              setCohorts([{ id: snap.id, ...(snap.data() as Omit<CohortRecord, "id">) }])
+            } else {
+              setCohorts([])
+            }
+          },
+          onListenerError("cohort", "cohort details"),
+        ),
+        onSnapshot(
           query(collection(db, "batch_sessions"), where("cohortId", "==", cohortId), limit(100)),
           (snap) => {
             setBatchSessions(
@@ -369,6 +386,7 @@ export function StudentDataProvider({ children }: { children: ReactNode }) {
         ),
       )
     } else {
+      setCohorts([])
       setBatchSessions([])
     }
 
@@ -692,7 +710,11 @@ export function StudentDataProvider({ children }: { children: ReactNode }) {
             "Content-Type": "application/json",
             Authorization: `Bearer ${token}`,
           },
-          body: JSON.stringify({ sessionId, code: cleanCode }),
+          body: JSON.stringify({
+            sessionId,
+            code: cleanCode,
+            deviceId: getOrCreateDeviceId(),
+          }),
         })
         const data = await parseJsonResponse<{ ok?: boolean; message?: string; error?: string }>(res)
         if (!res.ok || !data?.ok) {
@@ -745,7 +767,6 @@ export function StudentDataProvider({ children }: { children: ReactNode }) {
       oaSubmissions,
       projectSubmissions,
       cohorts,
-      scheduledOas,
       oaProblems,
       lessons,
       lessonProgress,
@@ -776,7 +797,6 @@ export function StudentDataProvider({ children }: { children: ReactNode }) {
       oaSubmissions,
       projectSubmissions,
       cohorts,
-      scheduledOas,
       oaProblems,
       lessons,
       lessonProgress,

@@ -1,6 +1,7 @@
 import { initializeApp, type FirebaseApp } from "firebase/app"
 import { getAuth, GoogleAuthProvider, type Auth } from "firebase/auth"
 import { getFirestore, type Firestore } from "firebase/firestore"
+import { getStorage, type FirebaseStorage } from "firebase/storage"
 
 interface FirebaseAppletConfig {
   projectId: string
@@ -41,6 +42,7 @@ const resolvedConfig: FirebaseAppletConfig | null =
 let app: FirebaseApp | null = null
 let firestoreInstance: Firestore | null = null
 let authInstance: Auth | null = null
+let storageInstance: FirebaseStorage | null = null
 
 if (resolvedConfig) {
   app = initializeApp(resolvedConfig)
@@ -48,11 +50,15 @@ if (resolvedConfig) {
     ? getFirestore(app, resolvedConfig.firestoreDatabaseId)
     : getFirestore(app)
   authInstance = getAuth(app)
+  if (resolvedConfig.storageBucket) {
+    storageInstance = getStorage(app)
+  }
 }
 
 export const isFirebaseConfigured = Boolean(app && firestoreInstance && authInstance)
 export const db: Firestore | null = firestoreInstance
 export const auth: Auth | null = authInstance
+export const storage: FirebaseStorage | null = storageInstance
 export const googleProvider = new GoogleAuthProvider()
 googleProvider.setCustomParameters({ prompt: "select_account" })
 
@@ -89,11 +95,11 @@ export function handleFirestoreError(
   throw new Error(JSON.stringify(errInfo))
 }
 
-export async function getAuthIdToken(): Promise<string | undefined> {
+export async function getAuthIdToken(forceRefresh = false): Promise<string | undefined> {
   const current = auth?.currentUser
   if (!current) return undefined
   try {
-    return await current.getIdToken()
+    return await current.getIdToken(forceRefresh)
   } catch {
     return undefined
   }

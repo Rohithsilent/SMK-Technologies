@@ -31,9 +31,9 @@ export default function SiteFooter({ mode, onNavigate }: SiteFooterProps) {
   }
 
   return (
-    <footer className="border-t border-border bg-background px-6 py-12 text-sm text-muted-foreground sm:px-10 sm:py-14">
-      <div className="mx-auto grid max-w-7xl gap-10 md:grid-cols-[1.3fr_1fr_1fr_1fr]">
-        <div className="flex flex-col gap-3">
+    <footer className="border-t border-border bg-background px-4 py-10 text-sm text-muted-foreground sm:px-8 sm:py-14 lg:px-10">
+      <div className="mx-auto grid max-w-7xl gap-8 sm:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr_1fr] lg:gap-10">
+        <div className="flex flex-col gap-3 sm:col-span-2 lg:col-span-1">
           <BrandSignature href={`${prefix}#home`} compact onNavigate={onNavigate} />
           <p className="text-sm text-muted-foreground">
             Skills · Mentorship · Knowledge
@@ -44,7 +44,7 @@ export default function SiteFooter({ mode, onNavigate }: SiteFooterProps) {
           <p className="mb-3 font-mono text-[11px] font-semibold text-foreground">
             Program Roadmaps
           </p>
-          <ul className="grid gap-2.5">
+          <ul className="grid gap-1">
             {programs.map((program) => {
               const href = `/programs/${program.slug}`
               return (
@@ -52,7 +52,7 @@ export default function SiteFooter({ mode, onNavigate }: SiteFooterProps) {
                   <a
                     href={href}
                     onClick={(e) => handleLinkClick(e, href)}
-                    className="transition-colors hover:text-foreground"
+                    className="inline-block py-1.5 transition-colors hover:text-foreground"
                   >
                     {program.shortName}
                   </a>
@@ -66,12 +66,12 @@ export default function SiteFooter({ mode, onNavigate }: SiteFooterProps) {
           <p className="mb-3 font-mono text-[11px] font-semibold text-foreground">
             Lab &amp; Demos
           </p>
-          <ul className="grid gap-2.5">
+          <ul className="grid gap-1">
             <li>
               <a
                 href="/diagnostic"
                 onClick={(e) => handleLinkClick(e, "/diagnostic")}
-                className="transition-colors hover:text-foreground"
+                className="inline-block py-1.5 transition-colors hover:text-foreground"
               >
                 5-Min Readiness Diagnostic
               </a>
@@ -80,7 +80,7 @@ export default function SiteFooter({ mode, onNavigate }: SiteFooterProps) {
               <a
                 href="/demo"
                 onClick={(e) => handleLinkClick(e, "/demo")}
-                className="transition-colors hover:text-foreground"
+                className="inline-block py-1.5 transition-colors hover:text-foreground"
               >
                 Interactive Demo Hub
               </a>
@@ -89,7 +89,7 @@ export default function SiteFooter({ mode, onNavigate }: SiteFooterProps) {
               <a
                 href="/demo/tpo"
                 onClick={(e) => handleLinkClick(e, "/demo/tpo")}
-                className="transition-colors hover:text-foreground"
+                className="inline-block py-1.5 transition-colors hover:text-foreground"
               >
                 TPO Analytics Demo
               </a>
@@ -98,7 +98,7 @@ export default function SiteFooter({ mode, onNavigate }: SiteFooterProps) {
               <a
                 href="/demo/transcript/arjun-cse26"
                 onClick={(e) => handleLinkClick(e, "/demo/transcript/arjun-cse26")}
-                className="transition-colors hover:text-foreground"
+                className="inline-block py-1.5 transition-colors hover:text-foreground"
               >
                 Sample Verified Transcript
               </a>
@@ -107,7 +107,7 @@ export default function SiteFooter({ mode, onNavigate }: SiteFooterProps) {
               <a
                 href="/verify"
                 onClick={(e) => handleLinkClick(e, "/verify")}
-                className="transition-colors hover:text-foreground"
+                className="inline-block py-1.5 transition-colors hover:text-foreground"
               >
                 Credential Verification
               </a>
@@ -119,12 +119,12 @@ export default function SiteFooter({ mode, onNavigate }: SiteFooterProps) {
           <p className="mb-3 font-mono text-[11px] font-semibold text-foreground">
             Campus
           </p>
-          <ul className="grid gap-2.5">
+          <ul className="grid gap-1">
             <li>
               <a
                 href={`${prefix}#approach`}
                 onClick={(e) => handleLinkClick(e, `${prefix}#approach`)}
-                className="transition-colors hover:text-foreground"
+                className="inline-block py-1.5 transition-colors hover:text-foreground"
               >
                 Live Code Sandbox
               </a>
@@ -133,7 +133,7 @@ export default function SiteFooter({ mode, onNavigate }: SiteFooterProps) {
               <a
                 href={`${prefix}#campus`}
                 onClick={(e) => handleLinkClick(e, `${prefix}#campus`)}
-                className="transition-colors hover:text-foreground"
+                className="inline-block py-1.5 transition-colors hover:text-foreground"
               >
                 Custom Syllabus Brief
               </a>
@@ -142,7 +142,7 @@ export default function SiteFooter({ mode, onNavigate }: SiteFooterProps) {
               <a
                 href={`${prefix}#contact`}
                 onClick={(e) => handleLinkClick(e, `${prefix}#contact`)}
-                className="transition-colors hover:text-foreground"
+                className="inline-block py-1.5 transition-colors hover:text-foreground"
               >
                 Campus Enquiry
               </a>
@@ -152,7 +152,7 @@ export default function SiteFooter({ mode, onNavigate }: SiteFooterProps) {
                 <a
                   href={workspaceHref}
                   onClick={(e) => handleLinkClick(e, workspaceHref)}
-                  className="transition-colors hover:text-foreground"
+                  className="inline-block py-1.5 transition-colors hover:text-foreground"
                 >
                   Open Portal
                 </a>
@@ -163,7 +163,7 @@ export default function SiteFooter({ mode, onNavigate }: SiteFooterProps) {
                   <a
                     href="/register"
                     onClick={(e) => handleLinkClick(e, "/register")}
-                    className="transition-colors hover:text-foreground"
+                    className="inline-block py-1.5 transition-colors hover:text-foreground"
                   >
                     Student Registration
                   </a>
@@ -172,7 +172,7 @@ export default function SiteFooter({ mode, onNavigate }: SiteFooterProps) {
                   <a
                     href="/login"
                     onClick={(e) => handleLinkClick(e, "/login")}
-                    className="transition-colors hover:text-foreground"
+                    className="inline-block py-1.5 transition-colors hover:text-foreground"
                   >
                     Campus Sign In
                   </a>

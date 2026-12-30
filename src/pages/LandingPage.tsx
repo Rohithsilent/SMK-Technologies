@@ -241,8 +241,8 @@ export default function LandingPage({ onNavigate }: { onNavigate: (href: string)
           <p className="animate-fade-rise-delay mt-6 max-w-xl text-lg leading-relaxed text-muted-foreground sm:text-xl">
             DSA, Full-Stack &amp; AI training built for B.Tech placements.
           </p>
-          <div className="animate-fade-rise-delay-2 mt-9 flex flex-wrap items-center justify-center gap-4">
-            <Button asChild variant="default" className="min-w-[230px] px-7 py-3 text-[15px] sm:min-w-0">
+          <div className="animate-fade-rise-delay-2 mt-9 flex w-full max-w-sm flex-col items-stretch justify-center gap-3 sm:max-w-none sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
+            <Button asChild variant="default" className="w-full px-5 py-3 text-[15px] sm:w-auto sm:px-7">
               <a
                 href="/diagnostic"
                 onClick={(e) => {
@@ -253,7 +253,7 @@ export default function LandingPage({ onNavigate }: { onNavigate: (href: string)
                 Take 5-Min Diagnostic <ArrowRight className="size-4" aria-hidden="true" />
               </a>
             </Button>
-            <Button asChild variant="glass" className="min-w-[230px] px-7 py-3 text-[15px] sm:min-w-0">
+            <Button asChild variant="glass" className="w-full px-5 py-3 text-[15px] sm:w-auto sm:px-7">
               <a
                 href="#programs"
                 onClick={(e) => {
@@ -631,10 +631,10 @@ export default function LandingPage({ onNavigate }: { onNavigate: (href: string)
       <CampusBlueprint onSelectBatch={handleSelectBatch} onNavigate={navigate} />
 
       {/* ─── Contact / Campus Enquiry ─── */}
-      <section id="contact" className="border-t border-border/80 bg-muted px-6 py-20 sm:px-10 sm:py-24">
-        <div className="mx-auto grid max-w-7xl items-start gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
-          <div className="pt-2 lg:sticky lg:top-24">
-            <h2 className="max-w-lg font-display text-5xl leading-[0.98] tracking-tight sm:text-6xl">
+      <section id="contact" className="border-t border-border/80 bg-muted px-4 py-16 sm:px-10 sm:py-24">
+        <div className="mx-auto grid max-w-7xl min-w-0 items-start gap-8 sm:gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
+          <div className="min-w-0 pt-2 lg:sticky lg:top-24">
+            <h2 className="max-w-lg font-display text-4xl leading-[0.98] tracking-tight sm:text-6xl">
               Ready to level up
               <br />
               your campus <em className="not-italic text-muted-foreground">training?</em>
@@ -645,23 +645,23 @@ export default function LandingPage({ onNavigate }: { onNavigate: (href: string)
           </div>
 
           <form
-            className="contact-form grid gap-x-5 gap-y-5 p-6 sm:grid-cols-2 sm:p-8 lg:p-10"
+            className="contact-form grid min-w-0 gap-x-5 gap-y-5 p-4 sm:grid-cols-2 sm:p-8 lg:p-10"
             onSubmit={handleSubmit}
             noValidate
           >
-            <div className="contact-form-heading sm:col-span-2">
+            <div className="contact-form-heading min-w-0 sm:col-span-2">
               <p className="font-display text-3xl leading-tight sm:text-4xl">
                 Let’s connect.
               </p>
             </div>
 
-            <div className="grid gap-2">
+            <div className="grid min-w-0 gap-2">
               <label htmlFor="student-name" className="text-sm font-medium text-foreground/85">
                 Your name
               </label>
               <input
                 ref={nameInputRef}
-                className="form-control"
+                className="form-control min-w-0"
                 id="student-name"
                 name="name"
                 autoComplete="name"
@@ -670,12 +670,12 @@ export default function LandingPage({ onNavigate }: { onNavigate: (href: string)
               />
             </div>
 
-            <div className="grid gap-2">
+            <div className="grid min-w-0 gap-2">
               <label htmlFor="student-email" className="text-sm font-medium text-foreground/85">
                 Email address
               </label>
               <input
-                className="form-control"
+                className="form-control min-w-0"
                 id="student-email"
                 name="email"
                 type="email"
@@ -685,12 +685,12 @@ export default function LandingPage({ onNavigate }: { onNavigate: (href: string)
               />
             </div>
 
-            <div className="grid gap-2">
+            <div className="grid min-w-0 gap-2">
               <label htmlFor="student-interest" className="text-sm font-medium text-foreground/85">
                 How can we help you?
               </label>
               <select
-                className="form-control"
+                className="form-control min-w-0 max-w-full truncate"
                 id="student-interest"
                 name="interest"
                 value={interest}
@@ -701,24 +701,24 @@ export default function LandingPage({ onNavigate }: { onNavigate: (href: string)
                   Choose a topic
                 </option>
                 <option value="Campus training / college collaboration">
-                  Campus training for our college (TPO / Faculty enquiry)
+                  Campus training (TPO / Faculty)
                 </option>
                 <option value="Data structures & algorithms">
-                  Data Structures &amp; Algorithms (DSA track)
+                  DSA Placement Track
                 </option>
-                <option value="Web development">Full-Stack Web Development track</option>
-                <option value="Machine learning">AI &amp; Machine Learning track</option>
+                <option value="Web development">Full-Stack Web Dev Track</option>
+                <option value="Machine learning">AI &amp; ML Track</option>
                 <option value="Feedback or course suggestion">Feedback or suggestion</option>
                 <option value="Something else">General enquiry</option>
               </select>
             </div>
 
-            <div className="grid gap-2">
+            <div className="grid min-w-0 gap-2">
               <label htmlFor="student-batch-year" className="text-sm font-medium text-foreground/85">
                 Batch year
               </label>
               <select
-                className="form-control"
+                className="form-control min-w-0 max-w-full"
                 id="student-batch-year"
                 name="batchYear"
                 value={batchYear}
@@ -737,13 +737,13 @@ export default function LandingPage({ onNavigate }: { onNavigate: (href: string)
               <input id="company-website" name="companyWebsite" type="text" tabIndex={-1} autoComplete="off" />
             </div>
 
-            <div className="grid gap-2 sm:col-span-2">
+            <div className="grid min-w-0 gap-2 sm:col-span-2">
               <label htmlFor="student-note" className="text-sm font-medium text-foreground/85">
                 College name / Message{" "}
                 <span className="text-muted-foreground">· optional</span>
               </label>
               <textarea
-                className="form-control resize-none"
+                className="form-control min-w-0 resize-none"
                 id="student-note"
                 name="note"
                 value={note}
@@ -762,7 +762,7 @@ export default function LandingPage({ onNavigate }: { onNavigate: (href: string)
               type="submit"
               variant="default"
               disabled={submittingEnquiry}
-              className="w-full justify-center px-5 py-3 sm:col-span-2 cursor-pointer"
+              className="w-full justify-center px-4 py-3 sm:col-span-2 cursor-pointer"
             >
               {submittingEnquiry ? "Saving enquiry..." : "Submit campus / student enquiry"}{" "}
               <ArrowUpRight aria-hidden="true" />

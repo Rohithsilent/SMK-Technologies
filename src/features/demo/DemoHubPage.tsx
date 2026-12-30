@@ -160,7 +160,7 @@ export function DemoHubPage() {
         </Button>
       }
     >
-      <div className="grid gap-4">
+      <div className="grid min-w-0 grid-cols-1 gap-4">
         <KpiStrip
           items={[
             { label: "Sample Cohort", value: `${SAMPLE_COHORT_DATA.totalStudents} students`, icon: Users },
@@ -171,7 +171,7 @@ export function DemoHubPage() {
         />
 
         {/* Compact 2×2 Role Tour Grid */}
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid min-w-0 gap-4 md:grid-cols-2">
           {tourCards.map((card) => {
             const Icon = card.icon
             return (
@@ -179,7 +179,7 @@ export function DemoHubPage() {
                 key={card.href}
                 type="button"
                 onClick={() => navigate(card.href)}
-                className="editorial-panel group flex flex-col justify-between gap-3 border p-4 text-left transition-colors hover:border-accent cursor-pointer"
+                className="editorial-panel group flex min-w-0 flex-col justify-between gap-3 border p-4 text-left transition-colors hover:border-accent cursor-pointer"
               >
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2">
@@ -204,8 +204,8 @@ export function DemoHubPage() {
         </div>
 
         {/* Single-Screen Snapshot Strip */}
-        <div className="grid gap-4 md:grid-cols-2">
-          <section className="editorial-panel border p-4">
+        <div className="grid min-w-0 gap-4 md:grid-cols-2">
+          <section className="editorial-panel min-w-0 border p-4">
             <div className="flex items-center justify-between gap-2 pb-2.5">
               <h2 className="font-display text-xl text-foreground">Cohort Readiness</h2>
               <button
@@ -257,7 +257,7 @@ export function DemoHubPage() {
                   key={stu.id}
                   type="button"
                   onClick={() => navigate(`/demo/transcript/${stu.handle}`)}
-                  className="flex items-center justify-between gap-2 border border-border/70 bg-background/50 px-3 py-2 text-left text-xs transition-colors hover:border-accent cursor-pointer"
+                  className="flex min-h-11 flex-wrap items-center justify-between gap-2 border border-border/70 bg-background/50 px-3 py-2 text-left text-xs transition-colors hover:border-accent cursor-pointer"
                 >
                   <div className="min-w-0">
                     <span className="font-semibold text-foreground">{stu.name}</span>

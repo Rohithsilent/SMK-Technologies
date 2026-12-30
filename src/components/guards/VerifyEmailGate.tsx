@@ -70,13 +70,13 @@ export function VerifyEmailGate({ onNavigate }: VerifyEmailGateProps) {
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <SiteHeader mode="app" onNavigate={onNavigate} />
 
-      <main className="flex flex-1 items-center justify-center px-5 pt-24 pb-16 sm:px-8">
-        <div className="editorial-panel w-full max-w-xl border p-8 text-center">
+      <main className="flex flex-1 items-center justify-center px-4 pt-24 pb-16 sm:px-8">
+        <div className="editorial-panel w-full max-w-xl border p-5 text-center sm:p-8">
           <div className="mx-auto flex size-12 items-center justify-center border border-accent/45 bg-[var(--coral-bg)] text-path-accent">
             <MailCheck className="size-6" aria-hidden="true" />
           </div>
-          <h1 className="mt-4 font-display text-4xl text-foreground">Verify your email</h1>
-          <p className="mt-2 font-mono text-sm text-muted-foreground">
+          <h1 className="mt-4 font-display text-3xl text-foreground sm:text-4xl">Verify your email</h1>
+          <p className="mt-2 break-all font-mono text-sm text-muted-foreground">
             {user?.email} · {profile ? getRoleLabel(profile.role) : "Protected role"}
           </p>
 
@@ -96,11 +96,12 @@ export function VerifyEmailGate({ onNavigate }: VerifyEmailGateProps) {
             </p>
           )}
 
-          <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+          <div className="mt-7 flex flex-col flex-wrap items-stretch justify-center gap-2.5 sm:flex-row sm:items-center sm:gap-3">
             <Button
               type="button"
               disabled={busy}
               onClick={() => void handleRefresh()}
+              className="w-full sm:w-auto"
             >
               <RefreshCw className="size-4" aria-hidden="true" />
               I&apos;ve Verified — Refresh
@@ -110,6 +111,7 @@ export function VerifyEmailGate({ onNavigate }: VerifyEmailGateProps) {
               variant="outline"
               disabled={busy || cooldown > 0}
               onClick={() => void handleResend()}
+              className="w-full sm:w-auto"
             >
               {cooldown > 0
                 ? `Resend in ${cooldown}s`
@@ -121,7 +123,7 @@ export function VerifyEmailGate({ onNavigate }: VerifyEmailGateProps) {
               onClick={() => {
                 void logout().then(() => onNavigate("/login"))
               }}
-              className="text-muted-foreground hover:text-foreground"
+              className="w-full text-muted-foreground hover:text-foreground sm:w-auto"
             >
               <LogOut className="size-3.5" aria-hidden="true" />
               Sign Out

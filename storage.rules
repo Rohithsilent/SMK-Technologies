@@ -1,0 +1,42 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isVerified() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isMentorOrAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'shailajapullola@gmail.com'
+        || firestore.exists(/databases/ai-studio-smktechnologies-a002a4ed-1b93-4345-b4de-fcc09573c00b/documents/admins/$(request.auth.uid))
+        || firestore.get(/databases/ai-studio-smktechnologies-a002a4ed-1b93-4345-b4de-fcc09573c00b/documents/users/$(request.auth.uid)).data.role == 'mentor'
+      );
+    }
+
+    function isAllowedLessonFile() {
+      return request.resource.size > 0
+        && request.resource.size <= 25 * 1024 * 1024
+        && request.resource.contentType in [
+          'application/pdf',
+          'application/vnd.ms-powerpoint',
+          'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+          'video/mp4',
+          'video/webm'
+        ];
+    }
+
+    // Lesson notes & slides uploaded by verified mentors/admins
+    match /lessons/{ownerUid}/{fileName} {
+      allow read: if isVerified();
+      allow write: if isMentorOrAdmin()
+        && request.auth.uid == ownerUid
+        && isAllowedLessonFile()
+        && fileName.size() <= 180;
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

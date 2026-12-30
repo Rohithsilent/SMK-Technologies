@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from "react"
-import { Award, Calendar, CheckCircle2, MessageSquare, Plus } from "lucide-react"
+import { Award, Calendar, CheckCircle2, MessageSquare, Plus, QrCode } from "lucide-react"
 import { EmptyState } from "@/components/ui/visual-primitives"
 import { Button } from "@/components/ui/button"
+import { AttendanceQrModal } from "@/features/mentor/AttendanceQrModal"
 import { useMentorData } from "@/features/mentor/MentorDataContext"
-import type { ProgramSlug } from "@/lib/lmsContent"
+import type { BatchSessionRecord, ProgramSlug } from "@/lib/lmsContent"
 
 function generateSessionCode(): string {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
@@ -19,13 +20,13 @@ export function MentorOperationsPanel({ onNotice }: { onNotice: (msg: string) =>
     colleges,
     cohorts,
     batchSessions,
-    sessionCodes,
     cohortTelemetry,
     cohortAttendanceRecords,
     topicDoubts,
     certificates,
     createBatchSession,
     setBatchSessionActive,
+    closeAndMarkRemainingAbsent,
     markStudentAttendance,
     replyTopicDoubt,
     issueCertificate,
@@ -34,8 +35,10 @@ export function MentorOperationsPanel({ onNotice }: { onNotice: (msg: string) =>
   const [sessCohortId, setSessCohortId] = useState("")
   const [sessTitle, setSessTitle] = useState("")
   const [sessDate, setSessDate] = useState(new Date().toISOString().slice(0, 10))
-  const [sessCode, setSessCode] = useState(() => generateSessionCode())
   const [selectedSessionId, setSelectedSessionId] = useState("")
+  const [qrSession, setQrSession] = useState<BatchSessionRecord | null>(null)
+  const [confirmCloseId, setConfirmCloseId] = useState<string | null>(null)
+  const [closingBusy, setClosingBusy] = useState(false)
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({})
   const [certStudentUid, setCertStudentUid] = useState("")
   const [certProgramSlug, setCertProgramSlug] = useState<ProgramSlug>("dsa")
@@ -49,22 +52,18 @@ export function MentorOperationsPanel({ onNotice }: { onNotice: (msg: string) =>
       onNotice("Ask an Admin to register a partner College & Cohort before launching sessions.")
       return
     }
-    const cleanCode = sessCode.trim().toUpperCase().replace(/[^A-Z0-9]/g, "")
-    if (cleanCode.length < 4 || cleanCode.length > 16) {
-      onNotice("Check-in code must be 4–16 letters or digits.")
-      return
-    }
+    const fallbackCode = generateSessionCode()
     try {
-      await createBatchSession({
+      const id = await createBatchSession({
         collegeId: targetCollegeId,
         cohortId: targetCohort.id,
         title: sessTitle.trim(),
         sessionDate: sessDate,
-        checkInCode: cleanCode,
+        checkInCode: fallbackCode,
       })
       setSessTitle("")
-      setSessCode(generateSessionCode())
-      onNotice(`Live check-in session opened (Code: ${cleanCode}).`)
+      if (id) setSelectedSessionId(id)
+      onNotice("Live check-in session opened. Click Show QR on Screen to display rotating code.")
     } catch (err) {
       onNotice(err instanceof Error ? err.message : "Could not create session.")
     }
@@ -99,18 +98,40 @@ export function MentorOperationsPanel({ onNotice }: { onNotice: (msg: string) =>
     ? cohortTelemetry.filter((s) => !activeSession.cohortId || s.cohortId === activeSession.cohortId)
     : cohortTelemetry
 
-  return (
-    <div className="grid gap-5">
-      <div className="grid gap-5 xl:grid-cols-2">
-        <section className="editorial-panel border p-5">
-          <div className="flex items-center gap-2 font-mono text-[13px] font-semibold text-path-accent">
-            <Calendar className="size-3.5" aria-hidden="true" />
-            Live Cohort Attendance
-          </div>
-          <h2 className="mt-1 font-display text-[28px] sm:text-3xl text-foreground">Create Check-In Session</h2>
+  const activeSessionRecords = activeSession
+    ? cohortAttendanceRecords.filter((a) => a.sessionId === activeSession.id)
+    : []
+  const presentCount = activeSessionRecords.filter((a) => a.status === "present").length
+  const absentCount = activeSessionRecords.filter((a) => a.status === "absent").length
+  const unmarkedCount = Math.max(0, cohortStudentsForSession.length - activeSessionRecords.length)
 
-          <form onSubmit={(e) => void handleCreateSession(e)} className="mt-4 grid gap-3">
-            <div className="grid gap-3 sm:grid-cols-2">
+  const qrPresentCount = qrSession
+    ? cohortAttendanceRecords.filter((a) => a.sessionId === qrSession.id && a.status === "present").length
+    : 0
+  const qrTotalStudents = qrSession
+    ? cohortTelemetry.filter((s) => !qrSession.cohortId || s.cohortId === qrSession.cohortId).length
+    : 0
+
+  return (
+    <div className="grid min-w-0 grid-cols-1 gap-5">
+      {qrSession && (
+        <AttendanceQrModal
+          session={qrSession}
+          livePresentCount={qrPresentCount}
+          totalStudents={qrTotalStudents}
+          onClose={() => setQrSession(null)}
+        />
+      )}
+
+      <div className="grid min-w-0 gap-5 xl:grid-cols-2">
+        <section className="editorial-panel min-w-0 border p-4 sm:p-5">
+          <h2 className="flex items-center gap-2 font-display text-2xl text-foreground sm:text-3xl">
+            <Calendar className="size-5 shrink-0 text-path-accent" aria-hidden="true" />
+            Create Check-In Session
+          </h2>
+
+          <form onSubmit={(e) => void handleCreateSession(e)} className="mt-4 grid min-w-0 gap-3">
+            <div className="grid min-w-0 gap-3 sm:grid-cols-2">
               <select
                 value={effectiveCohortId}
                 onChange={(e) => setSessCohortId(e.target.value)}
@@ -136,24 +157,15 @@ export function MentorOperationsPanel({ onNotice }: { onNotice: (msg: string) =>
               />
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-[1.5fr_0.5fr]">
-              <input
-                value={sessTitle}
-                onChange={(e) => setSessTitle(e.target.value)}
-                placeholder="Session title (e.g. Week 3 Trees & Recursion)"
-                className="form-control py-2 text-sm"
-                required
-              />
-              <input
-                value={sessCode}
-                onChange={(e) => setSessCode(e.target.value.toUpperCase())}
-                placeholder="SMK402"
-                className="form-control py-2 font-mono text-sm uppercase"
-                required
-              />
-            </div>
+            <input
+              value={sessTitle}
+              onChange={(e) => setSessTitle(e.target.value)}
+              placeholder="Session title (e.g. Week 3 Trees & Recursion)"
+              className="form-control min-w-0 py-2 text-sm"
+              required
+            />
 
-            <Button type="submit" size="sm" className="cursor-pointer justify-self-start">
+            <Button type="submit" size="sm" className="w-full cursor-pointer justify-self-start sm:w-auto">
               <Plus className="size-3.5" aria-hidden="true" /> Launch Live Check-In Session
             </Button>
           </form>
@@ -162,16 +174,18 @@ export function MentorOperationsPanel({ onNotice }: { onNotice: (msg: string) =>
             <p className="font-mono text-xs text-muted-foreground">
               Cohort Sessions ({batchSessions.length})
             </p>
-            <div className="mt-2 grid max-h-52 gap-2 overflow-y-auto">
+            <div className="mt-2 grid max-h-60 gap-2 overflow-y-auto">
               {batchSessions.length === 0 ? (
                 <p className="text-sm text-muted-foreground">No sessions created yet.</p>
               ) : (
                 batchSessions.map((s) => {
-                  const secretCode = sessionCodes[s.id] ?? s.checkInCode ?? "Hidden"
+                  const sPresent = cohortAttendanceRecords.filter(
+                    (a) => a.sessionId === s.id && a.status === "present",
+                  ).length
                   return (
                     <div
                       key={s.id}
-                      className={`flex items-center justify-between gap-2 border px-3 py-2.5 text-sm ${
+                      className={`flex flex-wrap items-center justify-between gap-2 border px-3 py-2.5 text-sm ${
                         activeSession?.id === s.id
                           ? "border-accent bg-[var(--coral-bg)]"
                           : "border-border/75 bg-background/50"
@@ -179,25 +193,39 @@ export function MentorOperationsPanel({ onNotice }: { onNotice: (msg: string) =>
                     >
                       <button
                         type="button"
-                        onClick={() => setSelectedSessionId(s.id)}
+                        onClick={() => {
+                          setSelectedSessionId(s.id)
+                          setConfirmCloseId(null)
+                        }}
                         className="min-w-0 flex-1 cursor-pointer text-left"
                       >
-                        <p className="font-semibold text-foreground">{s.title}</p>
-                        <p className="font-mono text-xs text-muted-foreground">
-                          {s.sessionDate} · Code: <strong>{secretCode}</strong>
+                        <p className="truncate font-semibold text-foreground">{s.title}</p>
+                        <p className="font-mono text-xs text-muted-foreground tabular-nums">
+                          {s.sessionDate} · {sPresent} present
                         </p>
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => void setBatchSessionActive(s.id, !s.active)}
-                        className={`rounded-[3px] border px-2 py-1 font-mono text-xs cursor-pointer ${
-                          s.active
-                            ? "border-emerald-500/40 text-[var(--success-ink)]"
-                            : "border-border text-muted-foreground"
-                        }`}
-                      >
-                        {s.active ? "OPEN" : "CLOSED"}
-                      </button>
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        {s.active && (
+                          <button
+                            type="button"
+                            onClick={() => setQrSession(s)}
+                            className="inline-flex min-h-9 items-center gap-1 rounded-[3px] border border-[var(--svg-blue)]/50 bg-[var(--svg-blue-soft)] px-2.5 py-1 font-mono text-xs font-semibold text-[var(--svg-blue-ink)] hover:border-[var(--svg-blue)] cursor-pointer sm:min-h-8"
+                          >
+                            <QrCode className="size-3.5" aria-hidden="true" /> QR
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => void setBatchSessionActive(s.id, !s.active)}
+                          className={`min-h-9 rounded-[3px] border px-2.5 py-1 font-mono text-xs cursor-pointer sm:min-h-8 ${
+                            s.active
+                              ? "border-emerald-500/40 text-[var(--success-ink)]"
+                              : "border-border text-muted-foreground"
+                          }`}
+                        >
+                          {s.active ? "OPEN" : "CLOSED"}
+                        </button>
+                      </div>
                     </div>
                   )
                 })
@@ -206,10 +234,87 @@ export function MentorOperationsPanel({ onNotice }: { onNotice: (msg: string) =>
           </div>
         </section>
 
-        <section className="editorial-panel border p-5">
-          <h2 className="font-display text-[28px] sm:text-3xl text-foreground">
-            {activeSession ? activeSession.title : "Roster"}
-          </h2>
+        <section className="editorial-panel min-w-0 border p-4 sm:p-5">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div className="min-w-0">
+              <h2 className="truncate font-display text-2xl text-foreground sm:text-3xl">
+                {activeSession ? activeSession.title : "Roster"}
+              </h2>
+              {activeSession && (
+                <p className="mt-0.5 font-mono text-xs text-muted-foreground tabular-nums">
+                  <span className="text-[var(--success-ink)]">{presentCount} present</span>
+                  {" · "}
+                  <span className="text-path-accent">{absentCount} absent</span>
+                  {" · "}
+                  <span>{unmarkedCount} unmarked</span>
+                </p>
+              )}
+            </div>
+            {activeSession?.active && (
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => setQrSession(activeSession)}
+                className="shrink-0 cursor-pointer"
+              >
+                <QrCode className="size-3.5" aria-hidden="true" /> Show QR on Screen
+              </Button>
+            )}
+          </div>
+
+          {activeSession?.active && cohortStudentsForSession.length > 0 && (
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border border-border/80 bg-secondary/25 px-3 py-2 text-xs">
+              {confirmCloseId === activeSession.id ? (
+                <>
+                  <span className="font-mono text-foreground">
+                    Close session &amp; mark {unmarkedCount} unmarked as Absent?
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={closingBusy}
+                      onClick={async () => {
+                        setClosingBusy(true)
+                        try {
+                          const count = await closeAndMarkRemainingAbsent({
+                            session: activeSession,
+                            cohortStudents: cohortStudentsForSession,
+                          })
+                          setConfirmCloseId(null)
+                          onNotice(`Session closed. Marked ${count} remaining student(s) absent.`)
+                        } finally {
+                          setClosingBusy(false)
+                        }
+                      }}
+                      className="min-h-8 rounded-[3px] bg-[var(--coral-fill)] px-2.5 py-1 font-mono font-semibold text-white cursor-pointer"
+                    >
+                      {closingBusy ? "Closing..." : "Confirm Close"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmCloseId(null)}
+                      className="min-h-8 rounded-[3px] border border-border px-2.5 py-1 font-mono text-muted-foreground hover:text-foreground cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <span className="font-mono text-muted-foreground">
+                    Rotating 20s QR · 1 device/session
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmCloseId(activeSession.id)}
+                    className="min-h-8 rounded-[3px] border border-accent/45 px-2.5 py-1 font-mono font-medium text-path-accent hover:bg-[var(--coral-bg)] cursor-pointer"
+                  >
+                    Close &amp; Mark Absent ({unmarkedCount})
+                  </button>
+                </>
+              )}
+            </div>
+          )}
 
           {!activeSession ? (
             <EmptyState
@@ -226,21 +331,26 @@ export function MentorOperationsPanel({ onNotice }: { onNotice: (msg: string) =>
           ) : (
             <div className="mt-4 grid max-h-80 gap-2 overflow-y-auto">
               {cohortStudentsForSession.map((stu) => {
-                const record = cohortAttendanceRecords.find(
-                  (a) => a.sessionId === activeSession.id && a.userId === stu.userId,
-                )
+                const record = activeSessionRecords.find((a) => a.userId === stu.userId)
                 return (
                   <div
                     key={stu.userId}
                     className="flex flex-wrap items-center justify-between gap-2 border border-border/75 bg-background/50 px-3 py-2 text-sm"
                   >
-                    <div>
-                      <p className="font-semibold text-foreground">{stu.displayName}</p>
+                    <div className="min-w-0">
+                      <p className="flex flex-wrap items-center gap-1.5 font-semibold text-foreground">
+                        <span className="truncate">{stu.displayName}</span>
+                        {record?.source && (
+                          <span className="rounded-[2px] border border-border bg-secondary/40 px-1.5 py-0.5 font-mono text-[10px] font-medium uppercase text-muted-foreground">
+                            {record.source === "qr_code" ? "QR" : "Mentor"}
+                          </span>
+                        )}
+                      </p>
                       <p className="font-mono text-xs text-muted-foreground">
                         {stu.rollNo || stu.handle} · {stu.btechYear}
                       </p>
                     </div>
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex shrink-0 items-center gap-1.5">
                       <button
                         type="button"
                         onClick={() =>
@@ -253,7 +363,7 @@ export function MentorOperationsPanel({ onNotice }: { onNotice: (msg: string) =>
                             status: "present",
                           })
                         }
-                        className={`rounded-[3px] border px-2.5 py-1 font-mono text-xs cursor-pointer ${
+                        className={`min-h-10 rounded-[3px] border px-2.5 py-1 font-mono text-xs cursor-pointer sm:min-h-8 ${
                           record?.status === "present"
                             ? "border-emerald-500 bg-[var(--success-fill)] text-white"
                             : "border-border text-muted-foreground"
@@ -273,7 +383,7 @@ export function MentorOperationsPanel({ onNotice }: { onNotice: (msg: string) =>
                             status: "absent",
                           })
                         }
-                        className={`rounded-[3px] border px-2.5 py-1 font-mono text-xs cursor-pointer ${
+                        className={`min-h-10 rounded-[3px] border px-2.5 py-1 font-mono text-xs cursor-pointer sm:min-h-8 ${
                           record?.status === "absent"
                             ? "border-accent bg-[var(--coral-fill)] text-white"
                             : "border-border text-muted-foreground"
@@ -290,44 +400,44 @@ export function MentorOperationsPanel({ onNotice }: { onNotice: (msg: string) =>
         </section>
       </div>
 
-      <div className="grid gap-5 xl:grid-cols-2">
-        <section className="editorial-panel border p-5">
+      <div className="grid min-w-0 gap-5 xl:grid-cols-2">
+        <section className="editorial-panel min-w-0 border p-4 sm:p-5">
           <div className="flex items-center gap-2 font-mono text-[13px] font-semibold text-path-accent">
             <MessageSquare className="size-3.5" aria-hidden="true" />
             Student Doubt Queue ({topicDoubts.length})
           </div>
-          <h2 className="mt-1 font-display text-[28px] sm:text-3xl text-foreground">Answer Lesson Questions</h2>
+          <h2 className="mt-1 font-display text-2xl text-foreground sm:text-3xl">Answer Lesson Questions</h2>
 
           <div className="mt-4 grid max-h-96 gap-3 overflow-y-auto">
             {topicDoubts.length === 0 ? (
               <p className="text-sm text-muted-foreground">No student doubts posted yet.</p>
             ) : (
               topicDoubts.map((doubt) => (
-                <div key={doubt.id} className="border border-border/80 bg-background/50 p-3.5 text-sm">
-                  <div className="flex items-center justify-between gap-2 font-mono text-xs">
-                    <span className="font-semibold text-foreground">
+                <div key={doubt.id} className="min-w-0 border border-border/80 bg-background/50 p-3.5 text-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
+                    <span className="min-w-0 break-words font-semibold text-foreground">
                       {doubt.studentName} · {doubt.contextLabel}
                     </span>
                     <span
-                      className={doubt.status === "answered" ? "text-[var(--success-ink)]" : "text-path-accent"}
+                      className={`shrink-0 ${doubt.status === "answered" ? "text-[var(--success-ink)]" : "text-path-accent"}`}
                     >
                       {doubt.status.toUpperCase()}
                     </span>
                   </div>
-                  <p className="mt-1.5 text-foreground/95">{doubt.question}</p>
+                  <p className="mt-1.5 break-words text-foreground/95">{doubt.question}</p>
                   {doubt.mentorReply ? (
-                    <p className="mt-2 border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1.5 text-foreground">
+                    <p className="mt-2 break-words border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1.5 text-foreground">
                       Reply: {doubt.mentorReply}
                     </p>
                   ) : (
-                    <div className="mt-2.5 flex gap-2">
+                    <div className="mt-2.5 flex flex-wrap gap-2">
                       <input
                         value={replyDrafts[doubt.id] ?? ""}
                         onChange={(e) =>
                           setReplyDrafts((prev) => ({ ...prev, [doubt.id]: e.target.value }))
                         }
                         placeholder="Write concise explanation..."
-                        className="form-control flex-1 py-1.5 text-sm"
+                        className="form-control min-h-10 min-w-0 flex-1 py-1.5 text-sm"
                       />
                       <Button
                         type="button"
@@ -350,14 +460,14 @@ export function MentorOperationsPanel({ onNotice }: { onNotice: (msg: string) =>
           </div>
         </section>
 
-        <section className="editorial-panel border p-5">
+        <section className="editorial-panel min-w-0 border p-4 sm:p-5">
           <div className="flex items-center gap-2 font-mono text-[13px] font-semibold text-path-accent">
             <Award className="size-3.5" aria-hidden="true" />
             Verified Track Credentials
           </div>
-          <h2 className="mt-1 font-display text-[28px] sm:text-3xl text-foreground">Issue Completion Certificate</h2>
+          <h2 className="mt-1 font-display text-2xl text-foreground sm:text-3xl">Issue Completion Certificate</h2>
 
-          <form onSubmit={(e) => void handleIssueCert(e)} className="mt-4 grid gap-3">
+          <form onSubmit={(e) => void handleIssueCert(e)} className="mt-4 grid min-w-0 gap-3">
             <select
               value={certStudentUid}
               onChange={(e) => setCertStudentUid(e.target.value)}
@@ -410,9 +520,9 @@ export function MentorOperationsPanel({ onNotice }: { onNotice: (msg: string) =>
                     key={cert.id}
                     className="flex items-center justify-between border border-border/75 bg-background/50 px-3 py-2 text-sm"
                   >
-                    <div>
-                      <p className="font-semibold text-foreground">{cert.studentName}</p>
-                      <p className="font-mono text-xs text-[var(--success-ink)]">
+                    <div className="min-w-0">
+                      <p className="break-words font-semibold text-foreground">{cert.studentName}</p>
+                      <p className="break-all font-mono text-xs text-[var(--success-ink)]">
                         {cert.id} · {cert.programTitle}
                       </p>
                     </div>

@@ -191,11 +191,7 @@ export async function redeemCohortInviteViaApi(inviteCode: string): Promise<{
   if (!/^[A-Z0-9-]{4,32}$/.test(cleanCode)) {
     return { ok: false, message: "Enter a valid invite code (e.g. SMK-CSE-2026)." }
   }
-  const token = await getAuthIdToken()
-  if (!token) {
-    return { ok: false, message: "Sign in required to join a campus cohort." }
-  }
-  try {
+  const callRedeem = async (token: string) => {
     const res = await fetch("/api/cohorts/redeem", {
       method: "POST",
       headers: {
@@ -209,6 +205,7 @@ export async function redeemCohortInviteViaApi(inviteCode: string): Promise<{
       ? ((await res.json()) as {
           ok?: boolean
           error?: string
+          code?: string
           message?: string
           collegeId?: string
           cohortId?: string
@@ -216,6 +213,29 @@ export async function redeemCohortInviteViaApi(inviteCode: string): Promise<{
           btechYear?: BtechYear
         })
       : null
+    return { res, data }
+  }
+
+  let forceRefresh = false
+  if (auth?.currentUser && !auth.currentUser.emailVerified) {
+    // Handle users who clicked the verification link in another tab without refreshing.
+    await auth.currentUser.reload().catch(() => {})
+    forceRefresh = Boolean(auth.currentUser.emailVerified)
+  }
+
+  const token = await getAuthIdToken(forceRefresh)
+  if (!token) {
+    return { ok: false, message: "Sign in required to join a campus cohort." }
+  }
+  try {
+    let { res, data } = await callRedeem(token)
+    if (res.status === 403 && data?.code === "email_not_verified" && auth?.currentUser) {
+      await auth.currentUser.reload().catch(() => {})
+      const freshToken = await getAuthIdToken(true)
+      if (freshToken) {
+        ;({ res, data } = await callRedeem(freshToken))
+      }
+    }
     if (!res.ok || !data?.ok) {
       return {
         ok: false,

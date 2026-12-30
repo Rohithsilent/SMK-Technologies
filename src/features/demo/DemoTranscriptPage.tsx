@@ -23,8 +23,8 @@ export function DemoTranscriptPage() {
         </>
       }
     >
-      <div className="grid gap-5 xl:grid-cols-[1.35fr_0.65fr]">
-        <article className="editorial-panel border p-6 sm:p-8">
+      <div className="grid min-w-0 gap-5 xl:grid-cols-[1.35fr_0.65fr]">
+        <article className="editorial-panel min-w-0 border p-4 sm:p-8">
           <div className="border-b border-border/80 pb-5">
             <p className="inline-flex items-center gap-1.5 font-mono text-[13px] font-semibold text-[var(--success-ink)]">
               <ShieldCheck className="size-4" aria-hidden="true" />
@@ -38,7 +38,7 @@ export function DemoTranscriptPage() {
             </p>
           </div>
 
-          <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-5 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             <div className="border border-border/80 bg-background/50 p-4">
               <p className="font-mono text-[13px] uppercase text-muted-foreground">Diagnostic</p>
               <p className="mt-1.5 font-display text-4xl text-foreground tabular-nums">
@@ -100,7 +100,7 @@ export function DemoTranscriptPage() {
           </div>
         </article>
 
-        <aside className="editorial-panel border p-5">
+        <aside className="editorial-panel min-w-0 border p-4 sm:p-5">
           <p className="font-mono text-[13px] font-semibold text-path-accent">
             Sample Cohort Directory
           </p>

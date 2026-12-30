@@ -152,7 +152,7 @@ export function OnboardingModal({ open, onClose, onSubmitOnboarding }: Onboardin
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--modal-scrim)] p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-[var(--modal-scrim)] p-0 backdrop-blur-xs sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="smk-onboarding-title"
@@ -162,11 +162,11 @@ export function OnboardingModal({ open, onClose, onSubmitOnboarding }: Onboardin
     >
       <div
         ref={dialogRef}
-        className="editorial-panel max-h-[92vh] w-full max-w-lg overflow-y-auto border"
+        className="editorial-panel flex max-h-[92svh] w-full max-w-lg flex-col overflow-hidden rounded-t-[8px] border sm:rounded-none"
       >
-        <div className="flex items-center justify-between border-b border-border px-5 py-3.5">
-          <div className="flex items-center gap-2">
-            <h2 id="smk-onboarding-title" className="font-display text-[28px] leading-tight text-foreground sm:text-3xl">
+        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border px-4 py-3.5 sm:px-5">
+          <div className="flex min-w-0 items-center gap-2">
+            <h2 id="smk-onboarding-title" className="truncate font-display text-[26px] leading-tight text-foreground sm:text-3xl">
               Campus profile
             </h2>
             <InfoTip label="Why we ask for Roll No & Batch Code">
@@ -177,13 +177,13 @@ export function OnboardingModal({ open, onClose, onSubmitOnboarding }: Onboardin
             type="button"
             onClick={requestClose}
             aria-label="Close onboarding dialog"
-            className="flex size-8 items-center justify-center rounded-[4px] border border-border text-muted-foreground transition-colors hover:border-accent hover:text-foreground cursor-pointer"
+            className="flex size-10 shrink-0 items-center justify-center rounded-[4px] border border-border text-muted-foreground transition-colors hover:border-accent hover:text-foreground cursor-pointer"
           >
             <X className="size-4" aria-hidden="true" />
           </button>
         </div>
 
-        <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4 p-5">
+        <form onSubmit={(e) => void handleSubmit(e)} className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
           <StepStrip
             steps={[{ label: "Cohort Details" }, { label: "Profile & Invite" }]}
             activeIndex={step}
@@ -223,7 +223,7 @@ export function OnboardingModal({ open, onClose, onSubmitOnboarding }: Onboardin
 
           {step === 0 ? (
             <div className="grid gap-3.5 sm:grid-cols-2">
-              <div className="sm:col-span-2">
+              <div className="min-w-0 sm:col-span-2">
                 <label htmlFor="onb-fullname" className={LABEL_CLASS}>
                   Student Full Name *
                 </label>
@@ -240,7 +240,7 @@ export function OnboardingModal({ open, onClose, onSubmitOnboarding }: Onboardin
                 />
               </div>
 
-              <div className="sm:col-span-2">
+              <div className="min-w-0 sm:col-span-2">
                 <label htmlFor="onb-rollno" className={LABEL_CLASS}>
                   University Roll Number *
                 </label>
@@ -342,7 +342,7 @@ export function OnboardingModal({ open, onClose, onSubmitOnboarding }: Onboardin
                 />
               </div>
 
-              <div className="sm:col-span-2">
+              <div className="min-w-0 sm:col-span-2">
                 <label htmlFor="onb-invite" className={LABEL_CLASS}>
                   College Batch Invite Code (Optional)
                 </label>

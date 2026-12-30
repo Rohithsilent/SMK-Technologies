@@ -41,11 +41,11 @@ export default class ErrorBoundary extends Component<Props, State> {
       }
 
       return (
-        <div className="flex min-h-screen items-center justify-center bg-background px-6 py-16 text-foreground">
-          <div role="alert" className="editorial-panel max-w-lg border p-8">
+        <div className="flex min-h-screen items-center justify-center bg-background px-4 py-12 text-foreground sm:px-6 sm:py-16">
+          <div role="alert" className="editorial-panel w-full max-w-lg border p-5 sm:p-8">
             <div className="flex items-center gap-2.5">
               <AlertTriangle className="size-5 shrink-0 text-path-accent" aria-hidden="true" />
-              <h1 className="font-display text-3xl text-foreground">
+              <h1 className="font-display text-2xl text-foreground sm:text-3xl">
                 Something interrupted this view.
               </h1>
             </div>
@@ -60,16 +60,18 @@ export default class ErrorBoundary extends Component<Props, State> {
                 <p className="mt-2 break-words font-mono leading-relaxed">{displayDetail}</p>
               </details>
             )}
-            <div className="mt-6 flex flex-wrap items-center gap-2.5">
+            <div className="mt-6 flex flex-col flex-wrap items-stretch gap-2.5 sm:flex-row sm:items-center">
               <Button
                 type="button"
                 variant="outline"
+                className="w-full sm:w-auto"
                 onClick={() => this.setState({ hasError: false, message: "" })}
               >
                 Try again
               </Button>
               <Button
                 type="button"
+                className="w-full sm:w-auto"
                 onClick={() => {
                   this.setState({ hasError: false, message: "" })
                   window.location.href = "/"

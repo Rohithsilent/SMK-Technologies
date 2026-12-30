@@ -239,8 +239,8 @@ export default function VerifyTranscriptPage({
           )}
         </header>
 
-        <div className="grid gap-5 xl:grid-cols-[1.35fr_0.65fr]">
-          <div>
+        <div className="grid min-w-0 gap-5 xl:grid-cols-[1.35fr_0.65fr]">
+          <div className="min-w-0">
             {loading ? (
               <div className="editorial-panel border p-10 text-center font-mono text-sm text-muted-foreground">
                 Verifying live SMK credential record for @{handle}...
@@ -409,13 +409,13 @@ export default function VerifyTranscriptPage({
             )}
           </div>
 
-          <aside className="flex flex-col gap-4 print:hidden">
-            <section className="editorial-panel border p-5">
+          <aside className="flex min-w-0 flex-col gap-4 print:hidden">
+            <section className="editorial-panel min-w-0 border p-4 sm:p-5">
               <h3 className="font-display text-[28px] sm:text-3xl text-foreground">
                 Verify Record
               </h3>
               <form onSubmit={handleLookupSubmit} className="mt-3 flex gap-2">
-                <div className="relative flex-1">
+                <div className="relative min-w-0 flex-1">
                   <Search
                     className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
                     aria-hidden="true"
@@ -427,10 +427,10 @@ export default function VerifyTranscriptPage({
                     value={lookupInput}
                     onChange={(e) => setLookupInput(e.target.value)}
                     placeholder="Student handle..."
-                    className="form-control py-2 pl-8 pr-3 font-mono text-sm"
+                    className="form-control min-w-0 py-2 pl-9 pr-3 font-mono text-sm"
                   />
                 </div>
-                <Button type="submit" size="sm" className="cursor-pointer">
+                <Button type="submit" size="sm" className="shrink-0 cursor-pointer">
                   Lookup
                 </Button>
               </form>
@@ -447,9 +447,9 @@ export default function VerifyTranscriptPage({
                     value={certLookupInput}
                     onChange={(e) => setCertLookupInput(e.target.value)}
                     placeholder="SMK-CERT-..."
-                    className="form-control flex-1 py-1.5 font-mono text-sm uppercase"
+                    className="form-control min-w-0 flex-1 py-1.5 font-mono text-sm uppercase"
                   />
-                  <Button type="submit" size="sm" variant="glass" disabled={certLookupBusy} className="cursor-pointer">
+                  <Button type="submit" size="sm" variant="glass" disabled={certLookupBusy} className="shrink-0 cursor-pointer">
                     {certLookupBusy ? "..." : "Check"}
                   </Button>
                 </form>

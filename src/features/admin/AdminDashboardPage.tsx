@@ -22,7 +22,7 @@ import type { UserRole } from "@/types/lms"
 export function AdminDashboardPage() {
   const { pathname } = useLocation()
   const navigate = useNavigate()
-  const { isBootstrapAdmin } = useAuth()
+  const { user, isBootstrapAdmin } = useAuth()
   const {
     colleges,
     cohorts,
@@ -37,6 +37,7 @@ export function AdminDashboardPage() {
     toggleCohortActive,
     deleteCohort,
     assignUserRole,
+    deleteUserAccount,
   } = useAdminData()
 
   const activeSection = pathname.startsWith("/admin/colleges")
@@ -61,6 +62,8 @@ export function AdminDashboardPage() {
   const [roleTargetUid, setRoleTargetUid] = useState("")
   const [roleSelection, setRoleSelection] = useState<UserRole>("tpo")
   const [roleCollegeId, setRoleCollegeId] = useState("")
+  const [confirmDeleteUid, setConfirmDeleteUid] = useState<string | null>(null)
+  const [deletingUid, setDeletingUid] = useState<string | null>(null)
 
   const effectiveSelectedCollegeId = selectedCollegeId || colleges[0]?.id || ""
   const effectiveRoleCollegeId = roleCollegeId || colleges[0]?.id || ""
@@ -151,6 +154,24 @@ export function AdminDashboardPage() {
     }
   }
 
+  async function handleDeleteUser(targetUid: string, label: string) {
+    setDeletingUid(targetUid)
+    try {
+      const outcome = await deleteUserAccount(targetUid)
+      if (roleTargetUid === targetUid) setRoleTargetUid("")
+      setConfirmDeleteUid(null)
+      flash(
+        outcome.authDeleted
+          ? `Deleted ${label} from Firebase Auth & Firestore.`
+          : `Removed orphaned Firestore records for ${label} (already deleted from Auth).`,
+      )
+    } catch (err) {
+      flash(err instanceof Error ? err.message : "Could not delete user account.")
+    } finally {
+      setDeletingUid(null)
+    }
+  }
+
   const SECTION_TITLES: Record<typeof activeSection, string> = {
     overview: "Overview",
     colleges: "Partner Colleges",
@@ -175,57 +196,57 @@ export function AdminDashboardPage() {
       )}
 
       {activeSection === "overview" && (
-        <div className="grid gap-5">
-          <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-            <div className="editorial-panel border p-5">
-              <p className="flex items-center gap-1.5 font-mono text-[13px] text-muted-foreground">
-                <Building2 className="size-3.5 text-path-accent" aria-hidden="true" />
-                Colleges
+        <div className="grid min-w-0 grid-cols-1 gap-5">
+          <section className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 2xl:grid-cols-5">
+            <div className="editorial-panel min-w-0 border p-4 sm:p-5">
+              <p className="flex items-center gap-1.5 font-mono text-xs text-muted-foreground sm:text-[13px]">
+                <Building2 className="size-3.5 shrink-0 text-path-accent" aria-hidden="true" />
+                <span className="truncate">Colleges</span>
               </p>
-              <p className="mt-2 font-display text-4xl text-foreground tabular-nums">
+              <p className="mt-2 font-display text-3xl text-foreground tabular-nums sm:text-4xl">
                 {colleges.length}
               </p>
             </div>
-            <div className="editorial-panel border p-5">
-              <p className="flex items-center gap-1.5 font-mono text-[13px] text-muted-foreground">
-                <Layers className="size-3.5 text-path-accent" aria-hidden="true" />
-                Active Cohorts
+            <div className="editorial-panel min-w-0 border p-4 sm:p-5">
+              <p className="flex items-center gap-1.5 font-mono text-xs text-muted-foreground sm:text-[13px]">
+                <Layers className="size-3.5 shrink-0 text-path-accent" aria-hidden="true" />
+                <span className="truncate">Active Cohorts</span>
               </p>
-              <p className="mt-2 font-display text-4xl text-foreground tabular-nums">
+              <p className="mt-2 font-display text-3xl text-foreground tabular-nums sm:text-4xl">
                 {cohorts.filter((c) => c.active).length}
               </p>
             </div>
-            <div className="editorial-panel border p-5">
-              <p className="flex items-center gap-1.5 font-mono text-[13px] text-muted-foreground">
-                <Users className="size-3.5 text-[var(--success-ink)]" aria-hidden="true" />
-                Enrolled Students
+            <div className="editorial-panel min-w-0 border p-4 sm:p-5">
+              <p className="flex items-center gap-1.5 font-mono text-xs text-muted-foreground sm:text-[13px]">
+                <Users className="size-3.5 shrink-0 text-[var(--success-ink)]" aria-hidden="true" />
+                <span className="truncate">Students</span>
               </p>
-              <p className="mt-2 font-display text-4xl text-foreground tabular-nums">
+              <p className="mt-2 font-display text-3xl text-foreground tabular-nums sm:text-4xl">
                 {cohortTelemetry.length}
               </p>
             </div>
-            <div className="editorial-panel border p-5">
-              <p className="flex items-center gap-1.5 font-mono text-[13px] text-muted-foreground">
-                <Award className="size-3.5 text-[var(--svg-blue-ink)]" aria-hidden="true" />
-                Certificates
+            <div className="editorial-panel min-w-0 border p-4 sm:p-5">
+              <p className="flex items-center gap-1.5 font-mono text-xs text-muted-foreground sm:text-[13px]">
+                <Award className="size-3.5 shrink-0 text-[var(--svg-blue-ink)]" aria-hidden="true" />
+                <span className="truncate">Certificates</span>
               </p>
-              <p className="mt-2 font-display text-4xl text-foreground tabular-nums">
+              <p className="mt-2 font-display text-3xl text-foreground tabular-nums sm:text-4xl">
                 {certificatesCount}
               </p>
             </div>
-            <div className="editorial-panel border p-5">
-              <p className="flex items-center gap-1.5 font-mono text-[13px] text-muted-foreground">
-                <Inbox className="size-3.5 text-path-accent" aria-hidden="true" />
-                Enquiries
+            <div className="editorial-panel col-span-2 min-w-0 border p-4 sm:p-5 lg:col-span-1">
+              <p className="flex items-center gap-1.5 font-mono text-xs text-muted-foreground sm:text-[13px]">
+                <Inbox className="size-3.5 shrink-0 text-path-accent" aria-hidden="true" />
+                <span className="truncate">Enquiries</span>
               </p>
-              <p className="mt-2 font-display text-4xl text-foreground tabular-nums">
+              <p className="mt-2 font-display text-3xl text-foreground tabular-nums sm:text-4xl">
                 {enquiries.length}
               </p>
             </div>
           </section>
 
-          <section className="grid gap-5 lg:grid-cols-2">
-            <div className="editorial-panel border p-6">
+          <section className="grid min-w-0 gap-5 lg:grid-cols-2">
+            <div className="editorial-panel min-w-0 border p-4 sm:p-6">
               <p className="font-mono text-[13px] font-semibold text-path-accent">
                 Governance Operations
               </p>
@@ -249,23 +270,23 @@ export function AdminDashboardPage() {
               </div>
             </div>
 
-            <div className="editorial-panel border p-6">
+            <div className="editorial-panel min-w-0 border p-4 sm:p-6">
               <p className="font-mono text-[13px] font-semibold text-path-accent">
                 Operational Health
               </p>
-              <h2 className="mt-1 font-display text-[28px] sm:text-3xl text-foreground">Role Separation Status</h2>
+              <h2 className="mt-1 font-display text-2xl text-foreground sm:text-3xl">Role Separation Status</h2>
               <ul className="mt-4 grid gap-2 text-sm text-foreground/90">
-                <li className="flex items-center justify-between border-b border-border/60 pb-2">
-                  <span>Pending Capstones (Mentor Queue)</span>
-                  <span className="font-mono font-semibold text-path-accent">{pendingProjectsCount}</span>
+                <li className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-2">
+                  <span className="min-w-0">Pending Capstones (Mentor Queue)</span>
+                  <span className="shrink-0 font-mono font-semibold text-path-accent">{pendingProjectsCount}</span>
                 </li>
-                <li className="flex items-center justify-between border-b border-border/60 pb-2">
-                  <span>Registered Users (Bootstrap View)</span>
-                  <span className="font-mono font-semibold">{isBootstrapAdmin ? managedUsers.length : "Restricted"}</span>
+                <li className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-2">
+                  <span className="min-w-0">Registered Users (Bootstrap View)</span>
+                  <span className="shrink-0 font-mono font-semibold">{isBootstrapAdmin ? managedUsers.length : "Restricted"}</span>
                 </li>
-                <li className="flex items-center justify-between">
-                  <span>Strict RBAC Route Isolation</span>
-                  <span className="inline-flex items-center gap-1 font-mono text-[var(--success-ink)]">
+                <li className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="min-w-0">Strict RBAC Route Isolation</span>
+                  <span className="inline-flex shrink-0 items-center gap-1 font-mono text-[var(--success-ink)]">
                     <ShieldCheck className="size-3.5" aria-hidden="true" /> ACTIVE
                   </span>
                 </li>
@@ -276,8 +297,8 @@ export function AdminDashboardPage() {
       )}
 
       {activeSection === "colleges" && (
-        <div className="grid gap-5 xl:grid-cols-[0.85fr_1.15fr]">
-          <section className="editorial-panel border p-6">
+        <div className="grid min-w-0 gap-5 xl:grid-cols-[0.85fr_1.15fr]">
+          <section className="editorial-panel min-w-0 border p-4 sm:p-6">
             <p className="font-mono text-[13px] font-semibold text-path-accent">
               Partner Institutions
             </p>
@@ -303,7 +324,7 @@ export function AdminDashboardPage() {
             </form>
           </section>
 
-          <section className="editorial-panel border p-6">
+          <section className="editorial-panel min-w-0 border p-4 sm:p-6">
             <p className="font-mono text-[13px] font-semibold text-path-accent">
               Institutional Directory ({colleges.length})
             </p>
@@ -314,18 +335,18 @@ export function AdminDashboardPage() {
                 colleges.map((col) => (
                   <div
                     key={col.id}
-                    className="flex items-center justify-between gap-3 border border-border/80 bg-background/50 px-4 py-3 text-sm"
+                    className="flex flex-wrap items-center justify-between gap-2 border border-border/80 bg-background/50 px-3.5 py-3 text-sm sm:gap-3 sm:px-4"
                   >
-                    <div>
-                      <p className="font-semibold text-foreground">{col.name}</p>
-                      <p className="font-mono text-[13px] text-muted-foreground">
+                    <div className="min-w-0 flex-1">
+                      <p className="break-words font-semibold text-foreground">{col.name}</p>
+                      <p className="break-all font-mono text-xs text-muted-foreground sm:text-[13px]">
                         {col.city} · ID: {col.id}
                       </p>
                     </div>
                     <button
                       type="button"
                       onClick={() => void handleDeleteCollege(col.id, col.name)}
-                      className="inline-flex items-center gap-1 rounded-[3px] border border-border px-2.5 py-1 text-[13px] text-muted-foreground hover:border-accent hover:text-path-accent cursor-pointer"
+                      className="inline-flex min-h-10 shrink-0 items-center gap-1 rounded-[3px] border border-border px-2.5 py-1 text-[13px] text-muted-foreground hover:border-accent hover:text-path-accent cursor-pointer sm:min-h-8"
                     >
                       <Trash2 className="size-3" aria-hidden="true" /> Delete
                     </button>
@@ -338,8 +359,8 @@ export function AdminDashboardPage() {
       )}
 
       {activeSection === "cohorts" && (
-        <div className="grid gap-5 xl:grid-cols-[0.85fr_1.15fr]">
-          <section className="editorial-panel border p-6">
+        <div className="grid min-w-0 gap-5 xl:grid-cols-[0.85fr_1.15fr]">
+          <section className="editorial-panel min-w-0 border p-4 sm:p-6">
             <p className="font-mono text-[13px] font-semibold text-path-accent">
               Batch Setup
             </p>
@@ -369,7 +390,7 @@ export function AdminDashboardPage() {
                 className="form-control py-2 text-sm"
                 required
               />
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
                 <select
                   value={cohortYear}
                   onChange={(e) => setCohortYear(e.target.value as BtechYear)}
@@ -398,7 +419,7 @@ export function AdminDashboardPage() {
             </form>
           </section>
 
-          <section className="editorial-panel border p-6">
+          <section className="editorial-panel min-w-0 border p-4 sm:p-6">
             <p className="font-mono text-[13px] font-semibold text-path-accent">
               Cohorts Directory ({cohorts.length})
             </p>
@@ -409,20 +430,20 @@ export function AdminDashboardPage() {
                 cohorts.map((coh) => (
                   <div
                     key={coh.id}
-                    className="flex flex-wrap items-center justify-between gap-3 border border-border/80 bg-background/50 px-4 py-3 text-sm"
+                    className="flex flex-wrap items-center justify-between gap-2 border border-border/80 bg-background/50 px-3.5 py-3 text-sm sm:gap-3 sm:px-4"
                   >
-                    <div>
-                      <p className="font-semibold text-foreground">{coh.name}</p>
-                      <p className="font-mono text-[13px] text-muted-foreground">
+                    <div className="min-w-0 flex-1">
+                      <p className="break-words font-semibold text-foreground">{coh.name}</p>
+                      <p className="break-words font-mono text-xs text-muted-foreground sm:text-[13px]">
                         {coh.collegeName} · {coh.targetYear} · Code:{" "}
                         <strong className="text-path-accent">{coh.inviteCode}</strong>
                       </p>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex shrink-0 items-center gap-2">
                       <button
                         type="button"
                         onClick={() => void toggleCohortActive(coh.id, !coh.active)}
-                        className={`rounded-[3px] border px-2.5 py-1 font-mono text-xs cursor-pointer ${
+                        className={`min-h-10 rounded-[3px] border px-2.5 py-1 font-mono text-xs cursor-pointer sm:min-h-8 ${
                           coh.active
                             ? "border-emerald-500/40 text-[var(--success-ink)]"
                             : "border-border text-muted-foreground"
@@ -434,7 +455,7 @@ export function AdminDashboardPage() {
                         type="button"
                         onClick={() => void handleDeleteCohort(coh.id, coh.name)}
                         aria-label={`Delete cohort ${coh.name}`}
-                        className="rounded-[3px] border border-border px-2 py-1 text-muted-foreground hover:border-accent hover:text-path-accent cursor-pointer"
+                        className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-[3px] border border-border px-2 py-1 text-muted-foreground hover:border-accent hover:text-path-accent cursor-pointer sm:min-h-8 sm:min-w-8"
                       >
                         <Trash2 className="size-3" aria-hidden="true" />
                       </button>
@@ -448,11 +469,11 @@ export function AdminDashboardPage() {
       )}
 
       {activeSection === "users" && (
-        <div className="grid gap-5 xl:grid-cols-[0.85fr_1.15fr]">
-          <section className="editorial-panel border p-5">
+        <div className="grid min-w-0 gap-5 xl:grid-cols-[0.85fr_1.15fr]">
+          <section className="editorial-panel min-w-0 border p-4 sm:p-5">
             <div className="flex items-center gap-2">
               <KeyRound className="size-4 text-path-accent" aria-hidden="true" />
-              <h2 className="font-display text-[28px] sm:text-3xl text-foreground">Assign Role</h2>
+              <h2 className="font-display text-2xl text-foreground sm:text-3xl">Assign Role</h2>
               <InfoTip label="Access policy">
                 Role elevation and full user listing require the bootstrap administrator account per Firestore security rules.
               </InfoTip>
@@ -504,7 +525,7 @@ export function AdminDashboardPage() {
             )}
           </section>
 
-          <section className="editorial-panel border p-5">
+          <section className="editorial-panel min-w-0 border p-4 sm:p-5">
             <p className="text-sm font-medium text-path-accent">
               Accounts ({managedUsers.length})
             </p>
@@ -519,28 +540,70 @@ export function AdminDashboardPage() {
               <p className="mt-3 text-sm text-muted-foreground">No registered users loaded yet.</p>
             ) : (
               <div className="mt-4 grid max-h-[28rem] gap-2 overflow-y-auto">
-                {managedUsers.map((u) => (
-                  <button
-                    key={u.uid}
-                    type="button"
-                    onClick={() => {
-                      setRoleTargetUid(u.uid)
-                      setRoleSelection(u.role)
-                      if (u.collegeId) setRoleCollegeId(u.collegeId)
-                    }}
-                    className="flex items-center justify-between gap-2 border border-border/80 bg-background/50 px-3.5 py-2.5 text-left text-sm transition-colors hover:border-accent cursor-pointer"
-                  >
-                    <div className="min-w-0">
-                      <p className="truncate font-semibold text-foreground">{u.fullName}</p>
-                      <p className="truncate font-mono text-xs text-muted-foreground">
-                        {u.email} · {u.uid}
-                      </p>
+                {managedUsers.map((u) => {
+                  const isSelf = u.uid === user?.uid
+                  const isConfirming = confirmDeleteUid === u.uid
+                  const isDeleting = deletingUid === u.uid
+                  return (
+                    <div
+                      key={u.uid}
+                      className="flex min-w-0 flex-wrap items-center justify-between gap-2 border border-border/80 bg-background/50 px-3 py-2.5 text-sm transition-colors hover:border-accent"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setRoleTargetUid(u.uid)
+                          setRoleSelection(u.role)
+                          if (u.collegeId) setRoleCollegeId(u.collegeId)
+                        }}
+                        className="flex min-w-0 flex-1 items-center justify-between gap-2 text-left cursor-pointer"
+                      >
+                        <div className="min-w-0">
+                          <p className="truncate font-semibold text-foreground">{u.fullName}</p>
+                          <p className="truncate font-mono text-xs text-muted-foreground">
+                            {u.email} · {u.uid}
+                          </p>
+                        </div>
+                        <span className="shrink-0 font-mono text-xs font-semibold uppercase text-path-accent">
+                          {u.role}
+                        </span>
+                      </button>
+
+                      {!isSelf && (
+                        isConfirming ? (
+                          <div className="flex shrink-0 items-center gap-1.5">
+                            <button
+                              type="button"
+                              disabled={isDeleting}
+                              onClick={() => void handleDeleteUser(u.uid, u.email || u.fullName)}
+                              className="inline-flex min-h-10 items-center rounded-[3px] border border-accent bg-[var(--coral-fill)] px-2.5 py-1 font-mono text-xs font-semibold text-white cursor-pointer disabled:opacity-60 sm:min-h-8"
+                            >
+                              {isDeleting ? "Deleting..." : "Confirm"}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={isDeleting}
+                              onClick={() => setConfirmDeleteUid(null)}
+                              className="inline-flex min-h-10 items-center rounded-[3px] border border-border px-2.5 py-1 font-mono text-xs text-muted-foreground hover:text-foreground cursor-pointer sm:min-h-8"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            aria-label={`Delete user ${u.email || u.fullName}`}
+                            onClick={() => setConfirmDeleteUid(u.uid)}
+                            className="inline-flex min-h-10 shrink-0 items-center gap-1 rounded-[3px] border border-border px-2.5 py-1 text-xs font-medium text-muted-foreground hover:border-accent hover:text-path-accent cursor-pointer sm:min-h-8"
+                          >
+                            <Trash2 className="size-3.5" aria-hidden="true" />
+                            <span>Delete</span>
+                          </button>
+                        )
+                      )}
                     </div>
-                    <span className="shrink-0 font-mono text-xs font-semibold uppercase text-path-accent">
-                      {u.role}
-                    </span>
-                  </button>
-                ))}
+                  )
+                })}
               </div>
             )}
           </section>
@@ -548,7 +611,7 @@ export function AdminDashboardPage() {
       )}
 
       {activeSection === "enquiries" && (
-        <section className="editorial-panel border p-6">
+        <section className="editorial-panel min-w-0 border p-4 sm:p-6">
           <div className="flex items-center gap-2 font-mono text-[13px] font-semibold text-path-accent">
             <Inbox className="size-3.5" aria-hidden="true" />
             Inbound Leads ({enquiries.length})
@@ -563,19 +626,19 @@ export function AdminDashboardPage() {
           ) : (
             <div className="mt-4 grid gap-3">
               {enquiries.map((enq) => (
-                <div key={enq.id} className="border border-border/80 bg-background/50 p-4 text-sm">
+                <div key={enq.id} className="min-w-0 border border-border/80 bg-background/50 p-3.5 text-sm sm:p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="font-semibold text-foreground">
+                    <p className="min-w-0 break-words font-semibold text-foreground">
                       {enq.name}{" "}
-                      <span className="font-mono font-normal text-muted-foreground">
+                      <span className="break-all font-mono font-normal text-muted-foreground">
                         ({enq.email})
                       </span>
                     </p>
-                    <span className="font-mono text-xs uppercase text-path-accent">
+                    <span className="shrink-0 font-mono text-xs uppercase text-path-accent">
                       {enq.interest} · {enq.batchYear}
                     </span>
                   </div>
-                  {enq.note && <p className="mt-2 leading-6 text-foreground/90">{enq.note}</p>}
+                  {enq.note && <p className="mt-2 break-words leading-6 text-foreground/90">{enq.note}</p>}
                 </div>
               ))}
             </div>
