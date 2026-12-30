@@ -250,7 +250,7 @@ export default function LandingPage({ onNavigate }: { onNavigate: (href: string)
                   navigate("/diagnostic")
                 }}
               >
-                Take 5-Min Diagnostic <ArrowRight className="size-4" aria-hidden="true" />
+                Take Adaptive Diagnostic <ArrowRight className="size-4" aria-hidden="true" />
               </a>
             </Button>
             <Button asChild variant="glass" className="w-full px-5 py-3 text-[15px] sm:w-auto sm:px-7">

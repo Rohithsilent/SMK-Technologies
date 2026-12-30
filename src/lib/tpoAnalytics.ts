@@ -397,7 +397,7 @@ export function buildSyllabusBrief({
     tracksIncluded,
     modules,
     assessmentCadence: [
-      "Day-1 Baseline: 5-Minute SMK Placement Readiness Diagnostic (4-Axis Cohort Stratification)",
+      "Day-1 Baseline: Adaptive SMK Placement Readiness Diagnostic (5-Axis Cohort Stratification)",
       "Weekly Timed OAs: Python / C++ / Java multi-language grading with hidden edge-case suites",
       "Verified Mastery Gate: Topic completion requires passing interactive trace & debugging checks",
       "TPO Reporting: Weekly NAAC/NBA-ready CSV & PDF cohort attendance and bottleneck reports",

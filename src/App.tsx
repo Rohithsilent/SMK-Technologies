@@ -61,7 +61,7 @@ function App() {
     } else if (pathname.startsWith("/forgot-password")) {
       document.title = "Reset Password | SMK TechVora"
     } else if (pathname.startsWith("/diagnostic")) {
-      document.title = "5-Minute Readiness Diagnostic | SMK TechVora"
+      document.title = "Adaptive Readiness Diagnostic | SMK TechVora"
     } else if (pathname.startsWith("/demo/student")) {
       document.title = "Student Portal Demo | SMK TechVora"
     } else if (pathname.startsWith("/demo/mentor")) {

@@ -317,7 +317,7 @@ export default function AuthPage({ mode, pathname, onNavigate }: AuthPageProps) 
                 className="inline-flex items-center gap-1.5 font-medium text-muted-foreground transition-colors hover:text-path-accent cursor-pointer"
               >
                 <Sparkles className="size-3.5 text-path-accent" aria-hidden="true" />
-                Take 5-Min Diagnostic first
+                Take Adaptive Diagnostic first
               </button>
             </div>
           </section>

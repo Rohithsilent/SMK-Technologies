@@ -91,54 +91,70 @@ export function ActivityHeatmap({
         </div>
       </div>
 
-      <div ref={scrollRef} className="mt-4 min-w-0 max-w-full overflow-x-auto pb-1 pr-4">
-        <div className="inline-grid min-w-max gap-1">
-          {/* Month labels */}
-          <div className="flex items-center gap-[3px] pl-8 text-[10px] font-mono text-muted-foreground">
+      <div ref={scrollRef} className="mt-4 min-w-0 max-w-full overflow-x-auto pb-1">
+        <div
+          className="grid w-full min-w-[680px] gap-y-1.5"
+          style={{ gridTemplateColumns: `28px minmax(0, 1fr)` }}
+        >
+          {/* Spacer + Month labels */}
+          <div aria-hidden="true" />
+          <div
+            className="grid items-end gap-[3px] text-[10px] font-mono text-muted-foreground"
+            style={{ gridTemplateColumns: `repeat(${weeks.length}, minmax(0, 1fr))` }}
+          >
             {weeks.map((week, wIdx) => (
-              <div key={wIdx} className="w-[11px] overflow-visible whitespace-nowrap">
+              <div key={wIdx} className="min-w-0 overflow-visible whitespace-nowrap">
                 {week.monthLabel ?? ""}
               </div>
             ))}
           </div>
 
-          <div className="flex gap-1.5">
-            {/* Weekday labels */}
-            <div className="grid grid-rows-7 gap-[3px] pr-1 text-[10px] font-mono leading-[11px] text-muted-foreground">
-              {DAY_LABELS.map((lbl, idx) => (
-                <span key={idx} className="h-[11px]">
-                  {lbl}
-                </span>
-              ))}
-            </div>
+          {/* Weekday labels */}
+          <div className="grid grid-rows-7 gap-[3px] pr-1.5 text-[10px] font-mono leading-none text-muted-foreground">
+            {DAY_LABELS.map((lbl, idx) => (
+              <span key={idx} className="flex items-center">
+                {lbl}
+              </span>
+            ))}
+          </div>
 
-            {/* 52-53 week grid */}
-            <div className="flex gap-[3px]" role="grid" aria-label="365-day submission activity">
-              {weeks.map((week, wIdx) => (
-                <div key={wIdx} className="grid grid-rows-7 gap-[3px]" role="row">
-                  {week.cells.map((cell) => {
-                    if (!cell.inWindow) {
-                      return <div key={cell.date} className="size-[11px]" aria-hidden="true" />
-                    }
-                    const tipText = `${cell.date}: ${cell.count} submission${cell.count === 1 ? "" : "s"}`
+          {/* 52-53 week fluid grid */}
+          <div
+            className="grid gap-[3px]"
+            style={{ gridTemplateColumns: `repeat(${weeks.length}, minmax(0, 1fr))` }}
+            role="grid"
+            aria-label="365-day submission activity"
+          >
+            {weeks.map((week, wIdx) => (
+              <div key={wIdx} className="grid grid-rows-7 gap-[3px]" role="row">
+                {week.cells.map((cell) => {
+                  if (!cell.inWindow) {
                     return (
-                      <button
+                      <div
                         key={cell.date}
-                        type="button"
-                        role="gridcell"
-                        title={tipText}
-                        aria-label={tipText}
-                        onMouseEnter={() => setHovered({ date: cell.date, count: cell.count })}
-                        onMouseLeave={() => setHovered(null)}
-                        onFocus={() => setHovered({ date: cell.date, count: cell.count })}
-                        onBlur={() => setHovered(null)}
-                        className={`size-[11px] rounded-none border transition-transform hover:scale-125 focus-visible:scale-125 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-foreground cursor-pointer ${LEVEL_CLASSES[cell.level]}`}
+                        className="aspect-square w-full"
+                        aria-hidden="true"
                       />
                     )
-                  })}
-                </div>
-              ))}
-            </div>
+                  }
+                  const tipText = `${cell.date}: ${cell.count} submission${cell.count === 1 ? "" : "s"}`
+                  return (
+                    <button
+                      key={cell.date}
+                      type="button"
+                      role="gridcell"
+                      title={tipText}
+                      aria-label={tipText}
+                      onMouseEnter={() => setHovered({ date: cell.date, count: cell.count })}
+                      onMouseLeave={() => setHovered(null)}
+                      onFocus={() => setHovered({ date: cell.date, count: cell.count })}
+                      onBlur={() => setHovered(null)}
+                      className={`aspect-square w-full rounded-none border transition-transform hover:scale-125 focus-visible:scale-125 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-foreground cursor-pointer ${LEVEL_CLASSES[cell.level]}`}
+                    />
+                  )
+                })}
+              </div>
+            ))}
           </div>
         </div>
       </div>

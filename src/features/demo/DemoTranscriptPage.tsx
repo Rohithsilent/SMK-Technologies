@@ -23,7 +23,7 @@ export function DemoTranscriptPage() {
         </>
       }
     >
-      <div className="grid min-w-0 gap-5 xl:grid-cols-[1.35fr_0.65fr]">
+      <div className="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1fr)_360px] xl:items-start">
         <article className="editorial-panel min-w-0 border p-4 sm:p-8">
           <div className="border-b border-border/80 pb-5">
             <p className="inline-flex items-center gap-1.5 font-mono text-[13px] font-semibold text-[var(--success-ink)]">
@@ -81,59 +81,61 @@ export function DemoTranscriptPage() {
               </div>
             </div>
           )}
+        </article>
 
-          <div className="mt-5 border border-border/80 bg-background/45 p-5">
+        <aside className="flex min-w-0 flex-col gap-4 xl:sticky xl:top-24 xl:self-start">
+          <section className="editorial-panel min-w-0 border p-4 sm:p-5">
+            <p className="font-mono text-[13px] font-semibold text-path-accent">
+              Sample Cohort Directory
+            </p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Switch between illustrative student transcripts in this demo.
+            </p>
+            <div className="mt-3 grid gap-2">
+              {SAMPLE_COHORT_DATA.students.slice(0, 6).map((stu) => {
+                const active = stu.handle === student.handle
+                return (
+                  <button
+                    key={stu.id}
+                    type="button"
+                    onClick={() => navigate(`/demo/transcript/${stu.handle}`)}
+                    className={`flex items-center justify-between gap-2 border px-3 py-2.5 text-left text-sm cursor-pointer ${
+                      active
+                        ? "border-accent bg-[var(--coral-bg)]"
+                        : "border-border/80 bg-background/45 hover:border-foreground/40"
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate font-semibold text-foreground">{stu.name}</p>
+                      <p className="font-mono text-[13px] text-muted-foreground">
+                        @{stu.handle} · {stu.branch}
+                      </p>
+                    </div>
+                    <span className="shrink-0 font-mono text-[13px] font-semibold text-[var(--success-ink)]">
+                      {stu.oaPassRate}%
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+          </section>
+
+          <section className="editorial-panel min-w-0 border p-4 sm:p-5">
             <div className="flex items-center gap-2 font-mono text-[13px] font-semibold text-path-accent">
-              <Award className="size-4" aria-hidden="true" />
+              <Award className="size-4 shrink-0" aria-hidden="true" />
               Verification Standard
             </div>
             <ul className="mt-3 grid gap-2 text-sm text-foreground/90">
               <li className="flex items-start gap-2">
-                <CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-[var(--success-ink)]" />
+                <CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-[var(--success-ink)]" aria-hidden="true" />
                 Every topic requires passing an interactive check (never self-checked).
               </li>
               <li className="flex items-start gap-2">
-                <CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-[var(--success-ink)]" />
+                <CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-[var(--success-ink)]" aria-hidden="true" />
                 Zero PII exposed publicly — verified engineering telemetry only.
               </li>
             </ul>
-          </div>
-        </article>
-
-        <aside className="editorial-panel min-w-0 border p-4 sm:p-5">
-          <p className="font-mono text-[13px] font-semibold text-path-accent">
-            Sample Cohort Directory
-          </p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Switch between illustrative student transcripts in this demo.
-          </p>
-          <div className="mt-3 grid gap-2">
-            {SAMPLE_COHORT_DATA.students.slice(0, 6).map((stu) => {
-              const active = stu.handle === student.handle
-              return (
-                <button
-                  key={stu.id}
-                  type="button"
-                  onClick={() => navigate(`/demo/transcript/${stu.handle}`)}
-                  className={`flex items-center justify-between gap-2 border px-3 py-2.5 text-left text-sm cursor-pointer ${
-                    active
-                      ? "border-accent bg-[var(--coral-bg)]"
-                      : "border-border/80 bg-background/45 hover:border-foreground/40"
-                  }`}
-                >
-                  <div className="min-w-0">
-                    <p className="truncate font-semibold text-foreground">{stu.name}</p>
-                    <p className="font-mono text-[13px] text-muted-foreground">
-                      @{stu.handle} · {stu.branch}
-                    </p>
-                  </div>
-                  <span className="shrink-0 font-mono text-[13px] font-semibold text-[var(--success-ink)]">
-                    {stu.oaPassRate}%
-                  </span>
-                </button>
-              )
-            })}
-          </div>
+          </section>
         </aside>
       </div>
     </DemoShell>

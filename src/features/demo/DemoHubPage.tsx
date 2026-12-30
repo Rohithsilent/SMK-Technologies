@@ -156,7 +156,7 @@ export function DemoHubPage() {
       headerActions={
         <Button type="button" size="sm" onClick={() => navigate("/diagnostic")} className="cursor-pointer">
           <Sparkles className="size-3.5" aria-hidden="true" />
-          5-Min Diagnostic
+          Adaptive Diagnostic
         </Button>
       }
     >

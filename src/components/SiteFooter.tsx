@@ -73,7 +73,7 @@ export default function SiteFooter({ mode, onNavigate }: SiteFooterProps) {
                 onClick={(e) => handleLinkClick(e, "/diagnostic")}
                 className="inline-block py-1.5 transition-colors hover:text-foreground"
               >
-                5-Min Readiness Diagnostic
+                Adaptive Readiness Diagnostic
               </a>
             </li>
             <li>

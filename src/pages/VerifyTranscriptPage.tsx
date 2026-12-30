@@ -195,7 +195,7 @@ export default function VerifyTranscriptPage({
         <SiteHeader mode="app" activePath="/verify" onNavigate={onNavigate} />
       </div>
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-5 pt-24 pb-16 sm:px-8 lg:px-10 print:pt-4">
+      <main className="w-full flex-1 px-3 pt-24 pb-16 sm:px-6 lg:px-8 xl:px-10 print:px-0 print:pt-4">
         <header className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-border/80 pb-4">
           <div className="flex min-w-0 flex-wrap items-center gap-2.5">
             <h1 className="font-display text-3xl leading-none tracking-tight text-foreground sm:text-4xl">
@@ -239,7 +239,7 @@ export default function VerifyTranscriptPage({
           )}
         </header>
 
-        <div className="grid min-w-0 gap-5 xl:grid-cols-[1.35fr_0.65fr]">
+        <div className="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1fr)_360px] xl:items-start">
           <div className="min-w-0">
             {loading ? (
               <div className="editorial-panel border p-10 text-center font-mono text-sm text-muted-foreground">
@@ -324,7 +324,7 @@ export default function VerifyTranscriptPage({
                   </div>
                 </div>
 
-                <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+                <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">
                   <div className="border border-border/80 bg-background/50 p-4">
                     <p className="text-[13px] font-medium text-muted-foreground">Diagnostic</p>
                     <p className="mt-1.5 font-display text-4xl text-foreground tabular-nums">
@@ -379,7 +379,7 @@ export default function VerifyTranscriptPage({
                     <p className="text-sm font-semibold text-[var(--success-ink)]">
                       Issued Certificates
                     </p>
-                    <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
+                    <div className={`mt-3 grid gap-2.5 ${matchingCerts.length > 1 ? "sm:grid-cols-2" : ""}`}>
                       {matchingCerts.map((cert) => (
                         <div key={cert.id} className="border border-border/80 bg-background/70 p-3 text-sm">
                           <p className="font-mono text-xs text-[var(--success-ink)]">{cert.id}</p>
@@ -391,25 +391,15 @@ export default function VerifyTranscriptPage({
                   </div>
                 )}
 
-                <div className="mt-5 grid gap-2.5 border border-border/80 bg-background/45 p-4 text-sm sm:grid-cols-3">
-                  <div className="flex items-center gap-2 text-foreground/90">
-                    <CheckCircle2 className="size-3.5 shrink-0 text-[var(--success-ink)]" aria-hidden="true" />
-                    <span>Graded roadmap checks</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-foreground/90">
-                    <CheckCircle2 className="size-3.5 shrink-0 text-[var(--success-ink)]" aria-hidden="true" />
-                    <span>{transcript.oaPassedCount} timed OAs passed</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-foreground/90">
-                    <CheckCircle2 className="size-3.5 shrink-0 text-[var(--success-ink)]" aria-hidden="true" />
-                    <span>Zero PII exposed</span>
-                  </div>
-                </div>
               </article>
             )}
           </div>
 
-          <aside className="flex min-w-0 flex-col gap-4 print:hidden">
+          <aside
+            className={`flex min-w-0 flex-col gap-4 xl:sticky xl:top-24 xl:self-start print:hidden ${
+              !handle ? "order-first xl:order-none" : ""
+            }`}
+          >
             <section className="editorial-panel min-w-0 border p-4 sm:p-5">
               <h3 className="font-display text-[28px] sm:text-3xl text-foreground">
                 Verify Record
@@ -469,6 +459,31 @@ export default function VerifyTranscriptPage({
                   </div>
                 )}
               </div>
+            </section>
+
+            <section className="editorial-panel min-w-0 border p-4 sm:p-5">
+              <div className="flex items-center gap-2 font-mono text-[13px] font-semibold text-path-accent">
+                <ShieldCheck className="size-4 shrink-0" aria-hidden="true" />
+                Verification Standard
+              </div>
+              <ul className="mt-3 grid gap-2.5 text-sm text-foreground/90">
+                <li className="flex items-center gap-2">
+                  <CheckCircle2 className="size-3.5 shrink-0 text-[var(--success-ink)]" aria-hidden="true" />
+                  <span>Graded roadmap checks</span>
+                </li>
+                <li className="flex items-center gap-2">
+                  <CheckCircle2 className="size-3.5 shrink-0 text-[var(--success-ink)]" aria-hidden="true" />
+                  <span>
+                    {transcript
+                      ? `${transcript.oaPassedCount} timed OA${transcript.oaPassedCount === 1 ? "" : "s"} passed`
+                      : "Server-graded timed OAs"}
+                  </span>
+                </li>
+                <li className="flex items-center gap-2">
+                  <CheckCircle2 className="size-3.5 shrink-0 text-[var(--success-ink)]" aria-hidden="true" />
+                  <span>Zero PII exposed</span>
+                </li>
+              </ul>
             </section>
 
             <section className="editorial-panel flex items-center justify-between gap-3 border p-4 text-sm">

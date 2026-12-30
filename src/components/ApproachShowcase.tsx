@@ -529,7 +529,7 @@ export default function ApproachShowcase({
 
             {activeStep !== 1 && (
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/80 bg-background/35 px-5 py-3 text-sm text-muted-foreground">
-                <span>Zero-login sandbox · Same engine powers our 5-minute diagnostic</span>
+                <span>Zero-login sandbox · Same engine powers our adaptive diagnostic</span>
                 <a
                   href="/diagnostic"
                   onClick={(e) => {
@@ -540,7 +540,7 @@ export default function ApproachShowcase({
                   }}
                   className="inline-flex items-center gap-1.5 font-medium text-foreground transition-colors hover:text-path-accent"
                 >
-                  Take 5-min diagnostic <ArrowRight className="size-3.5" aria-hidden="true" />
+                  Take adaptive diagnostic <ArrowRight className="size-3.5" aria-hidden="true" />
                 </a>
               </div>
             )}
