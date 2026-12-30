@@ -541,7 +541,7 @@ export function StudentDataProvider({ children }: { children: ReactNode }) {
 
       const nextStats: LeetCodeStats = {
         ...payload.stats,
-        lastSyncedAt: new Date().toISOString(),
+        lastSyncedAt: payload.lastSyncedAt || new Date().toISOString(),
       }
       setProfileState({
         ...profile,
@@ -552,7 +552,9 @@ export function StudentDataProvider({ children }: { children: ReactNode }) {
       void triggerServerSummarySync()
       return {
         ok: true,
-        message: `Verified LeetCode handle @${payload.username} (${nextStats.total} total solves).`,
+        message:
+          payload.message ||
+          `Verified LeetCode handle @${payload.username} (${nextStats.total} total solves).`,
         result: payload,
       }
     },
@@ -585,13 +587,19 @@ export function StudentDataProvider({ children }: { children: ReactNode }) {
         assignedSlugs,
       }),
     })
-    const payload = await parseJsonResponse<LeetCodeSyncResponse & { error?: string }>(res)
+    const payload = await parseJsonResponse<
+      LeetCodeSyncResponse & { error?: string; retryAfterSec?: number }
+    >(res)
     if (!res.ok || !payload) {
-      return { ok: false, message: payload?.error || "LeetCode sync failed.", matchedCount: 0 }
+      return {
+        ok: false,
+        message: payload?.error || "LeetCode sync failed.",
+        matchedCount: 0,
+      }
     }
     const nextStats: LeetCodeStats = {
       ...payload.stats,
-      lastSyncedAt: new Date().toISOString(),
+      lastSyncedAt: payload.lastSyncedAt || new Date().toISOString(),
     }
     setProfileState({ ...profile, leetcodeStats: nextStats })
     const matchedSlugs = payload.matchedSlugs ?? []
@@ -599,7 +607,10 @@ export function StudentDataProvider({ children }: { children: ReactNode }) {
 
     return {
       ok: true,
-      message: `Synced ${nextStats.total} total solves (${matchedSlugs.length} assigned problem matches in last 20 ACs).`,
+      message:
+        matchedSlugs.length > 0
+          ? `Synced ${nextStats.total} solves · ${matchedSlugs.length} assigned problem(s) matched.`
+          : `Synced ${nextStats.total} solves · no new assigned matches in last 20 ACs.`,
       matchedCount: matchedSlugs.length,
       result: payload,
     }

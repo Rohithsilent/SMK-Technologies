@@ -28,6 +28,8 @@ export interface LeetCodeSyncResponse {
   stats: { easy: number; medium: number; hard: number; total: number }
   recentAc: LeetCodeRecentAcItem[]
   matchedSlugs: string[]
+  matchedCount?: number
+  lastSyncedAt?: string
   message?: string
 }
 
@@ -451,6 +453,30 @@ export function extractLeetCodeSlug(input: string): string {
     .replace(/^\/+|\/+$/g, "")
     .replace(/[^a-z0-9-]+/g, "-")
     .replace(/^-+|-+$/g, "")
+}
+
+export function isAssignmentMatchingCohort(
+  assignmentCohortId: string | undefined,
+  studentCohortId: string | undefined,
+): boolean {
+  const target = (assignmentCohortId ?? "").trim()
+  if (!target || target === "all-cohorts") return true
+  if (!studentCohortId) return false
+  return target === studentCohortId
+}
+
+export function formatRelativeSyncTime(iso: string | undefined, nowMs = Date.now()): string {
+  if (!iso) return "Never synced"
+  const parsed = Date.parse(iso)
+  if (!Number.isFinite(parsed)) return "Never synced"
+  const diffSec = Math.max(0, Math.floor((nowMs - parsed) / 1000))
+  if (diffSec < 45) return "Just now"
+  const diffMin = Math.floor(diffSec / 60)
+  if (diffMin < 60) return `${diffMin}m ago`
+  const diffHr = Math.floor(diffMin / 60)
+  if (diffHr < 24) return `${diffHr}h ago`
+  const diffDays = Math.floor(diffHr / 24)
+  return `${diffDays}d ago`
 }
 
 export function matchLeetCodeAssignments(

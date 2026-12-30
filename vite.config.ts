@@ -47,6 +47,8 @@ function attachDevApiMiddleware(server: ViteDevServer, routePath: string, module
         default?: (
           mockReq: {
             method: string
+            url?: string
+            query?: Record<string, string | string[] | undefined>
             headers: IncomingMessage["headers"]
             body: unknown
             socket: { remoteAddress?: string }
@@ -78,9 +80,21 @@ function attachDevApiMiddleware(server: ViteDevServer, routePath: string, module
           res.end(JSON.stringify(payload))
         },
       }
+      const rawUrl = (req as IncomingMessage & { originalUrl?: string }).originalUrl ?? req.url ?? "/"
+      const parsedUrl = new URL(rawUrl, "http://localhost")
+      const queryObj: Record<string, string> = {}
+      parsedUrl.searchParams.forEach((value, key) => {
+        queryObj[key] = value
+      })
+      const actionMatch = parsedUrl.pathname.match(/^\/api\/(?:attendance|diagnostic)\/([^/?#]+)/)
+      if (actionMatch?.[1] && !queryObj.action) {
+        queryObj.action = actionMatch[1]
+      }
       await mod.default(
         {
           method: req.method ?? "POST",
+          url: rawUrl,
+          query: queryObj,
           headers: req.headers,
           body,
           socket: { remoteAddress: req.socket?.remoteAddress },
@@ -125,19 +139,15 @@ export default defineConfig(({ mode }) => {
         attachDevApiMiddleware(server, "/api/leetcode", "/api/leetcode.ts")
         attachDevApiMiddleware(server, "/api/execute", "/api/execute.ts")
         attachDevApiMiddleware(server, "/api/enquiry", "/api/enquiry.ts")
-        attachDevApiMiddleware(server, "/api/attendance/check-in", "/api/attendance/check-in.ts")
-        attachDevApiMiddleware(
-          server,
-          "/api/attendance/rotating-code",
-          "/api/attendance/rotating-code.ts",
-        )
+        attachDevApiMiddleware(server, "/api/attendance/check-in", "/api/attendance.ts")
+        attachDevApiMiddleware(server, "/api/attendance/rotating-code", "/api/attendance.ts")
         attachDevApiMiddleware(server, "/api/cohorts/redeem", "/api/cohorts/redeem.ts")
         attachDevApiMiddleware(server, "/api/student/sync-summary", "/api/student/sync-summary.ts")
         attachDevApiMiddleware(server, "/api/oa/submit", "/api/oa/submit.ts")
-        attachDevApiMiddleware(server, "/api/diagnostic/start", "/api/diagnostic/start.ts")
-        attachDevApiMiddleware(server, "/api/diagnostic/answer", "/api/diagnostic/answer.ts")
-        attachDevApiMiddleware(server, "/api/diagnostic/finish", "/api/diagnostic/finish.ts")
-        attachDevApiMiddleware(server, "/api/diagnostic/claim", "/api/diagnostic/claim.ts")
+        attachDevApiMiddleware(server, "/api/diagnostic/start", "/api/diagnostic.ts")
+        attachDevApiMiddleware(server, "/api/diagnostic/answer", "/api/diagnostic.ts")
+        attachDevApiMiddleware(server, "/api/diagnostic/finish", "/api/diagnostic.ts")
+        attachDevApiMiddleware(server, "/api/diagnostic/claim", "/api/diagnostic.ts")
         attachDevApiMiddleware(server, "/api/admin/delete-user", "/api/admin/delete-user.ts")
       },
     },

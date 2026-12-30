@@ -90,6 +90,49 @@ function parseSolvedStats(
   return stats
 }
 
+const SYNC_COOLDOWN_MS = 30_000
+
+async function writeMatchedCompletions(params: {
+  db: FirebaseFirestore.Firestore
+  uid: string
+  collegeId: string
+  cohortId: string
+  leetcodeHandle: string
+  recentSlugSet: Set<string>
+}): Promise<string[]> {
+  const { db, uid, collegeId, cohortId, leetcodeHandle, recentSlugSet } = params
+  if (recentSlugSet.size === 0) return []
+  const assignSnap = await db.collection("leetcode_assignments").limit(200).get()
+  const batch = db.batch()
+  const matched: string[] = []
+  for (const d of assignSnap.docs) {
+    const aData = d.data()
+    const aCohort = String(aData.cohortId || "").trim()
+    if (aCohort && aCohort !== "all-cohorts" && aCohort !== cohortId) continue
+    const slug = extractLeetCodeSlugServer(String(aData.slug || ""))
+    if (!slug || !recentSlugSet.has(slug)) continue
+    const compId = `${uid}_${d.id}`.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 128)
+    batch.set(
+      db.collection("leetcode_completions").doc(compId),
+      {
+        userId: uid,
+        collegeId: collegeId.slice(0, 128),
+        assignmentId: d.id,
+        slug,
+        verifiedVia: "leetcode_graphql",
+        leetcodeHandle: leetcodeHandle.slice(0, 40),
+        completedAt: FieldValue.serverTimestamp(),
+      },
+      { merge: true },
+    )
+    if (!matched.includes(slug)) matched.push(slug)
+  }
+  if (matched.length > 0) {
+    await batch.commit()
+  }
+  return matched
+}
+
 export default async function handler(req: ApiRequest, res: ApiResponse) {
   applyStandardHeaders(res)
   if (req.method !== "POST") {
@@ -112,7 +155,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     return
   }
 
-  const { action, username, assignedSlugs } = (req.body ?? {}) as LeetCodeReqBody
+  const { action, username } = (req.body ?? {}) as LeetCodeReqBody
   if (action !== "verify-handle" && action !== "sync-progress") {
     res.status(400).json({ error: "Unsupported LeetCode sync action." })
     return
@@ -136,6 +179,26 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   if (action === "sync-progress" && !userData.leetcodeVerified) {
     res.status(400).json({ error: "Verify your LeetCode handle first before syncing progress." })
     return
+  }
+
+  if (action === "sync-progress") {
+    const lastIso =
+      typeof userData.leetcodeStats?.lastSyncedAt === "string"
+        ? userData.leetcodeStats.lastSyncedAt
+        : ""
+    const lastMs = lastIso ? Date.parse(lastIso) : 0
+    if (Number.isFinite(lastMs) && lastMs > 0) {
+      const elapsed = Date.now() - lastMs
+      if (elapsed < SYNC_COOLDOWN_MS) {
+        const retryAfterSec = Math.max(1, Math.ceil((SYNC_COOLDOWN_MS - elapsed) / 1000))
+        res.setHeader("Retry-After", String(retryAfterSec))
+        res.status(429).json({
+          error: `Recently synced. Wait ${retryAfterSec}s before syncing again.`,
+          retryAfterSec,
+        })
+        return
+      }
+    }
   }
 
   if (!/^[a-zA-Z0-9_-]{1,40}$/.test(cleanUsername)) {
@@ -186,14 +249,10 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       ? payload.data.recentAcSubmissionList
       : []
 
-    const normalizedAssigned = Array.isArray(assignedSlugs)
-      ? assignedSlugs
-          .slice(0, 100)
-          .map((s) => (typeof s === "string" ? extractLeetCodeSlugServer(s) : ""))
-          .filter(Boolean)
-      : []
     const recentSlugSet = new Set(recentAc.map((sub) => extractLeetCodeSlugServer(sub.titleSlug)))
-    const matchedSlugs = normalizedAssigned.filter((slug) => recentSlugSet.has(slug))
+    const lastSyncedAt = new Date().toISOString()
+    const collegeId = String(userData.collegeId || "")
+    const cohortId = String(userData.cohortId || "")
 
     if (action === "verify-handle") {
       // Authoritative token read strictly from server-side Firestore profile
@@ -202,14 +261,24 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       ).trim()
       const aboutMe = matchedUser.profile?.aboutMe ?? ""
       const verified = Boolean(serverToken) && aboutMe.includes(serverToken)
+      let matchedSlugs: string[] = []
 
       if (verified) {
         await userRef.update({
           leetcodeUsername: matchedUser.username.slice(0, 40),
           leetcodeVerified: true,
           leetcodeVerificationCode: serverToken,
-          leetcodeStats: { ...stats, lastSyncedAt: new Date().toISOString() },
+          leetcodeStats: { ...stats, lastSyncedAt },
           updatedAt: FieldValue.serverTimestamp(),
+        })
+        // Immediately match & persist completions on first verification (no extra click needed)
+        matchedSlugs = await writeMatchedCompletions({
+          db,
+          uid: decoded.uid,
+          collegeId,
+          cohortId,
+          leetcodeHandle: matchedUser.username,
+          recentSlugSet,
         })
       }
 
@@ -218,9 +287,13 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
         username: matchedUser.username,
         stats,
         recentAc,
-        matchedSlugs: verified ? matchedSlugs : [],
+        matchedSlugs,
+        matchedCount: matchedSlugs.length,
+        lastSyncedAt: verified ? lastSyncedAt : undefined,
         message: verified
-          ? `Verified @${matchedUser.username} via profile bio.`
+          ? matchedSlugs.length > 0
+            ? `Verified @${matchedUser.username} and marked ${matchedSlugs.length} assigned problem(s) complete.`
+            : `Verified @${matchedUser.username} via profile bio.`
           : `Token "${serverToken}" was not found in your LeetCode Summary/About Me bio yet. Save your profile on LeetCode and retry.`,
       })
       return
@@ -228,41 +301,18 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
 
     // Persist verified stats & matched assignments server-side
     await userRef.update({
-      leetcodeStats: { ...stats, lastSyncedAt: new Date().toISOString() },
+      leetcodeStats: { ...stats, lastSyncedAt },
       updatedAt: FieldValue.serverTimestamp(),
     })
 
-    if (matchedSlugs.length > 0) {
-      const assignSnap = await db.collection("leetcode_assignments").limit(200).get()
-      const collegeId = String(userData.collegeId || "").slice(0, 128)
-      const batch = db.batch()
-      let writeCount = 0
-      for (const d of assignSnap.docs) {
-        const aData = d.data()
-        const aCohort = String(aData.cohortId || "")
-        if (aCohort && aCohort !== String(userData.cohortId || "")) continue
-        const slug = extractLeetCodeSlugServer(String(aData.slug || ""))
-        if (!slug || !recentSlugSet.has(slug)) continue
-        const compId = `${decoded.uid}_${d.id}`.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 128)
-        batch.set(
-          db.collection("leetcode_completions").doc(compId),
-          {
-            userId: decoded.uid,
-            collegeId,
-            assignmentId: d.id,
-            slug,
-            verifiedVia: "leetcode_graphql",
-            leetcodeHandle: matchedUser.username.slice(0, 40),
-            completedAt: FieldValue.serverTimestamp(),
-          },
-          { merge: true },
-        )
-        writeCount += 1
-      }
-      if (writeCount > 0) {
-        await batch.commit()
-      }
-    }
+    const matchedSlugs = await writeMatchedCompletions({
+      db,
+      uid: decoded.uid,
+      collegeId,
+      cohortId,
+      leetcodeHandle: matchedUser.username,
+      recentSlugSet,
+    })
 
     res.status(200).json({
       verified: true,
@@ -270,6 +320,8 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       stats,
       recentAc,
       matchedSlugs,
+      matchedCount: matchedSlugs.length,
+      lastSyncedAt,
     })
   } catch (err) {
     const message =

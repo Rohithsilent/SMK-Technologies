@@ -791,14 +791,14 @@ export function ProblemSolverPage() {
                               : "border-border/80 bg-background/60 text-muted-foreground hover:text-foreground"
                           }`}
                         >
-                          {tc.hidden ? (
-                            <Lock className="size-3" aria-hidden="true" />
-                          ) : oc ? (
+                          {oc ? (
                             oc.passed ? (
                               <Check className="size-3 text-[var(--success-ink)]" aria-hidden="true" />
                             ) : (
                               <X className="size-3 text-path-accent" aria-hidden="true" />
                             )
+                          ) : tc.hidden ? (
+                            <Lock className="size-3" aria-hidden="true" />
                           ) : null}
                           {tc.hidden ? `Hidden ${idx + 1}` : `Case ${idx + 1}`}
                         </button>

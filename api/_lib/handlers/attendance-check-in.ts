@@ -3,7 +3,7 @@
 // enforces 1-device-per-session lock, and blocks overwriting a mentor-marked 'absent' record.
 
 import { FieldValue } from "firebase-admin/firestore"
-import { hashDeviceToken, verifyRotatingCode } from "../_lib/attendanceToken.js"
+import { hashDeviceToken, verifyRotatingCode } from "../attendanceToken.js"
 import {
   applyStandardHeaders,
   checkRateLimit,
@@ -14,7 +14,7 @@ import {
   requireVerifiedAuth,
   type ApiRequest,
   type ApiResponse,
-} from "../_lib/server.js"
+} from "../server.js"
 
 interface CheckInBody {
   sessionId?: string

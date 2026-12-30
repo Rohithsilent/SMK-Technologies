@@ -63,6 +63,11 @@ interface MentorDataContextValue {
   createLeetCodeAssignment: (
     payload: Omit<LeetCodeAssignmentRecord, "id" | "createdBy" | "createdAt">,
   ) => Promise<void>
+  updateLeetCodeAssignment: (
+    id: string,
+    payload: Omit<LeetCodeAssignmentRecord, "id" | "createdBy" | "createdAt">,
+  ) => Promise<void>
+  deleteLeetCodeAssignment: (id: string) => Promise<void>
   createOaProblem: (
     payload: Omit<OaProblemRecord, "id" | "createdBy" | "createdAt">,
   ) => Promise<string>
@@ -408,6 +413,33 @@ export function MentorDataProvider({ children }: { children: ReactNode }) {
     [user],
   )
 
+  const updateLeetCodeAssignment = useCallback(
+    async (
+      id: string,
+      payload: Omit<LeetCodeAssignmentRecord, "id" | "createdBy" | "createdAt">,
+    ) => {
+      if (!user || !db) return
+      await updateDoc(doc(db, "leetcode_assignments", id), {
+        cohortId: payload.cohortId.slice(0, 128),
+        programSlug: payload.programSlug,
+        title: payload.title.trim().slice(0, 140),
+        slug: extractLeetCodeSlug(payload.slug).slice(0, 120),
+        difficulty: payload.difficulty,
+        dueDate: payload.dueDate.trim().slice(0, 32),
+        notes: payload.notes.trim().slice(0, 1000),
+      })
+    },
+    [user],
+  )
+
+  const deleteLeetCodeAssignment = useCallback(
+    async (id: string) => {
+      if (!user || !db) return
+      await deleteDoc(doc(db, "leetcode_assignments", id))
+    },
+    [user],
+  )
+
   const createOaProblem = useCallback(
     async (payload: Omit<OaProblemRecord, "id" | "createdBy" | "createdAt">): Promise<string> => {
       const id = makeDocId("oap")
@@ -651,6 +683,8 @@ export function MentorDataProvider({ children }: { children: ReactNode }) {
       reorderLessons,
       deleteLesson,
       createLeetCodeAssignment,
+      updateLeetCodeAssignment,
+      deleteLeetCodeAssignment,
       createOaProblem,
       createBatchSession,
       setBatchSessionActive,
@@ -679,6 +713,8 @@ export function MentorDataProvider({ children }: { children: ReactNode }) {
       reorderLessons,
       deleteLesson,
       createLeetCodeAssignment,
+      updateLeetCodeAssignment,
+      deleteLeetCodeAssignment,
       createOaProblem,
       createBatchSession,
       setBatchSessionActive,

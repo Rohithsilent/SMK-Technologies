@@ -63,6 +63,8 @@ export function MentorCurriculumPanel({ onNotice }: { onNotice: (msg: string) =>
     reorderLessons,
     deleteLesson,
     createLeetCodeAssignment,
+    updateLeetCodeAssignment,
+    deleteLeetCodeAssignment,
   } = useMentorData()
 
   const [editingLessonId, setEditingLessonId] = useState<string | null>(null)
@@ -91,6 +93,8 @@ export function MentorCurriculumPanel({ onNotice }: { onNotice: (msg: string) =>
   const [draggingId, setDraggingId] = useState<string | null>(null)
   const [dragOverId, setDragOverId] = useState<string | null>(null)
 
+  const [editingLcId, setEditingLcId] = useState<string | null>(null)
+  const [confirmDeleteLcId, setConfirmDeleteLcId] = useState<string | null>(null)
   const [lcCohortId, setLcCohortId] = useState(cohorts[0]?.id ?? "all-cohorts")
   const [lcProgramSlug, setLcProgramSlug] = useState<ProgramSlug>("dsa")
   const [lcTitle, setLcTitle] = useState("")
@@ -326,6 +330,26 @@ export function MentorCurriculumPanel({ onNotice }: { onNotice: (msg: string) =>
     await commitGroupOrder(copy)
   }
 
+  function resetLcForm() {
+    setEditingLcId(null)
+    setLcTitle("")
+    setLcSlugOrUrl("")
+    setLcNotes("")
+    setLcDueDate("Week 2")
+    setLcDifficulty("Medium")
+  }
+
+  function startEditLc(item: (typeof leetcodeAssignments)[number]) {
+    setEditingLcId(item.id)
+    setLcCohortId(item.cohortId || "all-cohorts")
+    setLcProgramSlug(item.programSlug)
+    setLcTitle(item.title)
+    setLcSlugOrUrl(item.slug)
+    setLcDifficulty(item.difficulty)
+    setLcDueDate(item.dueDate)
+    setLcNotes(item.notes)
+  }
+
   async function handleAssignLeetCode(e: FormEvent) {
     e.preventDefault()
     const cleanSlug = extractLeetCodeSlug(lcSlugOrUrl)
@@ -335,7 +359,7 @@ export function MentorCurriculumPanel({ onNotice }: { onNotice: (msg: string) =>
     }
     setLcBusy(true)
     try {
-      await createLeetCodeAssignment({
+      const payload = {
         cohortId: lcCohortId || cohorts[0]?.id || "all-cohorts",
         programSlug: lcProgramSlug,
         title: lcTitle.trim(),
@@ -343,11 +367,15 @@ export function MentorCurriculumPanel({ onNotice }: { onNotice: (msg: string) =>
         difficulty: lcDifficulty,
         dueDate: lcDueDate.trim(),
         notes: lcNotes.trim(),
-      })
-      setLcTitle("")
-      setLcSlugOrUrl("")
-      setLcNotes("")
-      onNotice(`Assigned LeetCode "${cleanSlug}" to student tracker.`)
+      }
+      if (editingLcId) {
+        await updateLeetCodeAssignment(editingLcId, payload)
+        onNotice(`Updated "${cleanSlug}".`)
+      } else {
+        await createLeetCodeAssignment(payload)
+        onNotice(`Assigned LeetCode "${cleanSlug}" to student tracker.`)
+      }
+      resetLcForm()
     } finally {
       setLcBusy(false)
     }
@@ -838,10 +866,21 @@ export function MentorCurriculumPanel({ onNotice }: { onNotice: (msg: string) =>
       </section>
 
       <section className="editorial-panel min-w-0 border p-4 sm:p-5">
-        <h2 className="flex items-center gap-2 font-display text-2xl text-foreground sm:text-3xl">
-          <Code2 className="size-5 shrink-0 text-path-accent" aria-hidden="true" />
-          Assign LeetCode Problem
-        </h2>
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="flex items-center gap-2 font-display text-2xl text-foreground sm:text-3xl">
+            <Code2 className="size-5 shrink-0 text-path-accent" aria-hidden="true" />
+            {editingLcId ? "Edit LeetCode Problem" : "Assign LeetCode Problem"}
+          </h2>
+          {editingLcId && (
+            <button
+              type="button"
+              onClick={resetLcForm}
+              className="font-mono text-xs text-muted-foreground hover:text-foreground cursor-pointer"
+            >
+              Cancel Edit
+            </button>
+          )}
+        </div>
 
         <form onSubmit={(e) => void handleAssignLeetCode(e)} className="mt-4 grid min-w-0 gap-3">
           <div className="grid min-w-0 gap-3 sm:grid-cols-2">
@@ -918,7 +957,11 @@ export function MentorCurriculumPanel({ onNotice }: { onNotice: (msg: string) =>
 
           <Button type="submit" size="sm" disabled={lcBusy} className="cursor-pointer justify-self-start">
             <Plus className="size-3.5" aria-hidden="true" />
-            {lcBusy ? "Assigning..." : "Assign LeetCode Problem"}
+            {lcBusy
+              ? "Saving..."
+              : editingLcId
+                ? "Save Changes"
+                : "Assign LeetCode Problem"}
           </Button>
         </form>
 
@@ -929,28 +972,83 @@ export function MentorCurriculumPanel({ onNotice }: { onNotice: (msg: string) =>
           {leetcodeAssignments.length === 0 ? (
             <p className="mt-2 text-sm text-muted-foreground">No LeetCode assignments created yet.</p>
           ) : (
-            <div className="mt-2 grid max-h-64 gap-2 overflow-y-auto">
-              {leetcodeAssignments.map((a) => (
-                <div
-                  key={a.id}
-                  className="flex items-center justify-between gap-2 border border-border/75 bg-background/50 px-3 py-2.5 text-sm"
-                >
-                  <div className="min-w-0">
-                    <p className="truncate font-semibold text-foreground">{a.title}</p>
-                    <p className="truncate font-mono text-xs text-muted-foreground">
-                      /{a.slug} · {a.difficulty} · {a.dueDate}
-                    </p>
-                  </div>
-                  <a
-                    href={`https://leetcode.com/problems/${a.slug}/`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex min-h-9 shrink-0 items-center gap-1 font-mono text-xs text-path-accent hover:underline"
+            <div className="mt-2 grid max-h-72 gap-2 overflow-y-auto">
+              {leetcodeAssignments.map((a) => {
+                const cohortBadge =
+                  !a.cohortId || a.cohortId === "all-cohorts"
+                    ? "ALL"
+                    : cohortNameById.get(a.cohortId) ?? a.cohortId
+                const diffClass =
+                  a.difficulty === "Easy"
+                    ? "text-[var(--success-ink)]"
+                    : a.difficulty === "Hard"
+                      ? "text-path-accent"
+                      : "text-amber-500"
+                return (
+                  <div
+                    key={a.id}
+                    className={`flex flex-wrap items-center justify-between gap-2 border px-3 py-2.5 text-sm ${
+                      editingLcId === a.id
+                        ? "border-accent bg-[var(--coral-bg)]"
+                        : "border-border/75 bg-background/50"
+                    }`}
                   >
-                    Open <ExternalLink className="size-3" />
-                  </a>
-                </div>
-              ))}
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-semibold text-foreground">{a.title}</p>
+                      <div className="mt-0.5 flex flex-wrap items-center gap-1.5 font-mono text-[11px] text-muted-foreground">
+                        <span className="rounded-[2px] border border-border bg-secondary/40 px-1 py-0.5 text-[10px]">
+                          {cohortBadge}
+                        </span>
+                        <span className={diffClass}>{a.difficulty}</span>
+                        <span>· {a.dueDate}</span>
+                      </div>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1">
+                      <a
+                        href={`https://leetcode.com/problems/${a.slug}/`}
+                        target="_blank"
+                        rel="noreferrer"
+                        aria-label={`Open ${a.title} on LeetCode`}
+                        className="inline-flex size-7 items-center justify-center rounded-[3px] border border-border text-path-accent hover:border-accent"
+                      >
+                        <ExternalLink className="size-3.5" aria-hidden="true" />
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => startEditLc(a)}
+                        aria-label={`Edit ${a.title}`}
+                        className="inline-flex size-7 items-center justify-center rounded-[3px] border border-border text-muted-foreground hover:border-accent hover:text-foreground cursor-pointer"
+                      >
+                        <Pencil className="size-3.5" aria-hidden="true" />
+                      </button>
+                      {confirmDeleteLcId === a.id ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            void deleteLeetCodeAssignment(a.id).then(() => {
+                              setConfirmDeleteLcId(null)
+                              if (editingLcId === a.id) resetLcForm()
+                              onNotice(`Deleted "${a.title}".`)
+                            })
+                          }}
+                          className="min-h-7 rounded-[3px] bg-[var(--coral-fill)] px-2 font-mono text-[10px] font-semibold text-white cursor-pointer"
+                        >
+                          Delete?
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteLcId(a.id)}
+                          aria-label={`Delete ${a.title}`}
+                          className="inline-flex size-7 items-center justify-center rounded-[3px] border border-border text-muted-foreground hover:border-accent hover:text-path-accent cursor-pointer"
+                        >
+                          <Trash2 className="size-3.5" aria-hidden="true" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )
+              })}
             </div>
           )}
         </div>

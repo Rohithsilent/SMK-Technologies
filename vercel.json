@@ -31,6 +31,14 @@
   ],
   "rewrites": [
     {
+      "source": "/api/attendance/:action",
+      "destination": "/api/attendance?action=:action"
+    },
+    {
+      "source": "/api/diagnostic/:action",
+      "destination": "/api/diagnostic?action=:action"
+    },
+    {
       "source": "/((?!api/).*)",
       "destination": "/index.html"
     }

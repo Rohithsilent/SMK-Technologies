@@ -6,7 +6,7 @@ import {
   currentRotationStep,
   deriveRotatingCode,
   generateTotpSecret,
-} from "../_lib/attendanceToken.js"
+} from "../attendanceToken.js"
 import {
   applyStandardHeaders,
   BOOTSTRAP_ADMIN_EMAIL,
@@ -15,7 +15,7 @@ import {
   requireVerifiedAuth,
   type ApiRequest,
   type ApiResponse,
-} from "../_lib/server.js"
+} from "../server.js"
 
 interface RotatingCodeBody {
   sessionId?: string

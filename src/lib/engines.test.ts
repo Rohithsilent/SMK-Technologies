@@ -7,10 +7,12 @@ import { CURATED_CHALLENGES, getMicroChallengeForTopic } from "./microChallenges
 import {
   detectDocumentKind,
   extractLeetCodeSlug,
+  formatRelativeSyncTime,
   getDocumentEmbedInfo,
   getLessonCohortId,
   getRoadmapStages,
   getVideoEmbedInfo,
+  isAssignmentMatchingCohort,
   isLessonVisibleToCohort,
   matchLeetCodeAssignments,
   oaRecordToProblem,
@@ -641,6 +643,21 @@ test("lmsContent lesson cohort visibility and roadmap stage dropdown helpers wor
   assert.equal(getRoadmapStages("python")[0]?.id, "py-s1")
   assert.equal(getRoadmapStages("web-development")[0]?.id, "web-s1")
   assert.equal(getRoadmapStages("machine-learning")[0]?.id, "ml-s1")
+})
+
+test("lmsContent LeetCode cohort matching and relative sync time formatting work accurately", () => {
+  assert.equal(isAssignmentMatchingCohort("", "coh-1"), true)
+  assert.equal(isAssignmentMatchingCohort("all-cohorts", "coh-1"), true)
+  assert.equal(isAssignmentMatchingCohort("all-cohorts", ""), true)
+  assert.equal(isAssignmentMatchingCohort("coh-1", "coh-1"), true)
+  assert.equal(isAssignmentMatchingCohort("coh-1", "coh-2"), false)
+
+  const now = 1_700_000_000_000
+  assert.equal(formatRelativeSyncTime(undefined, now), "Never synced")
+  assert.equal(formatRelativeSyncTime(new Date(now - 10_000).toISOString(), now), "Just now")
+  assert.equal(formatRelativeSyncTime(new Date(now - 4 * 60_000).toISOString(), now), "4m ago")
+  assert.equal(formatRelativeSyncTime(new Date(now - 2 * 3600_000).toISOString(), now), "2h ago")
+  assert.equal(formatRelativeSyncTime(new Date(now - 3 * 86400_000).toISOString(), now), "3d ago")
 })
 
 test("tpoAnalytics live signals aggregate real rollNo, branch, attendance, LeetCode counts, bottlenecks, and OA trend", () => {

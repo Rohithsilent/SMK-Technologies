@@ -795,7 +795,7 @@ service cloud.firestore {
         && isMentor()
         && incoming().createdBy == existing().createdBy
         && incoming().createdAt == existing().createdAt;
-      allow delete: if isValidId(assignmentId) && isAdmin();
+      allow delete: if isValidId(assignmentId) && isUserMentorOrAdmin();
     }
 
     // Students may only record 'smk_sandbox' completions directly; 'leetcode_graphql' is server-only.
