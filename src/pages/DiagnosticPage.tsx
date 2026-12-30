@@ -22,7 +22,7 @@ import InlineCodeText from "@/components/InlineCodeText"
 import { SkillRadarChart, SkillRadarPreview } from "@/components/SkillRadarChart"
 import SiteFooter from "@/components/SiteFooter"
 import SiteHeader from "@/components/SiteHeader"
-import { InfoTip, StepStrip } from "@/components/ui/visual-primitives"
+import { InfoTip } from "@/components/ui/visual-primitives"
 import { Button } from "@/components/ui/button"
 import { useAuth } from "@/context/AuthContext"
 import { runSandboxedCode, type CodeRunResult, type SupportedLanguage } from "@/lib/codeRunner"
@@ -303,10 +303,10 @@ export default function DiagnosticPage({ onNavigate }: { onNavigate: (href: stri
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <SiteHeader mode="app" activePath="/diagnostic" onNavigate={onNavigate} />
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-5 pt-24 pb-16 sm:px-8 lg:px-10">
+      <main className="mx-auto w-full max-w-[1600px] flex-1 px-5 pt-24 pb-16 sm:px-8 lg:px-10">
         <header className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-border/80 pb-4">
           <div className="flex min-w-0 flex-wrap items-center gap-3">
-            <h1 className="font-display text-3xl leading-none tracking-tight text-foreground sm:text-4xl">
+            <h1 className="font-display text-4xl leading-none tracking-tight text-foreground sm:text-5xl">
               Adaptive <em className="hero-em not-italic">Diagnostic</em>
             </h1>
             <span className="border border-border/80 bg-secondary/40 px-2 py-0.5 font-mono text-xs text-muted-foreground">
@@ -370,28 +370,20 @@ export default function DiagnosticPage({ onNavigate }: { onNavigate: (href: stri
 
         {/* ─── PHASE 1: SETUP ─── */}
         {phase === "setup" && (
-          <div className="grid gap-5 xl:grid-cols-[1.25fr_0.75fr]">
-            <section className="editorial-panel flex flex-col justify-between border p-6 light:!bg-secondary sm:p-8">
-              <div>
-                <StepStrip
-                  steps={[
-                    { label: "Patterns" },
-                    { label: "Big-O" },
-                    { label: "Trace" },
-                    { label: "Stack/CS" },
-                    { label: "Live Debug" },
-                  ]}
-                />
-
-                <div className="mt-6">
-                  <p className="text-sm font-medium text-muted-foreground">1. B.Tech Year</p>
-                  <div className="mt-2.5 grid grid-cols-3 gap-2.5" role="radiogroup" aria-label="B.Tech year">
+          <div className="grid min-w-0 gap-5 xl:min-h-[calc(100svh-12.5rem)] xl:grid-cols-[1.22fr_0.78fr] xl:items-stretch">
+            <section className="editorial-panel flex min-w-0 flex-col justify-between border p-6 light:!bg-secondary sm:p-9">
+              <div className="flex flex-1 flex-col justify-center gap-7 sm:gap-8 xl:gap-10">
+                <div>
+                  <p className="text-[15px] font-semibold text-foreground sm:text-base">
+                    1. B.Tech Year
+                  </p>
+                  <div className="mt-3 grid grid-cols-3 gap-2.5 sm:gap-3" role="radiogroup" aria-label="B.Tech year">
                     {YEARS.map((yr) => (
                       <button
                         key={yr}
                         type="button"
                         onClick={() => setBtechYear(yr)}
-                        className={`rounded-[4px] border px-2 py-2.5 text-sm font-medium transition-colors cursor-pointer sm:px-3 ${btechYear === yr
+                        className={`whitespace-nowrap rounded-[4px] border px-2 py-3.5 text-[13px] font-medium transition-colors cursor-pointer sm:px-4 sm:text-base ${btechYear === yr
                           ? "border-accent bg-[var(--coral-bg)] text-foreground"
                           : "border-border bg-background/50 text-muted-foreground hover:border-foreground/40 hover:text-foreground light:bg-[var(--surface-card)]"
                           }`}
@@ -402,35 +394,43 @@ export default function DiagnosticPage({ onNavigate }: { onNavigate: (href: stri
                   </div>
                 </div>
 
-                <div className="mt-6">
-                  <p className="text-sm font-medium text-muted-foreground">2. Target Track</p>
-                  <div className="mt-2.5 grid gap-2.5 md:grid-cols-3" role="radiogroup" aria-label="Target hiring tier">
+                <div>
+                  <p className="text-[15px] font-semibold text-foreground sm:text-base">
+                    2. Target Track
+                  </p>
+                  <div className="mt-3 grid gap-3 md:grid-cols-3" role="radiogroup" aria-label="Target hiring tier">
                     {TIERS.map((tier) => (
                       <button
                         key={tier.value}
                         type="button"
                         onClick={() => setTargetTier(tier.value)}
-                        className={`flex flex-col rounded-[4px] border p-3.5 text-left transition-colors cursor-pointer ${targetTier === tier.value
+                        className={`flex min-h-[128px] flex-col rounded-[4px] border p-4 text-left transition-colors cursor-pointer sm:p-5 xl:min-h-[148px] xl:p-6 ${targetTier === tier.value
                           ? "border-accent bg-[var(--coral-bg)]"
                           : "border-border bg-background/50 hover:border-foreground/40 light:bg-[var(--surface-card)]"
                           }`}
                       >
-                        <p className="text-sm font-semibold leading-5 text-foreground">{tier.value}</p>
-                        <p className="mt-1 text-xs leading-5 text-muted-foreground">{tier.detail}</p>
+                        <p className="text-[15px] font-semibold leading-6 text-foreground sm:text-base">
+                          {tier.value}
+                        </p>
+                        <p className="mt-1.5 text-sm leading-6 text-muted-foreground">
+                          {tier.detail}
+                        </p>
                       </button>
                     ))}
                   </div>
                 </div>
 
-                <div className="mt-6">
-                  <p className="text-sm font-medium text-muted-foreground">3. Debug Language</p>
-                  <div className="mt-2.5 grid grid-cols-2 gap-2.5 sm:grid-cols-4" role="radiogroup" aria-label="Preferred debugging language">
+                <div>
+                  <p className="text-[15px] font-semibold text-foreground sm:text-base">
+                    3. Coding Language
+                  </p>
+                  <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4" role="radiogroup" aria-label="Preferred coding language">
                     {LANGUAGES.map((lang) => (
                       <button
                         key={lang.id}
                         type="button"
                         onClick={() => setPreferredLang(lang.id)}
-                        className={`rounded-[4px] border px-3 py-2 font-mono text-xs font-semibold transition-colors cursor-pointer ${preferredLang === lang.id
+                        className={`rounded-[4px] border px-3 py-3 font-mono text-sm font-semibold transition-colors cursor-pointer ${preferredLang === lang.id
                           ? "border-accent bg-[var(--coral-bg)] text-foreground"
                           : "border-border bg-background/50 text-muted-foreground hover:text-foreground light:bg-[var(--surface-card)]"
                           }`}
@@ -442,15 +442,15 @@ export default function DiagnosticPage({ onNavigate }: { onNavigate: (href: stri
                 </div>
               </div>
 
-              <div className="mt-7 flex flex-wrap items-center justify-between gap-3 border-t border-border/80 pt-5">
-                <span className="font-mono text-xs text-muted-foreground">
+              <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-border/80 pt-6">
+                <span className="font-mono text-xs text-muted-foreground sm:text-sm">
                   {user ? "Signed-in run auto-saves if eligible" : "Open run · Sign in after to claim"}
                 </span>
                 <Button
                   type="button"
                   disabled={busy}
                   onClick={() => void handleStart()}
-                  className="cursor-pointer px-7 py-3 text-sm"
+                  className="cursor-pointer px-8 py-3.5 text-base"
                 >
                   {busy ? "Starting..." : "Start Adaptive Diagnostic"}
                   <ArrowRight className="size-4" aria-hidden="true" />
@@ -458,17 +458,17 @@ export default function DiagnosticPage({ onNavigate }: { onNavigate: (href: stri
               </div>
             </section>
 
-            <aside className="flex h-full flex-col gap-4">
-              <section className="editorial-panel flex flex-1 flex-col justify-between border p-5">
+            <aside className="flex h-full min-w-0 flex-col gap-4">
+              <section className="editorial-panel flex min-w-0 flex-1 flex-col justify-between border p-5 sm:p-6">
                 <div className="flex items-center justify-between gap-2">
-                  <h2 className="text-sm font-semibold text-foreground">5 Axes Scored</h2>
-                  <span className="font-mono text-[11px] text-muted-foreground">Adaptive · Score Range</span>
+                  <h2 className="text-base font-semibold text-foreground">5 Axes Scored</h2>
+                  <span className="font-mono text-xs text-muted-foreground">Adaptive · Score Range</span>
                 </div>
                 <SkillRadarPreview
                   activeAxisIdx={previewAxisIdx}
                   onHoverAxis={setPreviewAxisIdx}
                 />
-                <div className="mt-3 flex flex-wrap gap-1.5 text-[11px] font-medium">
+                <div className="mt-3 flex flex-wrap gap-1.5 text-xs font-medium">
                   {[
                     { label: "Patterns", icon: Target },
                     { label: "Big-O", icon: Sparkles },
@@ -485,12 +485,12 @@ export default function DiagnosticPage({ onNavigate }: { onNavigate: (href: stri
                         onMouseLeave={() => setPreviewAxisIdx(null)}
                         onFocus={() => setPreviewAxisIdx(idx)}
                         onBlur={() => setPreviewAxisIdx(null)}
-                        className={`inline-flex items-center gap-1.5 border px-2 py-1 transition-colors cursor-pointer ${isHot
+                        className={`inline-flex items-center gap-1.5 border px-2.5 py-1.5 transition-colors cursor-pointer ${isHot
                           ? "border-[var(--svg-blue)] bg-[var(--svg-blue-soft)] text-foreground"
                           : "border-border/70 bg-background/45 text-foreground hover:border-accent"
                           }`}
                       >
-                        <Icon className="size-3 shrink-0 text-path-accent" aria-hidden="true" />
+                        <Icon className="size-3.5 shrink-0 text-path-accent" aria-hidden="true" />
                         <span>{label}</span>
                       </button>
                     )
@@ -498,18 +498,18 @@ export default function DiagnosticPage({ onNavigate }: { onNavigate: (href: stri
                 </div>
               </section>
 
-              <section className="editorial-panel border p-5">
-                <h2 className="text-sm font-semibold text-foreground">Bands</h2>
-                <div className="mt-3 grid grid-cols-3 gap-2 font-mono text-xs tabular-nums">
-                  <div className="border border-border/70 bg-background/50 p-2.5">
+              <section className="editorial-panel min-w-0 border p-5 sm:p-6">
+                <h2 className="text-base font-semibold text-foreground">Bands</h2>
+                <div className="mt-3 grid grid-cols-3 gap-2.5 font-mono text-xs tabular-nums sm:text-sm">
+                  <div className="border border-border/70 bg-background/50 p-3">
                     <p className="font-semibold text-path-accent">0–49</p>
                     <p className="mt-0.5 text-muted-foreground">Foundation</p>
                   </div>
-                  <div className="border border-border/70 bg-background/50 p-2.5">
+                  <div className="border border-border/70 bg-background/50 p-3">
                     <p className="font-semibold text-[var(--svg-blue-ink)]">50–79</p>
                     <p className="mt-0.5 text-muted-foreground">OA Ready</p>
                   </div>
-                  <div className="border border-border/70 bg-background/50 p-2.5">
+                  <div className="border border-border/70 bg-background/50 p-3">
                     <p className="font-semibold text-[var(--success-ink)]">80–100</p>
                     <p className="mt-0.5 text-muted-foreground">Product</p>
                   </div>
@@ -521,9 +521,9 @@ export default function DiagnosticPage({ onNavigate }: { onNavigate: (href: stri
 
         {/* ─── PHASE 2: ACTIVE ADAPTIVE FLOW ─── */}
         {phase === "active" && currentItem && (
-          <section className="editorial-panel min-w-0 border">
+          <section className="editorial-panel flex min-w-0 flex-col border md:min-h-[calc(100svh-12.5rem)]">
             {mode === "practice" && (cooldownLabel || practiceReason) && (
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-accent/35 bg-[var(--coral-bg)] px-4 py-2 font-mono text-xs text-foreground">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-accent/35 bg-[var(--coral-bg)] px-5 py-2.5 font-mono text-xs text-foreground sm:text-sm">
                 <span>
                   {practiceReason === "admin_not_configured"
                     ? "Practice Mode — score saving is temporarily unavailable"
@@ -540,11 +540,11 @@ export default function DiagnosticPage({ onNavigate }: { onNavigate: (href: stri
             )}
 
             {/* 12-segment progress rail */}
-            <div className="grid grid-cols-12 border-b border-border/80">
+            <div className="grid shrink-0 grid-cols-12 border-b border-border/80">
               {Array.from({ length: totalSteps }).map((_, idx) => (
                 <div
                   key={idx}
-                  className={`h-1.5 transition-colors ${idx < stepIndex
+                  className={`h-2 transition-colors ${idx < stepIndex
                     ? "bg-emerald-500"
                     : idx === stepIndex
                       ? "bg-[#FA4028]"
@@ -555,14 +555,14 @@ export default function DiagnosticPage({ onNavigate }: { onNavigate: (href: stri
             </div>
 
             {/* Compact Axis Coverage Chips */}
-            <div className="flex flex-wrap items-center gap-2 border-b border-border/80 bg-background/40 px-4 py-2.5 font-mono text-[11px] tabular-nums">
+            <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border/80 bg-background/40 px-5 py-3 font-mono text-xs tabular-nums sm:text-[13px]">
               {(["problemSolving", "complexityIntuition", "codeTracing", "stackCoreCs", "liveDebugging"] as const).map(
                 (ax) => {
                   const isActiveAxis = currentItem.axis === ax
                   return (
                     <span
                       key={ax}
-                      className={`border px-2 py-0.5 ${isActiveAxis
+                      className={`border px-2.5 py-1 ${isActiveAxis
                         ? "border-accent bg-[var(--coral-bg)] font-semibold text-foreground"
                         : "border-border/70 text-muted-foreground"
                         }`}
@@ -576,92 +576,97 @@ export default function DiagnosticPage({ onNavigate }: { onNavigate: (href: stri
 
             {/* Objective Item (MCQ / Big-O / Code Trace / Core CS) */}
             {currentItem.kind === "objective" && (
-              <div className="grid gap-6 p-5 sm:p-7">
-                <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
-                  <span className="border border-[var(--svg-blue)]/40 bg-[var(--svg-blue-soft)] px-2 py-0.5 text-[var(--svg-blue-ink)]">
-                    {FORMAT_LABELS[currentItem.format] ?? currentItem.format}
-                  </span>
-                  <span className={`border px-2 py-0.5 font-semibold ${DIFF_STYLES[currentItem.difficulty]}`}>
-                    {currentItem.difficulty}
-                  </span>
-                  <span className="text-muted-foreground">{AXIS_LABELS[currentItem.axis]}</span>
-                </div>
+              <div className="flex flex-1 flex-col justify-between gap-8 p-6 sm:p-10">
+                <div className="grid gap-6 sm:gap-7">
+                  <div className="flex flex-wrap items-center gap-2.5 font-mono text-xs sm:text-[13px]">
+                    <span className="border border-[var(--svg-blue)]/40 bg-[var(--svg-blue-soft)] px-2.5 py-1 text-[var(--svg-blue-ink)]">
+                      {FORMAT_LABELS[currentItem.format] ?? currentItem.format}
+                    </span>
+                    <span className={`border px-2.5 py-1 font-semibold ${DIFF_STYLES[currentItem.difficulty]}`}>
+                      {currentItem.difficulty}
+                    </span>
+                    {FORMAT_LABELS[currentItem.format]?.replace(/\s*\/\s*/g, " ") !==
+                      AXIS_LABELS[currentItem.axis]?.replace(/\s*&\s*/g, " ") && (
+                        <span className="text-muted-foreground">{AXIS_LABELS[currentItem.axis]}</span>
+                      )}
+                  </div>
 
-                <h2 className="text-lg font-medium leading-7 text-foreground sm:text-xl">
-                  <InlineCodeText text={currentItem.prompt} />
-                </h2>
+                  <h2 className="max-w-4xl text-xl font-medium leading-8 text-foreground sm:text-2xl sm:leading-9 lg:text-[26px] lg:leading-[1.42]">
+                    <InlineCodeText text={currentItem.prompt} />
+                  </h2>
 
-                {currentItem.codeSnippet && (
-                  <pre className="overflow-x-auto border border-border/80 bg-[var(--terminal-surface)] p-4 font-mono text-xs leading-6 text-[var(--terminal-ink)] sm:text-sm">
-                    {currentItem.codeSnippet}
-                  </pre>
-                )}
+                  {currentItem.codeSnippet && (
+                    <pre className="overflow-x-auto border border-border/80 bg-[var(--terminal-surface)] p-5 font-mono text-sm leading-7 text-[var(--terminal-ink)] sm:text-[15px]">
+                      {currentItem.codeSnippet}
+                    </pre>
+                  )}
 
-                <div className="grid gap-2.5 sm:grid-cols-2" role="radiogroup" aria-label="Answer options">
-                  {currentItem.options.map((opt, idx) => {
-                    const chosen = selectedOption === opt.id
-                    return (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        role="radio"
-                        aria-checked={chosen}
-                        onClick={() => setSelectedOption(opt.id)}
-                        className={`flex items-start gap-3 rounded-[4px] border p-4 text-left text-sm transition-colors cursor-pointer ${chosen
-                          ? "border-accent bg-[var(--coral-bg)] text-foreground"
-                          : "border-border bg-background/60 text-foreground/90 hover:border-foreground/50"
-                          }`}
-                      >
-                        <span
-                          className={`mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-[3px] border font-mono text-xs font-semibold uppercase ${chosen
-                            ? "border-accent bg-[var(--coral-fill)] text-white"
-                            : "border-border text-muted-foreground"
+                  <div className="grid gap-3.5 sm:grid-cols-2" role="radiogroup" aria-label="Answer options">
+                    {currentItem.options.map((opt, idx) => {
+                      const chosen = selectedOption === opt.id
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          role="radio"
+                          aria-checked={chosen}
+                          onClick={() => setSelectedOption(opt.id)}
+                          className={`flex min-h-[76px] items-start gap-3.5 rounded-[4px] border p-5 text-left text-[15px] leading-6 transition-colors cursor-pointer sm:text-base sm:leading-7 ${chosen
+                            ? "border-accent bg-[var(--coral-bg)] text-foreground"
+                            : "border-border bg-background/60 text-foreground/95 hover:border-foreground/50"
                             }`}
                         >
-                          {idx + 1}
-                        </span>
-                        <span className="leading-6">
-                          <InlineCodeText text={opt.label} />
-                        </span>
-                      </button>
-                    )
-                  })}
+                          <span
+                            className={`mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-[3px] border font-mono text-sm font-semibold uppercase ${chosen
+                              ? "border-accent bg-[var(--coral-fill)] text-white"
+                              : "border-border text-muted-foreground"
+                              }`}
+                          >
+                            {idx + 1}
+                          </span>
+                          <span>
+                            <InlineCodeText text={opt.label} />
+                          </span>
+                        </button>
+                      )
+                    })}
+                  </div>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/80 pt-5">
-                  <span className="font-mono text-xs text-muted-foreground">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/80 pt-6">
+                  <span className="font-mono text-xs text-muted-foreground sm:text-sm">
                     Press 1–4 to select
                   </span>
                   <Button
                     type="button"
                     disabled={!selectedOption || busy}
                     onClick={() => void handleSubmitObjective()}
-                    className="cursor-pointer px-6"
+                    className="cursor-pointer px-7 py-3 text-base"
                   >
-                    {busy ? "Adapting..." : stepIndex === 10 ? "Next: Live Debug" : "Next Question"}
+                    {busy ? "Adapting..." : stepIndex === 10 ? "Next: Live Coding" : "Next Question"}
                     <ArrowRight className="size-4" aria-hidden="true" />
                   </Button>
                 </div>
               </div>
             )}
 
-            {/* Step 12: Live Debugging Task */}
+            {/* Step 12: Live Coding Task */}
             {currentItem.kind === "debug" && (
-              <div className="grid min-w-0 lg:grid-cols-[0.9fr_1.1fr]">
+              <div className="grid min-w-0 flex-1 lg:grid-cols-[0.9fr_1.1fr]">
                 {/* Left Pane: Light-blue wash in light mode matching landing page */}
-                <div className="flex flex-col justify-between gap-4 border-b border-border/80 bg-background/40 p-5 light:bg-secondary lg:border-b-0 lg:border-r">
+                <div className="flex min-h-[500px] flex-col justify-between gap-5 border-b border-border/80 bg-background/40 p-6 light:bg-secondary lg:border-b-0 lg:border-r sm:p-7">
                   <div className="grid gap-4">
-                    <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
-                      <span className="border border-accent/45 bg-[var(--coral-bg)] px-2 py-0.5 font-semibold text-path-accent">
+                    <div className="flex flex-wrap items-center gap-2 font-mono text-xs sm:text-[13px]">
+                      <span className="border border-accent/45 bg-[var(--coral-bg)] px-2.5 py-1 font-semibold text-path-accent">
                         Step 12 · Live Coding
                       </span>
-                      <span className={`border px-2 py-0.5 font-semibold ${DIFF_STYLES[currentItem.difficulty]}`}>
+                      <span className={`border px-2.5 py-1 font-semibold ${DIFF_STYLES[currentItem.difficulty]}`}>
                         {currentItem.difficulty}
                       </span>
                     </div>
 
-                    <h2 className="font-display text-3xl text-foreground">{currentItem.title}</h2>
-                    <p className="text-sm leading-6 text-foreground/95">
+                    <h2 className="font-display text-3xl text-foreground sm:text-4xl">{currentItem.title}</h2>
+                    <p className="text-[15px] leading-7 text-foreground/95">
                       <InlineCodeText text={currentItem.prompt} />
                     </p>
 
@@ -807,13 +812,13 @@ export default function DiagnosticPage({ onNavigate }: { onNavigate: (href: stri
 
         {/* ─── PHASE 3: RESULTS + 5-AXIS RADAR + QUESTION REVIEW ─── */}
         {phase === "results" && result && (
-          <div className="grid min-w-0 gap-5 xl:grid-cols-[1.02fr_0.98fr]">
+          <div className="grid min-w-0 gap-5 xl:min-h-[calc(100svh-12.5rem)] xl:grid-cols-[1.02fr_0.98fr] xl:items-stretch">
             <section className="editorial-panel flex min-w-0 flex-col justify-between border p-5 light:!bg-secondary sm:p-7">
               <div>
                 <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border/80 pb-4">
                   <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="font-display text-4xl text-foreground">
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <h2 className="font-display text-5xl leading-[0.95] tracking-tight text-foreground sm:text-6xl">
                         <em className="hero-em not-italic">{result.readinessBand}</em>
                       </h2>
                       <span
@@ -835,24 +840,24 @@ export default function DiagnosticPage({ onNavigate }: { onNavigate: (href: stri
                   </div>
 
                   <div className="flex items-center gap-3">
-                    <div className="border border-border bg-background/60 px-4 py-2 text-right light:bg-[var(--surface-card)]">
-                      <p className="font-mono text-[11px] text-muted-foreground">Your Score</p>
-                      <p className="font-display text-3xl text-foreground tabular-nums">
+                    <div className="border border-border bg-background/60 px-4 py-2.5 text-right light:bg-[var(--surface-card)]">
+                      <p className="font-mono text-xs text-muted-foreground">Your Score</p>
+                      <p className="mt-0.5 font-display text-4xl leading-none text-foreground tabular-nums sm:text-[42px]">
                         {result.overallScore}
                         <span className="font-mono text-sm text-muted-foreground">/100</span>
                       </p>
-                      <p className="font-mono text-[11px] text-muted-foreground tabular-nums">
+                      <p className="mt-1 font-mono text-[11px] text-muted-foreground tabular-nums">
                         Range {Math.max(5, result.overallScore - result.ciMargin)}–{Math.min(98, result.overallScore + result.ciMargin)}
                       </p>
                     </div>
-                    <div className="border border-border bg-background/60 px-4 py-2 text-right light:bg-[var(--surface-card)]">
-                      <p className="font-mono text-[11px] text-muted-foreground">Est. Prep Time</p>
-                      <p className="font-display text-3xl text-[var(--svg-blue-ink)] tabular-nums">
+                    <div className="border border-border bg-background/60 px-4 py-2.5 text-right light:bg-[var(--surface-card)]">
+                      <p className="font-mono text-xs text-muted-foreground">Est. Prep Time</p>
+                      <p className="mt-0.5 font-display text-4xl leading-none text-[var(--svg-blue-ink)] tabular-nums sm:text-[42px]">
                         {result.estimatedWeeksToReady === 0
                           ? "Ready"
                           : `${result.estimatedWeeksToReady} ${result.estimatedWeeksToReady === 1 ? "week" : "weeks"}`}
                       </p>
-                      <p className="font-mono text-[11px] text-muted-foreground">
+                      <p className="mt-1 font-mono text-[11px] text-muted-foreground">
                         {result.estimatedWeeksToReady === 0 ? "Target reached" : "To reach target"}
                       </p>
                     </div>
@@ -865,7 +870,7 @@ export default function DiagnosticPage({ onNavigate }: { onNavigate: (href: stri
                   </p>
                 )}
 
-                <div className="mt-5 grid gap-5 md:grid-cols-[minmax(0,1fr)_220px] md:items-center">
+                <div className="mt-5 grid gap-6 md:grid-cols-[minmax(0,1.08fr)_minmax(240px,0.92fr)] md:items-center">
                   <SkillRadarChart
                     axes={result.axes}
                     overallScore={result.overallScore}
@@ -932,132 +937,134 @@ export default function DiagnosticPage({ onNavigate }: { onNavigate: (href: stri
               </div>
             </section>
 
-            {/* Right Panel: Study Plan | Question Review */}
-            <section className="editorial-panel flex min-w-0 flex-col border p-5 sm:p-7">
-              <div
-                className="flex items-center gap-1.5 border-b border-border/80 pb-3"
-                role="tablist"
-                aria-label="Diagnostic results sections"
-              >
-                {[
-                  { id: "plan" as ResultsTab, label: "Next 3 Stages" },
-                  {
-                    id: "review" as ResultsTab,
-                    label: `Question Review (${result.reviewItems.filter((r) => r.correct).length}/${result.reviewItems.length})`,
-                  },
-                ].map((t) => (
-                  <button
-                    key={t.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={resultsTab === t.id}
-                    onClick={() => setResultsTab(t.id)}
-                    className={`rounded-[4px] border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${resultsTab === t.id
-                      ? "border-accent bg-[var(--coral-bg)] text-foreground"
-                      : "border-transparent text-muted-foreground hover:text-foreground"
-                      }`}
-                  >
-                    {t.label}
-                  </button>
-                ))}
-              </div>
-
-              {resultsTab === "plan" ? (
-                <div className="mt-4 grid flex-1 gap-3">
-                  {result.studyPlan.map((step) => (
-                    <a
-                      key={step.href}
-                      href={step.href}
-                      onClick={(e) => {
-                        e.preventDefault()
-                        onNavigate(step.href)
-                      }}
-                      className="group flex flex-col justify-between border border-border/80 bg-background/50 p-4 transition-colors hover:border-accent"
+            {/* Right Panel: Study Plan | Question Review (always locked to exact left card height on desktop, scrolls internally) */}
+            <div className="relative min-w-0">
+              <section className="editorial-panel flex min-h-0 min-w-0 flex-col border p-5 sm:p-7 xl:absolute xl:inset-0">
+                <div
+                  className="flex shrink-0 items-center gap-1.5 border-b border-border/80 pb-3"
+                  role="tablist"
+                  aria-label="Diagnostic results sections"
+                >
+                  {[
+                    { id: "plan" as ResultsTab, label: "Next 3 Stages" },
+                    {
+                      id: "review" as ResultsTab,
+                      label: `Question Review (${result.reviewItems.filter((r) => r.correct).length}/${result.reviewItems.length})`,
+                    },
+                  ].map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={resultsTab === t.id}
+                      onClick={() => setResultsTab(t.id)}
+                      className={`rounded-[4px] border px-3.5 py-2 text-sm font-semibold transition-colors cursor-pointer ${resultsTab === t.id
+                        ? "border-accent bg-[var(--coral-bg)] text-foreground"
+                        : "border-transparent text-muted-foreground hover:text-foreground"
+                        }`}
                     >
-                      <div className="flex items-start justify-between gap-3">
-                        <div>
-                          <span className="font-mono text-xs font-semibold text-path-accent">
-                            {step.priority}
-                          </span>
-                          <h3 className="mt-0.5 text-sm font-semibold text-foreground group-hover:text-path-accent">
-                            {step.title}
-                          </h3>
-                          <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                            {step.reason}
-                          </p>
-                        </div>
-                        <span className="inline-flex shrink-0 items-center gap-1 font-mono text-xs font-medium text-foreground">
-                          Open <ArrowUpRight className="size-3.5" aria-hidden="true" />
-                        </span>
-                      </div>
-                    </a>
+                      {t.label}
+                    </button>
                   ))}
                 </div>
-              ) : (
-                <div className="mt-4 grid min-h-0 flex-1 content-start gap-2 overflow-y-auto pr-1 xl:max-h-[600px]">
-                  {result.reviewItems.map((item, idx) => {
-                    const isOpen = openReviewId === item.id
-                    return (
-                      <div key={item.id} className="border border-border/80 bg-background/50">
-                        <button
-                          type="button"
-                          aria-expanded={isOpen}
-                          onClick={() => setOpenReviewId(isOpen ? null : item.id)}
-                          className="flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left text-xs cursor-pointer"
-                        >
-                          <div className="flex min-w-0 items-center gap-2">
-                            {item.correct ? (
-                              <CheckCircle2 className="size-4 shrink-0 text-[var(--success-ink)]" aria-hidden="true" />
-                            ) : (
-                              <X className="size-4 shrink-0 text-path-accent" aria-hidden="true" />
-                            )}
-                            <span className="font-mono text-muted-foreground">#{idx + 1}</span>
-                            <span className="truncate font-semibold text-foreground">
-                              {item.conceptLabel}
+
+                {resultsTab === "plan" ? (
+                  <div className="mt-4 grid min-h-0 flex-1 content-stretch gap-3 overflow-y-auto pr-1">
+                    {result.studyPlan.map((step) => (
+                      <a
+                        key={step.href}
+                        href={step.href}
+                        onClick={(e) => {
+                          e.preventDefault()
+                          onNavigate(step.href)
+                        }}
+                        className="group flex flex-col justify-center border border-border/80 bg-background/50 p-5 transition-colors hover:border-accent"
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <div>
+                            <span className="font-mono text-xs font-semibold text-path-accent">
+                              {step.priority}
                             </span>
-                            <span className={`hidden shrink-0 border px-1.5 py-0.5 font-mono text-[10px] sm:inline-block ${DIFF_STYLES[item.difficulty]}`}>
-                              {item.difficulty}
-                            </span>
-                          </div>
-                          {isOpen ? (
-                            <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-                          ) : (
-                            <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-                          )}
-                        </button>
-                        {isOpen && (
-                          <div className="grid gap-2 border-t border-border/70 px-3.5 py-3 text-xs leading-5">
-                            <p className="font-medium text-foreground">
-                              <InlineCodeText text={item.prompt} />
+                            <h3 className="mt-1 text-base font-semibold text-foreground group-hover:text-path-accent">
+                              {step.title}
+                            </h3>
+                            <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                              {step.reason}
                             </p>
-                            <div className="grid gap-1 font-mono">
-                              <p className={item.correct ? "text-[var(--success-ink)]" : "text-path-accent"}>
-                                Yours: {item.selectedLabel}
-                              </p>
-                              {!item.correct && (
-                                <p className="text-[var(--success-ink)]">
-                                  Expected: {item.correctLabel}
-                                </p>
+                          </div>
+                          <span className="inline-flex shrink-0 items-center gap-1 font-mono text-xs font-medium text-foreground">
+                            Open <ArrowUpRight className="size-3.5" aria-hidden="true" />
+                          </span>
+                        </div>
+                      </a>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="mt-4 grid max-h-[540px] min-h-0 flex-1 content-start gap-2 overflow-y-auto pr-1.5 xl:max-h-none">
+                    {result.reviewItems.map((item, idx) => {
+                      const isOpen = openReviewId === item.id
+                      return (
+                        <div key={item.id} className="border border-border/80 bg-background/50">
+                          <button
+                            type="button"
+                            aria-expanded={isOpen}
+                            onClick={() => setOpenReviewId(isOpen ? null : item.id)}
+                            className="flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left text-xs cursor-pointer"
+                          >
+                            <div className="flex min-w-0 items-center gap-2">
+                              {item.correct ? (
+                                <CheckCircle2 className="size-4 shrink-0 text-[var(--success-ink)]" aria-hidden="true" />
+                              ) : (
+                                <X className="size-4 shrink-0 text-path-accent" aria-hidden="true" />
                               )}
+                              <span className="font-mono text-muted-foreground">#{idx + 1}</span>
+                              <span className="truncate font-semibold text-foreground">
+                                {item.conceptLabel}
+                              </span>
+                              <span className={`hidden shrink-0 border px-1.5 py-0.5 font-mono text-[10px] sm:inline-block ${DIFF_STYLES[item.difficulty]}`}>
+                                {item.difficulty}
+                              </span>
                             </div>
-                            <p className="text-muted-foreground">
-                              <InlineCodeText text={item.explanation} />
-                            </p>
-                            <button
-                              type="button"
-                              onClick={() => onNavigate(item.href)}
-                              className="inline-flex w-fit items-center gap-1 font-mono font-semibold text-path-accent hover:underline cursor-pointer"
-                            >
-                              Revise Topic <ArrowUpRight className="size-3" aria-hidden="true" />
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    )
-                  })}
-                </div>
-              )}
-            </section>
+                            {isOpen ? (
+                              <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                            ) : (
+                              <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                            )}
+                          </button>
+                          {isOpen && (
+                            <div className="grid gap-2 border-t border-border/70 px-3.5 py-3 text-xs leading-5">
+                              <p className="font-medium text-foreground">
+                                <InlineCodeText text={item.prompt} />
+                              </p>
+                              <div className="grid gap-1 font-mono">
+                                <p className={item.correct ? "text-[var(--success-ink)]" : "text-path-accent"}>
+                                  Yours: {item.selectedLabel}
+                                </p>
+                                {!item.correct && (
+                                  <p className="text-[var(--success-ink)]">
+                                    Expected: {item.correctLabel}
+                                  </p>
+                                )}
+                              </div>
+                              <p className="text-muted-foreground">
+                                <InlineCodeText text={item.explanation} />
+                              </p>
+                              <button
+                                type="button"
+                                onClick={() => onNavigate(item.href)}
+                                className="inline-flex w-fit items-center gap-1 font-mono font-semibold text-path-accent hover:underline cursor-pointer"
+                              >
+                                Revise Topic <ArrowUpRight className="size-3" aria-hidden="true" />
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      )
+                    })}
+                  </div>
+                )}
+              </section>
+            </div>
           </div>
         )}
       </main>

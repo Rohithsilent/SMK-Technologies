@@ -46,10 +46,11 @@ export interface ThetaEstimate {
   ciMargin: number
 }
 
-const PRIOR_VARIANCE = 1.25 * 1.25
+const PRIOR_VARIANCE = 2.7
 const PRIOR_PRECISION = 1 / PRIOR_VARIANCE
-const THETA_MIN = -3.0
-const THETA_MAX = 3.0
+const SCORE_SLOPE = 1.25
+const THETA_MIN = -3.2
+const THETA_MAX = 3.2
 
 export const OBJECTIVE_AXES: IrtObjectiveAxis[] = [
   "problemSolving",
@@ -69,7 +70,7 @@ function clamp(v: number, lo: number, hi: number): number {
 }
 
 export function thetaToScore(theta: number): number {
-  return clamp(Math.round(100 * sigmoid(0.85 * theta)), 5, 98)
+  return clamp(Math.round(100 * sigmoid(SCORE_SLOPE * theta)), 5, 98)
 }
 
 /**
@@ -106,11 +107,11 @@ export function estimateThetaMap(
     totalInfo += r.a * r.a * p * (1 - p)
   }
   const se = 1 / Math.sqrt(Math.max(totalInfo, 0.1))
-  const pScore = sigmoid(0.85 * theta)
+  const pScore = sigmoid(SCORE_SLOPE * theta)
   const score = clamp(Math.round(100 * pScore), 5, 98)
   // Delta-method 90% CI margin on the logistic 0..100 score scale
-  const dpDtheta = 100 * 0.85 * pScore * (1 - pScore)
-  const ciMargin = clamp(Math.round(1.645 * se * dpDtheta), 4, 15)
+  const dpDtheta = 100 * SCORE_SLOPE * pScore * (1 - pScore)
+  const ciMargin = clamp(Math.round(1.645 * se * dpDtheta), 3, 15)
 
   return {
     theta: Number(theta.toFixed(3)),
@@ -210,6 +211,7 @@ export function selectNextItem<T extends BankItemLike & { difficulty?: "Easy" | 
   responses: IrtResponse[],
   targetTier: IrtTier,
   currentTheta: number,
+  rng: () => number = Math.random,
 ): T | null {
   const used = new Set(askedIds)
   const candidates = bank.filter((item) => !used.has(item.id))
@@ -273,19 +275,25 @@ export function selectNextItem<T extends BankItemLike & { difficulty?: "Easy" | 
         ? clamp(currentTheta - 0.35, -1.2, 0.0)
         : clamp(currentTheta - 0.15, -1.3, 1.15)
 
-  let bestItem = finalPool[0]
-  let bestScore = -Infinity
-  for (const item of finalPool) {
+  // On step 0, pick randomly across all Easy warm-up items so every retake feels fresh
+  if (stepIndex === 0) {
+    const easyAll = candidates.filter((c) => c.b < -0.5)
+    const openPool = easyAll.length > 0 ? easyAll : finalPool
+    return openPool[Math.floor(rng() * openPool.length)] ?? openPool[0]
+  }
+
+  const scored = finalPool.map((item) => {
     const p = sigmoid(item.a * (targetB - item.b))
     const fisherInfo = item.a * item.a * p * (1 - p)
     const trackBonus = item.axis === "stackCoreCs" && item.trackTag === targetTier ? 0.08 : 0
-    const total = fisherInfo + trackBonus
-    if (total > bestScore) {
-      bestScore = total
-      bestItem = item
-    }
-  }
-  return bestItem
+    return { item, score: fisherInfo + trackBonus }
+  })
+  scored.sort((a, b) => b.score - a.score)
+
+  // Randomly pick among near-tied top-information items to avoid repetitive runs
+  const topScore = scored[0].score
+  const nearTop = scored.filter((s) => topScore - s.score <= 0.06)
+  return nearTop[Math.floor(rng() * nearTop.length)]?.item ?? scored[0].item
 }
 
 export function selectDebugTaskId(

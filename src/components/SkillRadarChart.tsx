@@ -277,66 +277,69 @@ export function SkillRadarPreview({
   const [actPx, actPy] = previewPolar(currentIdx, 100)
   const pingRadius = 5 + pingPhase * 12
   const pingOpacity = (1 - pingPhase) * 0.6
-  const outerPentagonPoints = AXIS_META.map((_, i) => {
-    const [x, y] = previewPolar(i, 100)
-    return `${x.toFixed(1)},${y.toFixed(1)}`
-  }).join(" ")
 
-  // Smooth fading radar sweep: 18 trailing angular slices + crisp leading beam (clipped to pentagon)
+  // Mathematically exact ray intersection with the regular pentagon edge (never leaks outside in any browser)
+  const APOTHEM = P_MAX_R * Math.cos(Math.PI / 5)
+  const pentagonPointAtDeg = (deg: number): [number, number] => {
+    const localDeg = ((((deg + 90) % 72) + 72) % 72) - 36
+    const r = APOTHEM / Math.cos((localDeg * Math.PI) / 180)
+    const rad = (deg * Math.PI) / 180
+    return [P_CX + r * Math.cos(rad), P_CY + r * Math.sin(rad)]
+  }
+
+  // Smooth fading radar sweep: 24 trailing slices whose outer edges hug the exact pentagon perimeter
   const SWEEP_TRAIL_DEG = 108
-  const SWEEP_SLICES = 18
-  const sweepR = P_MAX_R + 12
+  const SWEEP_SLICES = 24
   const sweepSlices = Array.from({ length: SWEEP_SLICES }, (_, i) => {
     const t0 = i / SWEEP_SLICES
     const t1 = (i + 1) / SWEEP_SLICES
     const degA = sweepDeg - 90 - SWEEP_TRAIL_DEG * (1 - t0)
-    const degB = sweepDeg - 90 - SWEEP_TRAIL_DEG * (1 - t1) + 0.6 // tiny overlap avoids hairline seams
-    const rA = (degA * Math.PI) / 180
-    const rB = (degB * Math.PI) / 180
-    const x1 = P_CX + sweepR * Math.cos(rA)
-    const y1 = P_CY + sweepR * Math.sin(rA)
-    const x2 = P_CX + sweepR * Math.cos(rB)
-    const y2 = P_CY + sweepR * Math.sin(rB)
+    const degB = sweepDeg - 90 - SWEEP_TRAIL_DEG * (1 - t1) + 0.5 // tiny overlap avoids hairline seams
+    const pts: [number, number][] = [pentagonPointAtDeg(degA)]
+    // Include any pentagon corner strictly between degA and degB so corners stay razor-sharp
+    for (let k = -4; k <= 12; k++) {
+      const vDeg = -90 + k * 72
+      if (vDeg > degA && vDeg < degB) {
+        pts.push(pentagonPointAtDeg(vDeg))
+      }
+    }
+    pts.push(pentagonPointAtDeg(degB))
+    const segs = pts.map(([x, y]) => `L ${x.toFixed(2)} ${y.toFixed(2)}`).join(" ")
     const opacity = Math.pow(t1, 2.4) * 0.28
     return {
       key: i,
-      d: `M ${P_CX} ${P_CY} L ${x1.toFixed(1)} ${y1.toFixed(1)} A ${sweepR} ${sweepR} 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)} Z`,
+      d: `M ${P_CX} ${P_CY} ${segs} Z`,
       opacity: Number(opacity.toFixed(3)),
     }
   })
-  const leadRad = ((sweepDeg - 90) * Math.PI) / 180
-  const leadX = P_CX + sweepR * Math.cos(leadRad)
-  const leadY = P_CY + sweepR * Math.sin(leadRad)
+  const [leadX, leadY] = pentagonPointAtDeg(sweepDeg - 90)
 
   return (
     <div className="flex flex-1 flex-col items-center justify-center">
       <svg
         viewBox="0 0 380 286"
-        className="w-full max-w-[340px] select-none"
+        className="w-full max-w-[380px] select-none xl:max-w-[420px]"
         role="img"
         aria-label="Illustrative 5-axis diagnostic radar preview"
       >
         <defs>
-          <clipPath id="smk-pentagon-clip">
-            <polygon points={outerPentagonPoints} />
-          </clipPath>
           <radialGradient id="smk-radar-fill" cx="50%" cy="50%" r="50%">
             <stop offset="0%" stopColor="#FA4028" stopOpacity="0.28" />
             <stop offset="100%" stopColor="#1D8CFF" stopOpacity="0.08" />
           </radialGradient>
         </defs>
 
-        {/* Smooth angular fading radar sweep — clipped strictly to pentagon perimeter */}
+        {/* Smooth angular fading radar sweep — mathematically bounded to the pentagon edges */}
         {(activeAxisIdx === null || activeAxisIdx === undefined) && (
-          <g clipPath="url(#smk-pentagon-clip)">
+          <g>
             {sweepSlices.map((s) => (
               <path key={s.key} d={s.d} fill="#1D8CFF" fillOpacity={s.opacity} />
             ))}
             <line
               x1={P_CX}
               y1={P_CY}
-              x2={leadX.toFixed(1)}
-              y2={leadY.toFixed(1)}
+              x2={leadX.toFixed(2)}
+              y2={leadY.toFixed(2)}
               stroke="#1D8CFF"
               strokeOpacity="0.65"
               strokeWidth="1.4"
@@ -376,8 +379,8 @@ export function SkillRadarPreview({
           )
         })}
 
-        {/* Primary polygon & dashed CI contour clipped cleanly to pentagon */}
-        <g clipPath="url(#smk-pentagon-clip)">
+        {/* Primary polygon & dashed CI contour (bounded to [0, 100], always inside pentagon) */}
+        <g>
           <polygon
             points={AXIS_META.map((_, i) => {
               const [x, y] = previewPolar(i, Math.max(18, displayValues[i] - 18))

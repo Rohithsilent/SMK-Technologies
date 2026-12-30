@@ -162,6 +162,25 @@ test("adaptive selector ramps gently and caps Hard questions even for all-correc
     const cap = tier === "Service / Mass Recruiter" ? 2 : 3
     assert.ok(hardTotal <= cap, `Expected <=${cap} Hard items for ${tier}, got ${hardTotal}: ${diffs.join(",")}`)
   }
+
+  // Verify 12/12 perfect run scores >= 94/100 (intuitive top-band score)
+  const perfect12: IrtResponse[] = Array.from({ length: 12 }, (_, i) => ({
+    id: `p${i}`,
+    axis: i === 11 ? "liveDebugging" : "problemSolving",
+    a: i === 11 ? 1.35 : 1.0,
+    b: i === 0 ? -1.0 : i >= 9 ? 1.15 : 0.0,
+    correct: true,
+  }))
+  assert.ok(estimateThetaMap(perfect12).score >= 94)
+
+  // Verify step 0 randomizes across Easy warm-up items
+  const firstIds = new Set<string>()
+  for (let s = 0; s < 20; s++) {
+    const it = selectNextItem(SERVER_DIAGNOSTIC_BANK, [], [], "Product Startup / Engineering", 0)
+    assert.ok(it && it.difficulty === "Easy")
+    firstIds.add(it.id)
+  }
+  assert.ok(firstIds.size >= 3, `Expected varied opening questions, got: ${[...firstIds].join(",")}`)
 })
 
 test("all 4 rotating debug challenges fail buggy starters and pass reference fixes across 4 languages", async () => {
