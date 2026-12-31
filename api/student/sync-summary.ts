@@ -112,9 +112,10 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
         : Promise.resolve(null),
     ])
 
-    // Latest diagnostic by createdAt timestamp
+    // Latest OFFICIAL full diagnostic by createdAt timestamp (excludes personal practice & targeted drills)
     const diagDocs = diagSnap.docs
       .map((d) => d.data())
+      .filter((d) => d.mode !== "practice" && (!d.sessionKind || d.sessionKind === "full"))
       .sort((a, b) => {
         const ta = a.createdAt?.toMillis?.() ?? 0
         const tb = b.createdAt?.toMillis?.() ?? 0

@@ -1,9 +1,14 @@
-// Server-ONLY 60-item adaptive diagnostic question bank (zero client imports allowed).
-// 4 objective axes × 15 items (5 Easy / 5 Medium / 5 Hard) = 60 items.
+// Server-ONLY 168-item adaptive diagnostic question bank (zero client imports allowed).
+// problemSolving: 40 (12/16/12) · complexityIntuition: 40 (12/16/12)
+// codeTracing: 40 (12/16/12) · stackCoreCs: 48 (15/21/12).
 
 import type { IrtObjectiveAxis, IrtSlug, IrtTier } from "./diagnosticIrt.js"
+import { CODE_TRACING_EXTRA } from "./bank/codeTracing.js"
+import { COMPLEXITY_EXTRA } from "./bank/complexityIntuition.js"
+import { PROBLEM_SOLVING_EXTRA } from "./bank/problemSolving.js"
+import { STACK_CORE_CS_EXTRA } from "./bank/stackCoreCs.js"
 
-export const BANK_VERSION = "v2.0"
+export const BANK_VERSION = "v2.1"
 
 export interface ServerDiagnosticItem {
   id: string
@@ -23,7 +28,7 @@ export interface ServerDiagnosticItem {
   stageId: string
 }
 
-export const SERVER_DIAGNOSTIC_BANK: ServerDiagnosticItem[] = [
+export const SERVER_DIAGNOSTIC_BANK_BASE: ServerDiagnosticItem[] = [
   // ══════════════════════════════════════════════════════════════
   // AXIS 1: problemSolving (5 Easy · 5 Medium · 5 Hard)
   // ══════════════════════════════════════════════════════════════
@@ -1321,4 +1326,12 @@ export const SERVER_DIAGNOSTIC_BANK: ServerDiagnosticItem[] = [
     roadmapSlug: "machine-learning",
     stageId: "ml-s3",
   },
+]
+
+export const SERVER_DIAGNOSTIC_BANK: ServerDiagnosticItem[] = [
+  ...SERVER_DIAGNOSTIC_BANK_BASE,
+  ...PROBLEM_SOLVING_EXTRA,
+  ...COMPLEXITY_EXTRA,
+  ...CODE_TRACING_EXTRA,
+  ...STACK_CORE_CS_EXTRA,
 ]

@@ -176,7 +176,7 @@ export default function WorkspaceShell({
                         handleNav(item.href)
                       }}
                       aria-current={item.active ? "page" : undefined}
-                      className={`flex min-h-11 items-center gap-2.5 rounded-[4px] border px-3 py-2 text-sm font-medium transition-colors lg:min-h-0 ${
+                      className={`ws-nav-item flex min-h-11 items-center gap-2.5 rounded-[4px] border px-3 py-2 text-sm font-medium lg:min-h-0 ${
                         item.active
                           ? "border-accent bg-[var(--coral-bg)] text-foreground"
                           : "border-transparent text-muted-foreground hover:border-border/80 hover:bg-background/50 hover:text-foreground"
@@ -188,7 +188,8 @@ export default function WorkspaceShell({
                         }`}
                         aria-hidden="true"
                       />
-                      <span className="truncate">{item.label}</span>
+                      <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                      <span className="ws-nav-pip shrink-0" aria-hidden="true" />
                     </a>
                   )
                 })}
@@ -221,7 +222,7 @@ export default function WorkspaceShell({
                     : ""
                 }`}
               >
-                <p className="truncate text-[10px] uppercase text-muted-foreground">{stat.label}</p>
+                <p className="truncate text-[11px] uppercase text-muted-foreground">{stat.label}</p>
                 <p className="mt-0.5 text-sm font-semibold text-foreground tabular-nums">
                   {stat.value}
                 </p>
@@ -320,10 +321,14 @@ export default function WorkspaceShell({
 
         {/* Functional Workspace Canvas */}
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="border-b border-border/80 bg-background px-4 py-3.5 sm:px-6 sm:py-4 lg:px-8 print:px-0 print:pt-0">
+          <header className="relative border-b border-border/80 bg-background px-4 py-3.5 sm:px-6 sm:py-4 lg:px-8 print:px-0 print:pt-0">
+            <span key={activePath} className="ws-header-rule print:hidden" aria-hidden="true" />
             <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
               <div className="flex min-w-0 flex-wrap items-center gap-2.5 sm:gap-3">
-                <h1 className="font-display text-2xl leading-none tracking-tight text-foreground sm:text-[36px]">
+                <h1
+                  key={`title-${activePath}`}
+                  className="ws-view-enter font-display text-2xl leading-none tracking-[-0.02em] text-foreground sm:text-[40px]"
+                >
                   {title}
                 </h1>
                 {(helpContent || subtitle) && (
@@ -343,10 +348,13 @@ export default function WorkspaceShell({
                 </div>
               )}
             </div>
-            {banner && <div className="mt-3 print:hidden">{banner}</div>}
+            {banner && <div className="ws-status-enter mt-3 print:hidden">{banner}</div>}
           </header>
 
-          <main className="min-w-0 flex-1 px-3 py-4 sm:px-6 sm:py-5 lg:px-8 lg:py-6 print:px-0">
+          <main
+            key={activePath}
+            className="ws-view-enter min-w-0 flex-1 px-3 py-4 sm:px-6 sm:py-5 lg:px-8 lg:py-6 print:px-0"
+          >
             {children}
           </main>
 

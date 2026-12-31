@@ -99,7 +99,7 @@ export function ActivityHeatmap({
           {/* Spacer + Month labels */}
           <div aria-hidden="true" />
           <div
-            className="grid items-end gap-[3px] text-[10px] font-mono text-muted-foreground"
+            className="grid items-end gap-[3px] text-[11px] font-mono text-muted-foreground"
             style={{ gridTemplateColumns: `repeat(${weeks.length}, minmax(0, 1fr))` }}
           >
             {weeks.map((week, wIdx) => (
@@ -110,7 +110,7 @@ export function ActivityHeatmap({
           </div>
 
           {/* Weekday labels */}
-          <div className="grid grid-rows-7 gap-[3px] pr-1.5 text-[10px] font-mono leading-none text-muted-foreground">
+          <div className="grid grid-rows-7 gap-[3px] pr-1.5 text-[11px] font-mono leading-none text-muted-foreground">
             {DAY_LABELS.map((lbl, idx) => (
               <span key={idx} className="flex items-center">
                 {lbl}
@@ -149,7 +149,7 @@ export function ActivityHeatmap({
                       onMouseLeave={() => setHovered(null)}
                       onFocus={() => setHovered({ date: cell.date, count: cell.count })}
                       onBlur={() => setHovered(null)}
-                      className={`aspect-square w-full rounded-none border transition-transform hover:scale-125 focus-visible:scale-125 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-foreground cursor-pointer ${LEVEL_CLASSES[cell.level]}`}
+                      className={`aspect-square w-full rounded-none border transition-[transform,border-color] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] hover:scale-125 focus-visible:scale-125 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-foreground cursor-pointer ${LEVEL_CLASSES[cell.level]}`}
                     />
                   )
                 })}
@@ -222,10 +222,10 @@ export function ActivityHeatmap({
                     <span className="text-muted-foreground">/{row.total}</span>
                   </span>
                 </div>
-                <div className="h-1.5 w-full bg-border/45">
+                <div className="h-1.5 w-full overflow-hidden bg-border/45">
                   <div
-                    className={`h-full transition-[width] ${row.bar}`}
-                    style={{ width: `${pct}%` }}
+                    className={`ws-meter-x h-full ${row.bar}`}
+                    style={{ transform: `scaleX(${pct / 100})` }}
                   />
                 </div>
               </div>

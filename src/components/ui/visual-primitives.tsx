@@ -83,7 +83,7 @@ export function InfoTip({
           role="dialog"
           aria-label={label}
           style={clampedLeft !== null ? { left: `${clampedLeft}px`, right: "auto" } : undefined}
-          className="fixed inset-x-4 bottom-4 z-50 border border-border bg-background p-4 text-left text-[13px] leading-relaxed text-foreground shadow-2xl sm:absolute sm:inset-x-auto sm:bottom-auto sm:top-full sm:mt-2 sm:w-80 sm:p-3.5 sm:shadow-xl"
+          className="ws-popover-enter fixed inset-x-4 bottom-4 z-50 border border-border bg-background p-4 text-left text-[13px] leading-relaxed text-foreground shadow-2xl sm:absolute sm:inset-x-auto sm:bottom-auto sm:top-full sm:mt-2 sm:w-80 sm:p-3.5 sm:shadow-xl"
         >
           {children}
         </div>
@@ -237,7 +237,7 @@ export function EmptyState({
     <div
       className={`flex flex-col items-center justify-center gap-3 border border-dashed border-border/90 bg-secondary/15 px-5 py-8 text-center ${className}`}
     >
-      <div className="inline-flex size-10 items-center justify-center border border-border bg-background text-path-accent">
+      <div className="inline-flex size-10 items-center justify-center border border-border bg-background text-path-accent ws-stagger-item">
         <Icon className="size-5" aria-hidden="true" />
       </div>
       <div className="flex items-center justify-center gap-1.5">

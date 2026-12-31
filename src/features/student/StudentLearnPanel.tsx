@@ -229,11 +229,10 @@ export function StudentLearnPanel() {
                 key={tf.id}
                 type="button"
                 onClick={() => setTrackFilter(tf.id)}
-                className={`min-h-9 rounded-[3px] border px-2.5 py-1 font-mono text-xs font-medium transition-colors cursor-pointer sm:min-h-8 ${
-                  trackFilter === tf.id
-                    ? "border-accent bg-[var(--coral-bg)] text-foreground"
-                    : "border-border bg-background/50 text-muted-foreground hover:text-foreground"
-                }`}
+                className={`min-h-9 rounded-[3px] border px-2.5 py-1 font-mono text-xs font-medium transition-colors cursor-pointer sm:min-h-8 ${trackFilter === tf.id
+                  ? "border-accent bg-[var(--coral-bg)] text-foreground"
+                  : "border-border bg-background/50 text-muted-foreground hover:text-foreground"
+                  }`}
               >
                 {tf.label}
               </button>
@@ -271,11 +270,10 @@ export function StudentLearnPanel() {
                 key={id}
                 type="button"
                 onClick={() => setStatusFilter(id)}
-                className={`min-h-9 rounded-[3px] border px-2.5 font-mono text-xs cursor-pointer sm:min-h-8 ${
-                  statusFilter === id
-                    ? "border-foreground bg-foreground text-background"
-                    : "border-border bg-background/50 text-muted-foreground hover:text-foreground"
-                }`}
+                className={`min-h-9 rounded-[3px] border px-2.5 font-mono text-xs cursor-pointer sm:min-h-8 ${statusFilter === id
+                  ? "border-foreground bg-foreground text-background"
+                  : "border-border bg-background/50 text-muted-foreground hover:text-foreground"
+                  }`}
               >
                 {label}
               </button>
@@ -285,19 +283,17 @@ export function StudentLearnPanel() {
       </div>
 
       <div
-        className={`grid min-w-0 gap-4 ${
-          hasCodeLab
-            ? "xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] 2xl:grid-cols-[290px_minmax(0,1fr)_minmax(0,1fr)]"
-            : "xl:grid-cols-[300px_minmax(0,1fr)]"
-        }`}
+        className={`grid min-w-0 gap-4 ${hasCodeLab
+          ? "xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] 2xl:grid-cols-[290px_minmax(0,1fr)_minmax(0,1fr)]"
+          : "xl:grid-cols-[300px_minmax(0,1fr)]"
+          }`}
       >
         {/* Collapsible Stage Accordions */}
         <aside className={`flex min-w-0 flex-col gap-2 ${hasCodeLab ? "xl:col-span-2 2xl:col-span-1" : ""}`}>
           <details className={`group ${hasCodeLab ? "2xl:open" : "xl:open"}`} open>
             <summary
-              className={`flex min-h-10 cursor-pointer list-none items-center justify-between border border-border/80 bg-secondary/40 px-3 py-2 font-mono text-xs font-semibold text-foreground ${
-                hasCodeLab ? "2xl:hidden" : "xl:hidden"
-              }`}
+              className={`flex min-h-10 cursor-pointer list-none items-center justify-between border border-border/80 bg-secondary/40 px-3 py-2 font-mono text-xs font-semibold text-foreground ${hasCodeLab ? "2xl:hidden" : "xl:hidden"
+                }`}
             >
               <span className="truncate">
                 Syllabus ({filteredLessons.length}) · {activeLesson?.title ?? "Pick a lesson"}
@@ -347,7 +343,7 @@ export function StudentLearnPanel() {
                       </button>
 
                       {!isCollapsed && (
-                        <div className="grid divide-y divide-border/70">
+                        <div className="ws-accordion-panel grid divide-y divide-border/70">
                           {stage.items.map((lesson, idx) => {
                             const active = activeLesson?.id === lesson.id
                             const done = completedLessonIds.has(lesson.id)
@@ -356,20 +352,18 @@ export function StudentLearnPanel() {
                                 key={lesson.id}
                                 type="button"
                                 onClick={() => selectLesson(lesson.id)}
-                                className={`flex w-full items-start gap-2.5 px-3 py-2.5 text-left transition-colors cursor-pointer ${
-                                  active
-                                    ? "bg-[var(--coral-bg)] border-l-2 border-l-accent"
-                                    : "hover:bg-secondary/25"
-                                }`}
+                                className={`ws-action-row flex w-full items-start gap-2.5 px-3 py-2.5 text-left cursor-pointer ${active
+                                  ? "bg-[var(--coral-bg)] ring-1 ring-inset ring-accent"
+                                  : "hover:bg-secondary/25"
+                                  }`}
                               >
                                 <span
-                                  className={`mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-[2px] font-mono text-[10px] font-semibold tabular-nums ${
-                                    done
-                                      ? "bg-[var(--success-fill)] text-white"
-                                      : active
-                                        ? "bg-[var(--coral-fill)] text-white"
-                                        : "border border-border bg-background text-muted-foreground"
-                                  }`}
+                                  className={`mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-[2px] font-mono text-[11px] font-semibold tabular-nums ${done
+                                    ? "bg-[var(--success-fill)] text-white"
+                                    : active
+                                      ? "bg-[var(--coral-fill)] text-white"
+                                      : "border border-border bg-background text-muted-foreground"
+                                    }`}
                                 >
                                   {done ? <CheckCircle2 className="size-3" aria-hidden="true" /> : idx + 1}
                                 </span>
@@ -377,7 +371,7 @@ export function StudentLearnPanel() {
                                   <p className="text-sm font-semibold leading-snug text-foreground">
                                     {lesson.title}
                                   </p>
-                                  <div className="mt-1 flex flex-wrap items-center gap-1 font-mono text-[10px] text-muted-foreground">
+                                  <div className="mt-1 flex flex-wrap items-center gap-1 font-mono text-[11px] text-muted-foreground">
                                     {lesson.documentUrl && (
                                       <span className="rounded-[2px] border border-accent/40 bg-[var(--coral-bg)] px-1 py-0.5 text-path-accent">
                                         {(lesson.documentKind ?? "pdf").toUpperCase()}
@@ -409,7 +403,7 @@ export function StudentLearnPanel() {
         </aside>
 
         {activeLesson ? (
-          <div className="flex min-w-0 flex-col gap-4">
+          <div key={activeLesson.id} className="ws-view-enter flex min-w-0 flex-col gap-4">
             <section className="editorial-panel min-w-0 border p-4 sm:p-5">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/80 pb-3">
                 <div className="min-w-0">

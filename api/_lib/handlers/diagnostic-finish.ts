@@ -66,27 +66,37 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     res.status(401).json({ error: "Diagnostic session expired or invalid." })
     return
   }
-  if (!session.debugTaskId || session.responses.length < OBJECTIVE_QUESTION_COUNT) {
-    res.status(409).json({ error: "Complete all objective questions before finishing." })
+  const sessionKind = session.sessionKind ?? "full"
+  const focusAxes = session.focusAxes ?? []
+  const totalSteps = session.questionCount ?? (OBJECTIVE_QUESTION_COUNT + 1)
+  const includesDebug = Boolean(session.debugTaskId)
+  const requiredObjective = includesDebug ? Math.max(0, totalSteps - 1) : totalSteps
+
+  if (session.responses.length < requiredObjective) {
+    res.status(409).json({ error: "Complete all questions before finishing." })
     return
   }
 
-  const debugTask = DEBUG_BY_ID.get(session.debugTaskId) ?? SERVER_DEBUG_POOL[0]
+  const debugTask = session.debugTaskId
+    ? DEBUG_BY_ID.get(session.debugTaskId) ?? SERVER_DEBUG_POOL[0]
+    : null
   const debugLanguage: DebugLang = VALID_LANGS.has(body.debugLanguage as DebugLang)
     ? (body.debugLanguage as DebugLang)
     : session.language
 
-  const debugOutcome = body.skipDebug
-    ? { passed: false, passedCount: 0, totalCount: debugTask.testCases.length, graderStatus: "ok" as const }
-    : await gradeDebugSubmissionServer(
-        debugLanguage,
-        typeof body.debugCode === "string" ? body.debugCode : "",
-        debugTask.functionNames[debugLanguage],
-        debugTask.testCases,
-      )
+  const debugOutcome = !debugTask
+    ? { passed: false, passedCount: 0, totalCount: 0, graderStatus: "ok" as const }
+    : body.skipDebug
+      ? { passed: false, passedCount: 0, totalCount: debugTask.testCases.length, graderStatus: "ok" as const }
+      : await gradeDebugSubmissionServer(
+          debugLanguage,
+          typeof body.debugCode === "string" ? body.debugCode : "",
+          debugTask.functionNames[debugLanguage],
+          debugTask.testCases,
+        )
 
   const allResponses =
-    debugOutcome.graderStatus === "degraded"
+    !debugTask || debugOutcome.graderStatus === "degraded"
       ? session.responses
       : [
           ...session.responses,
@@ -99,9 +109,12 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
           },
         ]
 
-  const estimate = estimateThetaMap(allResponses)
+  const estimate =
+    session.priorTheta && session.priorTheta !== 0
+      ? estimateThetaMap(allResponses, session.priorTheta * 0.6, 1 / 3.2)
+      : estimateThetaMap(allResponses)
   const debugRatio =
-    debugOutcome.graderStatus === "degraded"
+    !debugTask || debugOutcome.graderStatus === "degraded"
       ? undefined
       : debugOutcome.totalCount > 0
         ? debugOutcome.passedCount / debugOutcome.totalCount
@@ -156,30 +169,33 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     }
   })
 
-  reviewItems.push({
-    id: debugTask.id,
-    kind: "debug" as const,
-    axis: "liveDebugging" as const,
-    difficulty: debugTask.difficulty,
-    prompt: debugTask.title,
-    conceptLabel: debugTask.conceptLabel,
-    correct: debugOutcome.passed,
-    selectedLabel:
-      debugOutcome.graderStatus === "degraded"
-        ? "Grader unavailable (excluded from score)"
-        : `${debugOutcome.passedCount}/${debugOutcome.totalCount} tests passed (${debugLanguage})`,
-    correctLabel: `${debugTask.testCases.length}/${debugTask.testCases.length} tests passed`,
-    explanation: debugTask.explanation,
-    roadmapSlug: debugTask.roadmapSlug,
-    stageId: debugTask.stageId,
-    href: `/programs/${debugTask.roadmapSlug}#${debugTask.stageId}`,
-    rapidGuess: false,
-  })
+  if (debugTask) {
+    reviewItems.push({
+      id: debugTask.id,
+      kind: "debug" as const,
+      axis: "liveDebugging" as const,
+      difficulty: debugTask.difficulty,
+      prompt: debugTask.title,
+      conceptLabel: debugTask.conceptLabel,
+      correct: debugOutcome.passed,
+      selectedLabel:
+        debugOutcome.graderStatus === "degraded"
+          ? "Grader unavailable (excluded from score)"
+          : `${debugOutcome.passedCount}/${debugOutcome.totalCount} tests passed (${debugLanguage})`,
+      correctLabel: `${debugTask.testCases.length}/${debugTask.testCases.length} tests passed`,
+      explanation: debugTask.explanation,
+      roadmapSlug: debugTask.roadmapSlug,
+      stageId: debugTask.stageId,
+      href: `/programs/${debugTask.roadmapSlug}#${debugTask.stageId}`,
+      rapidGuess: false,
+    })
+  }
 
   let persisted = false
   let nextOfficialAt: string | null = null
   const admin = getAdminServices()
-  if (session.mode === "official" && session.uid && admin) {
+  // Persist ALL authenticated student attempts (official updates TPO; practice/focus/axis stay private to hub history)
+  if (session.uid && admin) {
     try {
       const docId = `diag_${randomUUID().replace(/-/g, "").slice(0, 20)}`
       await admin.db.collection("diagnostic_attempts").doc(docId).set({
@@ -199,14 +215,26 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
         readinessBand,
         estimatedWeeks: estimatedWeeksToReady,
         questionCount: allResponses.length,
-        mode: "official",
+        elapsedSeconds,
+        mode: session.mode,
+        sessionKind,
+        focusAxes,
+        askedIds: session.askedIds,
+        skippedRecentCount: session.skippedRecentCount ?? 0,
+        studyPlan,
+        reviewItems,
+        debugTaskId: debugTask?.id ?? "",
+        debugPassed: debugOutcome.passed,
+        debugGraderStatus: debugOutcome.graderStatus,
         bankVersion: BANK_VERSION,
         recommendedSlug: primary.programSlug,
         recommendedStageId: primary.stageId,
         createdAt: FieldValue.serverTimestamp(),
       })
       persisted = true
-      nextOfficialAt = new Date(Date.now() + COOLDOWN_MS).toISOString()
+      if (session.mode === "official") {
+        nextOfficialAt = new Date(Date.now() + COOLDOWN_MS).toISOString()
+      }
     } catch {
       persisted = false
     }
@@ -242,6 +270,9 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   res.status(200).json({
     bankVersion: BANK_VERSION,
     mode: session.mode,
+    sessionKind,
+    focusAxes,
+    skippedRecentCount: session.skippedRecentCount ?? 0,
     persisted,
     nextOfficialAt,
     btechYear: session.btechYear,

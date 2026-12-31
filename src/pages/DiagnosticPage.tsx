@@ -109,7 +109,7 @@ function formatCooldown(iso: string | null): string | null {
 }
 
 export default function DiagnosticPage({ onNavigate }: { onNavigate: (href: string) => void }) {
-  const { user } = useAuth()
+  const { user, profile } = useAuth()
   const [phase, setPhase] = useState<Phase>("setup")
   const [btechYear, setBtechYear] = useState<BtechYear>("3rd Year")
   const [targetTier, setTargetTier] = useState<TargetHiringTier>("Product Startup / Engineering")
@@ -374,6 +374,21 @@ export default function DiagnosticPage({ onNavigate }: { onNavigate: (href: stri
 
         {/* ─── PHASE 1: SETUP ─── */}
         {phase === "setup" && (
+          <div className="space-y-4">
+            {user && profile?.role === "student" && (
+              <div className="flex flex-wrap items-center justify-between gap-3 border border-[var(--svg-blue)]/40 bg-[var(--svg-blue-soft)] px-4 py-2.5 text-sm">
+                <span className="font-medium text-foreground">
+                  Track trends, drill weak areas &amp; review past check-ins in your portal
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onNavigate("/portal/diagnostic")}
+                  className="inline-flex shrink-0 items-center gap-1 rounded-[4px] bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-[var(--coral-fill)] hover:text-white cursor-pointer"
+                >
+                  Open Personalized Hub <ArrowRight className="size-3.5" aria-hidden="true" />
+                </button>
+              </div>
+            )}
           <div className="grid min-w-0 gap-5 xl:min-h-[calc(100svh-12.5rem)] xl:grid-cols-[1.22fr_0.78fr] xl:items-stretch">
             <section className="editorial-panel flex min-w-0 flex-col justify-between border p-6 light:!bg-secondary sm:p-9">
               <div className="flex flex-1 flex-col justify-center gap-7 sm:gap-8 xl:gap-10">
@@ -520,6 +535,7 @@ export default function DiagnosticPage({ onNavigate }: { onNavigate: (href: stri
                 </div>
               </section>
             </aside>
+          </div>
           </div>
         )}
 
@@ -1069,7 +1085,7 @@ export default function DiagnosticPage({ onNavigate }: { onNavigate: (href: stri
                               <span className="truncate font-semibold text-foreground">
                                 {item.conceptLabel}
                               </span>
-                              <span className={`hidden shrink-0 border px-1.5 py-0.5 font-mono text-[10px] sm:inline-block ${DIFF_STYLES[item.difficulty]}`}>
+                              <span className={`hidden shrink-0 border px-1.5 py-0.5 font-mono text-[11px] sm:inline-block ${DIFF_STYLES[item.difficulty]}`}>
                                 {item.difficulty}
                               </span>
                             </div>

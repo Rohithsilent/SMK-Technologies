@@ -79,11 +79,21 @@ export function verifyToken<T extends { exp: number }>(token: unknown): T | null
   }
 }
 
+export type SessionKind = "full" | "focus" | "axis"
+
 export interface DiagnosticSessionPayload {
   kind: "diag_session"
   sid: string
   uid: string | null
   mode: "official" | "practice"
+  sessionKind?: SessionKind
+  focusAxes?: Array<
+    "problemSolving" | "complexityIntuition" | "codeTracing" | "stackCoreCs" | "liveDebugging"
+  >
+  questionCount?: number
+  priorTheta?: number
+  excludedIds?: string[]
+  skippedRecentCount?: number
   btechYear: IrtYear
   targetTier: IrtTier
   language: DebugLang

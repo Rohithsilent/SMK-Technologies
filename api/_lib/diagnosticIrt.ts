@@ -199,11 +199,18 @@ export function countAxes(responses: IrtResponse[]): Record<IrtAxis, number> {
   return counts
 }
 
+export interface SelectNextItemOptions {
+  excludedIds?: string[]
+  focusAxes?: IrtObjectiveAxis[]
+  sessionKind?: "full" | "focus" | "axis"
+  priorTheta?: number
+}
+
 /**
  * Selects the next highest-information unseen objective item with student-friendly
  * difficulty ramping: gentle Easy/Medium warm-up, balanced 4-axis coverage (>=2 each),
- * track-matched stackCoreCs items, and a Hard-question cap so average students are
- * not overwhelmed by Hard items.
+ * track-matched stackCoreCs items, optional repeat avoidance & focus-axis targeting,
+ * and a Hard-question cap so average students are not overwhelmed by Hard items.
  */
 export function selectNextItem<T extends BankItemLike & { difficulty?: "Easy" | "Medium" | "Hard" }>(
   bank: T[],
@@ -212,48 +219,90 @@ export function selectNextItem<T extends BankItemLike & { difficulty?: "Easy" | 
   targetTier: IrtTier,
   currentTheta: number,
   rng: () => number = Math.random,
+  options?: SelectNextItemOptions,
 ): T | null {
   const used = new Set(askedIds)
-  const candidates = bank.filter((item) => !used.has(item.id))
-  if (candidates.length === 0) return null
+  const excluded = new Set(options?.excludedIds ?? [])
+  const focusAxes = (options?.focusAxes ?? []).filter((ax): ax is IrtObjectiveAxis =>
+    OBJECTIVE_AXES.includes(ax),
+  )
+  const sessionKind = options?.sessionKind ?? "full"
+
+  const allUnasked = bank.filter((item) => !used.has(item.id))
+  if (allUnasked.length === 0) return null
+
+  // For focus / axis drills, keep items strictly inside the requested axes when available
+  const axisFiltered =
+    (sessionKind === "focus" || sessionKind === "axis") && focusAxes.length > 0
+      ? allUnasked.filter((c) => focusAxes.includes(c.axis))
+      : allUnasked
+  const axisPool = axisFiltered.length > 0 ? axisFiltered : allUnasked
+
+  // Prefer questions not seen in the student's recent attempts; fall back cleanly if exhausted
+  const freshPool = excluded.size > 0 ? axisPool.filter((c) => !excluded.has(c.id)) : axisPool
+  const candidates = freshPool.length > 0 ? freshPool : axisPool
 
   const stepIndex = responses.length
   const counts = countAxes(responses)
   const hardAskedCount = responses.filter((r) => r.b >= 0.9).length
-  const maxHardAllowed = targetTier === "Service / Mass Recruiter" ? 2 : 3
+  const maxHardAllowed =
+    sessionKind === "full"
+      ? targetTier === "Service / Mass Recruiter"
+        ? 2
+        : 3
+      : 2
 
-  // Guarantee minimum 2 items per objective axis before adding extra 3rd items
-  const underCovered = OBJECTIVE_AXES.filter((ax) => counts[ax] < 2)
   let pool: T[] = []
-  if (underCovered.length > 0) {
-    const minCount = Math.min(...underCovered.map((ax) => counts[ax]))
-    const lowestAxes = new Set(underCovered.filter((ax) => counts[ax] === minCount))
-    pool = candidates.filter((c) => lowestAxes.has(c.axis))
+  if (sessionKind === "focus" || sessionKind === "axis") {
+    // Balance evenly across the targeted focus axes
+    if (focusAxes.length > 1) {
+      const minCount = Math.min(...focusAxes.map((ax) => counts[ax]))
+      const lowest = new Set(focusAxes.filter((ax) => counts[ax] === minCount))
+      pool = candidates.filter((c) => lowest.has(c.axis))
+    } else {
+      pool = candidates
+    }
   } else {
-    pool = candidates.filter((c) => counts[c.axis] < 3)
+    // Full adaptive run: guarantee >= 2 per objective axis, then bias extra slots toward weak axes
+    const underCovered = OBJECTIVE_AXES.filter((ax) => counts[ax] < 2)
+    if (underCovered.length > 0) {
+      const minCount = Math.min(...underCovered.map((ax) => counts[ax]))
+      const lowestAxes = new Set(underCovered.filter((ax) => counts[ax] === minCount))
+      pool = candidates.filter((c) => lowestAxes.has(c.axis))
+    } else {
+      if (focusAxes.length > 0) {
+        const weakExtra = candidates.filter((c) => focusAxes.includes(c.axis) && counts[c.axis] < 4)
+        pool = weakExtra.length > 0 ? weakExtra : candidates.filter((c) => counts[c.axis] < 3)
+      } else {
+        pool = candidates.filter((c) => counts[c.axis] < 3)
+      }
+    }
   }
   if (pool.length === 0) pool = candidates
 
   // Difficulty gating so students get a smooth warm-up & fair mix
   const isHard = (item: T) => item.difficulty === "Hard" || item.b >= 0.9
+  const priorTheta = clamp(options?.priorTheta ?? 0, -1.2, 1.2)
   let gatedPool = pool
   if (stepIndex === 0) {
-    // Always open with an approachable Easy warm-up question
-    const easyStart = pool.filter((c) => c.b < -0.5)
-    if (easyStart.length > 0) gatedPool = easyStart
-  } else if (stepIndex <= 2) {
-    // Warm-up phase (steps 1-2): Easy or gentle Medium only
-    const warm = pool.filter((c) => c.b <= 0.15)
+    if (priorTheta >= 0.55) {
+      // Returning strong students warm up at Medium instead of always Easy
+      const warmMed = pool.filter((c) => c.b >= -0.4 && c.b <= 0.45)
+      if (warmMed.length > 0) gatedPool = warmMed
+    } else {
+      const easyStart = pool.filter((c) => c.b < -0.5)
+      if (easyStart.length > 0) gatedPool = easyStart
+    }
+  } else if (stepIndex <= 2 && sessionKind === "full") {
+    const warm = pool.filter((c) => (priorTheta >= 0.55 ? c.b <= 0.65 : c.b <= 0.15))
     if (warm.length > 0) gatedPool = warm
   } else if (stepIndex <= 6) {
-    // Mid phase: unlock at most 1 Hard only for clearly strong scorers
     const allowHard = hardAskedCount < 1 && currentTheta >= 0.9
     if (!allowHard) {
       const nonHard = pool.filter((c) => !isHard(c))
       if (nonHard.length > 0) gatedPool = nonHard
     }
   } else {
-    // Late stretch phase: respect overall Hard cap and minimum theta gate
     const allowHard = hardAskedCount < maxHardAllowed && currentTheta >= 0.65
     if (!allowHard) {
       const nonHard = pool.filter((c) => !isHard(c))
@@ -267,19 +316,23 @@ export function selectNextItem<T extends BankItemLike & { difficulty?: "Easy" | 
   )
   const finalPool = preferredPool.length > 0 ? preferredPool : gatedPool
 
-  // Slightly dampen theta target so students stay near their comfortable challenge zone
   const targetB =
     stepIndex === 0
-      ? -1.0
-      : stepIndex <= 2
-        ? clamp(currentTheta - 0.35, -1.2, 0.0)
+      ? priorTheta >= 0.55
+        ? clamp(priorTheta * 0.6, -0.3, 0.5)
+        : -1.0
+      : stepIndex <= 2 && sessionKind === "full"
+        ? clamp(currentTheta - 0.3, -1.2, 0.45)
         : clamp(currentTheta - 0.15, -1.3, 1.15)
 
-  // On step 0, pick randomly across all Easy warm-up items so every retake feels fresh
+  // On step 0, pick randomly across the opening zone so every retake feels fresh
   if (stepIndex === 0) {
-    const easyAll = candidates.filter((c) => c.b < -0.5)
-    const openPool = easyAll.length > 0 ? easyAll : finalPool
-    return openPool[Math.floor(rng() * openPool.length)] ?? openPool[0]
+    const openPool =
+      sessionKind === "full" && priorTheta < 0.55
+        ? candidates.filter((c) => c.b < -0.5)
+        : finalPool
+    const pickFrom = openPool.length > 0 ? openPool : finalPool
+    return pickFrom[Math.floor(rng() * pickFrom.length)] ?? pickFrom[0]
   }
 
   const scored = finalPool.map((item) => {
@@ -290,7 +343,6 @@ export function selectNextItem<T extends BankItemLike & { difficulty?: "Easy" | 
   })
   scored.sort((a, b) => b.score - a.score)
 
-  // Randomly pick among near-tied top-information items to avoid repetitive runs
   const topScore = scored[0].score
   const nearTop = scored.filter((s) => topScore - s.score <= 0.06)
   return nearTop[Math.floor(rng() * nearTop.length)]?.item ?? scored[0].item
@@ -299,13 +351,143 @@ export function selectNextItem<T extends BankItemLike & { difficulty?: "Easy" | 
 export function selectDebugTaskId(
   currentTheta: number,
   targetTier: IrtTier,
+  excludedIds: string[] = [],
+  rng: () => number = Math.random,
 ): string {
-  if (currentTheta < 0.0) return "diag-dbg-two-sum"
-  if (currentTheta >= 0.95 && targetTier !== "Service / Mass Recruiter") {
-    return "diag-dbg-sliding-window"
+  const excluded = new Set(excludedIds)
+  const easyIds = [
+    "diag-dbg-two-sum",
+    "diag-dbg-valid-brackets",
+    "diag-dbg-valid-palindrome",
+    "diag-dbg-subarray-sum-k",
+  ]
+  const mediumIds = [
+    "diag-dbg-binary-search",
+    "diag-dbg-sliding-window",
+    "diag-dbg-max-subarray",
+    "diag-dbg-next-greater",
+    "diag-dbg-min-subarray-len",
+    "diag-dbg-product-except-self",
+  ]
+  const hardIds = [
+    "diag-dbg-house-robber",
+    "diag-dbg-rotated-search",
+    "diag-dbg-coin-change",
+    "diag-dbg-trapping-rain",
+  ]
+
+  const tiers =
+    currentTheta < -0.15
+      ? [easyIds, mediumIds, hardIds]
+      : currentTheta >= 0.9 && targetTier !== "Service / Mass Recruiter"
+        ? [hardIds, mediumIds, easyIds]
+        : targetTier === "Service / Mass Recruiter"
+          ? [easyIds, mediumIds, hardIds]
+          : [mediumIds, hardIds, easyIds]
+
+  for (const tierList of tiers) {
+    const fresh = tierList.filter((id) => !excluded.has(id))
+    if (fresh.length > 0) {
+      return fresh[Math.floor(rng() * fresh.length)] ?? fresh[0]
+    }
   }
-  if (targetTier === "Service / Mass Recruiter") return "diag-dbg-valid-brackets"
-  return "diag-dbg-binary-search"
+  const fallbackPool = tiers[0]
+  return fallbackPool[Math.floor(rng() * fallbackPool.length)] ?? fallbackPool[0]
+}
+
+export interface StudentSignalAttempt {
+  mode?: string
+  sessionKind?: string
+  theta?: number
+  overallScore?: number
+  problemSolving?: number
+  complexityIntuition?: number
+  codeTracing?: number
+  liveDebugging?: number
+  stackReadiness?: number
+  askedIds?: string[]
+  debugTaskId?: string
+  createdAtMs: number
+}
+
+export interface StudentPriorContext {
+  priorTheta: number
+  priorScore?: number
+  weakAxes: IrtAxis[]
+  excludedIds: string[]
+  solvedProblems: number
+  verifiedTopics: number
+  skippedRecentCount: number
+}
+
+/**
+ * Pure server-side signal blender that converts a student's real attempt history,
+ * solved Coding Tests, verified roadmap topics, and LeetCode stats into a safe,
+ * bounded prior ability estimate, weak-axis focus list, and recent-item exclusion set.
+ */
+export function computeStudentPriorContext(input: {
+  attempts: StudentSignalAttempt[]
+  verifiedTopicCount: number
+  passedProblemCount: number
+  leetcodeSolvedCount: number
+}): StudentPriorContext {
+  const sorted = [...input.attempts].sort((a, b) => b.createdAtMs - a.createdAtMs)
+  const latestFull =
+    sorted.find((a) => (!a.sessionKind || a.sessionKind === "full") && typeof a.overallScore === "number") ??
+    sorted.find((a) => typeof a.overallScore === "number")
+
+  let baseTheta = 0
+  if (latestFull) {
+    if (typeof latestFull.theta === "number" && Number.isFinite(latestFull.theta)) {
+      baseTheta = clamp(latestFull.theta, -1.2, 1.2)
+    } else if (typeof latestFull.overallScore === "number") {
+      // Invert logistic score gently into theta space
+      const p = clamp(latestFull.overallScore / 100, 0.1, 0.9)
+      baseTheta = clamp(Math.log(p / (1 - p)) / SCORE_SLOPE, -1.2, 1.2)
+    }
+  }
+
+  // Gentle positive boost from real practice milestones (never jumps beyond +0.35 on its own)
+  const practiceBoost = clamp(
+    input.passedProblemCount * 0.015 + input.verifiedTopicCount * 0.008 + input.leetcodeSolvedCount * 0.003,
+    0,
+    0.35,
+  )
+  const priorTheta = Number(clamp(baseTheta * 0.75 + practiceBoost, -1.0, 1.15).toFixed(3))
+
+  const weakAxes: IrtAxis[] = []
+  if (latestFull) {
+    const axisEntries: Array<[IrtAxis, number]> = [
+      ["problemSolving", Number(latestFull.problemSolving ?? 50)],
+      ["complexityIntuition", Number(latestFull.complexityIntuition ?? 50)],
+      ["codeTracing", Number(latestFull.codeTracing ?? 50)],
+      ["liveDebugging", Number(latestFull.liveDebugging ?? 50)],
+      ["stackCoreCs", Number(latestFull.stackReadiness ?? 50)],
+    ]
+    axisEntries.sort((a, b) => a[1] - b[1])
+    weakAxes.push(axisEntries[0][0], axisEntries[1][0])
+  } else {
+    weakAxes.push("problemSolving", "complexityIntuition")
+  }
+
+  const excludedSet = new Set<string>()
+  for (const att of sorted.slice(0, 2)) {
+    for (const id of att.askedIds ?? []) {
+      if (excludedSet.size < 24 && typeof id === "string") excludedSet.add(id)
+    }
+    if (att.debugTaskId && excludedSet.size < 24) excludedSet.add(att.debugTaskId)
+  }
+  const excludedIds = Array.from(excludedSet)
+
+  return {
+    priorTheta,
+    priorScore: latestFull?.overallScore,
+    weakAxes,
+    excludedIds,
+    solvedProblems: input.passedProblemCount,
+    verifiedTopics: input.verifiedTopicCount,
+    skippedRecentCount: excludedIds.length,
+  }
 }
 
 export interface StudyPlanStepLike {

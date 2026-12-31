@@ -47,9 +47,10 @@ export function StudentShell({
   children,
 }: StudentShellProps) {
   const { profile, logout } = useAuth()
-  const { cohorts, diagnostics, verifiedTopicIds, oaSubmissions, oaProblems } = useStudentData()
+  const { cohorts, latestOfficialDiagnostic, latestDiagnostic, verifiedTopicIds, oaSubmissions, oaProblems } = useStudentData()
 
-  const latestDiagScore = diagnostics[diagnostics.length - 1]?.overallScore ?? null
+  const latestDiagScore =
+    latestOfficialDiagnostic?.overallScore ?? latestDiagnostic?.overallScore ?? null
   const passedOaCount = oaSubmissions.filter((s) => s.status === "passed").length
   const totalOaCount = oaProblems.length + OA_PROBLEMS.length
   const transcriptHandle = profile?.handle ?? ""
@@ -107,9 +108,9 @@ export function StudentShell({
         },
         {
           label: "Diagnostic",
-          href: "/diagnostic",
+          href: "/portal/diagnostic",
           icon: Sparkles,
-          active: false,
+          active: activePath.startsWith("/portal/diagnostic"),
         },
         ...(transcriptHandle
           ? [

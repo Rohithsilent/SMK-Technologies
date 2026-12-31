@@ -7,8 +7,10 @@ import { SERVER_DEBUG_POOL } from "../diagnosticDebugPool.js"
 import {
   countAxes,
   estimateThetaMap,
+  OBJECTIVE_AXES,
   selectDebugTaskId,
   selectNextItem,
+  type IrtObjectiveAxis,
 } from "../diagnosticIrt.js"
 import {
   OBJECTIVE_QUESTION_COUNT,
@@ -93,16 +95,37 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     ...session.selectedOptions,
     [currentItem.id]: body.optionId,
   }
-  const axisCounts = countAxes(nextResponses)
-  const estimate = estimateThetaMap(nextResponses)
+  const sessionKind = session.sessionKind ?? "full"
+  const focusAxes = session.focusAxes ?? []
+  const objectiveFocusAxes = focusAxes.filter((ax): ax is IrtObjectiveAxis =>
+    OBJECTIVE_AXES.includes(ax as IrtObjectiveAxis),
+  )
+  const totalSteps = session.questionCount ?? TOTAL_STEPS
+  const includesDebug = sessionKind === "full" || (sessionKind === "focus" && focusAxes.includes("liveDebugging"))
+  const objectiveTarget = includesDebug ? Math.max(1, totalSteps - 1) : totalSteps
+  const priorTheta = session.priorTheta ?? 0
+  const excludedIds = session.excludedIds ?? []
 
-  if (nextResponses.length < OBJECTIVE_QUESTION_COUNT) {
+  const axisCounts = countAxes(nextResponses)
+  const estimate =
+    priorTheta !== 0
+      ? estimateThetaMap(nextResponses, priorTheta, 1 / 3.2)
+      : estimateThetaMap(nextResponses)
+
+  if (nextResponses.length < objectiveTarget) {
     const nextItem = selectNextItem(
       SERVER_DIAGNOSTIC_BANK,
       session.askedIds,
       nextResponses,
       session.targetTier,
       estimate.theta,
+      Math.random,
+      {
+        excludedIds,
+        focusAxes: objectiveFocusAxes,
+        sessionKind,
+        priorTheta,
+      },
     )
     if (!nextItem) {
       res.status(500).json({ error: "Could not select next diagnostic item." })
@@ -118,7 +141,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     res.status(200).json({
       sessionToken: signToken(updated),
       stepIndex: nextResponses.length,
-      totalSteps: TOTAL_STEPS,
+      totalSteps,
       axisCounts,
       item: {
         kind: "objective",
@@ -135,11 +158,42 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     return
   }
 
-  // Transition to Step 12: Live Debugging challenge chosen by theta & targetTier
-  const debugTaskId = selectDebugTaskId(estimate.theta, session.targetTier)
+  // Objective-only short drills finish directly after the last objective item
+  if (!includesDebug) {
+    const updated: DiagnosticSessionPayload = {
+      ...session,
+      selectedOptions: nextSelectedOptions,
+      responses: nextResponses,
+      pendingItemId: null,
+      debugTaskId: null,
+    }
+    res.status(200).json({
+      sessionToken: signToken(updated),
+      stepIndex: nextResponses.length,
+      totalSteps,
+      axisCounts,
+      readyToFinish: true,
+      item: {
+        kind: "objective",
+        id: currentItem.id,
+        axis: currentItem.axis,
+        format: currentItem.format,
+        difficulty: currentItem.difficulty,
+        prompt: currentItem.prompt,
+        codeSnippet: currentItem.codeSnippet,
+        options: currentItem.options,
+        trackTag: currentItem.trackTag,
+      },
+    })
+    return
+  }
+
+  // Transition to final Live Debugging challenge chosen by theta, tier & excluded recent tasks
+  const debugTaskId = selectDebugTaskId(estimate.theta, session.targetTier, excludedIds)
   const debugTask = DEBUG_BY_ID.get(debugTaskId) ?? SERVER_DEBUG_POOL[0]
   const updated: DiagnosticSessionPayload = {
     ...session,
+    askedIds: [...session.askedIds, debugTask.id],
     selectedOptions: nextSelectedOptions,
     responses: nextResponses,
     pendingItemId: null,
@@ -148,8 +202,8 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
 
   res.status(200).json({
     sessionToken: signToken(updated),
-    stepIndex: OBJECTIVE_QUESTION_COUNT,
-    totalSteps: TOTAL_STEPS,
+    stepIndex: objectiveTarget,
+    totalSteps,
     axisCounts,
     item: {
       kind: "debug",

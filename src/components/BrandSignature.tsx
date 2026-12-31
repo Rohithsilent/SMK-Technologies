@@ -3,12 +3,14 @@ import type { MouseEvent } from "react"
 type BrandSignatureProps = {
   href: string
   compact?: boolean
+  tabIndex?: number
   onNavigate?: (href: string) => void
 }
 
 export default function BrandSignature({
   href,
   compact = false,
+  tabIndex,
   onNavigate,
 }: BrandSignatureProps) {
   function handleClick(event: MouseEvent<HTMLAnchorElement>) {
@@ -30,6 +32,7 @@ export default function BrandSignature({
   return (
     <a
       href={href}
+      tabIndex={tabIndex}
       onClick={handleClick}
       aria-label="SMK TechVora home"
       className="group flex w-fit shrink-0 items-center gap-2 text-foreground transition-opacity hover:opacity-90 sm:gap-3"

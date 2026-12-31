@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react"
+import { useState, type CSSProperties, type FormEvent } from "react"
 import { useLocation, useNavigate } from "react-router-dom"
 import {
   Award,
@@ -188,7 +188,7 @@ export function AdminDashboardPage() {
     >
       {notice && (
         <div
-          className="mb-4 border border-emerald-500/40 bg-emerald-500/10 px-4 py-2.5 font-mono text-sm text-[var(--success-ink)]"
+          className="ws-status-enter mb-4 border border-emerald-500/40 bg-emerald-500/10 px-4 py-2.5 font-mono text-sm text-[var(--success-ink)]"
           role="status"
         >
           {notice}
@@ -198,48 +198,48 @@ export function AdminDashboardPage() {
       {activeSection === "overview" && (
         <div className="grid min-w-0 grid-cols-1 gap-5">
           <section className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 2xl:grid-cols-5">
-            <div className="editorial-panel min-w-0 border p-4 sm:p-5">
+            <div data-tone="accent" className="ws-stagger-item editorial-kpi min-w-0 p-4 sm:p-5" style={{ "--ws-delay": "0ms" } as CSSProperties}>
               <p className="flex items-center gap-1.5 font-mono text-xs text-muted-foreground sm:text-[13px]">
                 <Building2 className="size-3.5 shrink-0 text-path-accent" aria-hidden="true" />
                 <span className="truncate">Colleges</span>
               </p>
-              <p className="mt-2 font-display text-3xl text-foreground tabular-nums sm:text-4xl">
+              <p className="mt-2 font-display text-4xl leading-none text-foreground tabular-nums sm:text-[2.85rem]">
                 {colleges.length}
               </p>
             </div>
-            <div className="editorial-panel min-w-0 border p-4 sm:p-5">
+            <div data-tone="blue" className="ws-stagger-item editorial-kpi min-w-0 p-4 sm:p-5" style={{ "--ws-delay": "35ms" } as CSSProperties}>
               <p className="flex items-center gap-1.5 font-mono text-xs text-muted-foreground sm:text-[13px]">
-                <Layers className="size-3.5 shrink-0 text-path-accent" aria-hidden="true" />
+                <Layers className="size-3.5 shrink-0 text-[var(--svg-blue-ink)]" aria-hidden="true" />
                 <span className="truncate">Active Cohorts</span>
               </p>
-              <p className="mt-2 font-display text-3xl text-foreground tabular-nums sm:text-4xl">
+              <p className="mt-2 font-display text-4xl leading-none text-foreground tabular-nums sm:text-[2.85rem]">
                 {cohorts.filter((c) => c.active).length}
               </p>
             </div>
-            <div className="editorial-panel min-w-0 border p-4 sm:p-5">
+            <div data-tone="emerald" className="ws-stagger-item editorial-kpi min-w-0 p-4 sm:p-5" style={{ "--ws-delay": "70ms" } as CSSProperties}>
               <p className="flex items-center gap-1.5 font-mono text-xs text-muted-foreground sm:text-[13px]">
                 <Users className="size-3.5 shrink-0 text-[var(--success-ink)]" aria-hidden="true" />
                 <span className="truncate">Students</span>
               </p>
-              <p className="mt-2 font-display text-3xl text-foreground tabular-nums sm:text-4xl">
+              <p className="mt-2 font-display text-4xl leading-none text-foreground tabular-nums sm:text-[2.85rem]">
                 {cohortTelemetry.length}
               </p>
             </div>
-            <div className="editorial-panel min-w-0 border p-4 sm:p-5">
+            <div data-tone="blue" className="ws-stagger-item editorial-kpi min-w-0 p-4 sm:p-5" style={{ "--ws-delay": "105ms" } as CSSProperties}>
               <p className="flex items-center gap-1.5 font-mono text-xs text-muted-foreground sm:text-[13px]">
                 <Award className="size-3.5 shrink-0 text-[var(--svg-blue-ink)]" aria-hidden="true" />
                 <span className="truncate">Certificates</span>
               </p>
-              <p className="mt-2 font-display text-3xl text-foreground tabular-nums sm:text-4xl">
+              <p className="mt-2 font-display text-4xl leading-none text-foreground tabular-nums sm:text-[2.85rem]">
                 {certificatesCount}
               </p>
             </div>
-            <div className="editorial-panel col-span-2 min-w-0 border p-4 sm:p-5 lg:col-span-1">
+            <div data-tone="accent" className="ws-stagger-item editorial-kpi col-span-2 min-w-0 p-4 sm:p-5 lg:col-span-1" style={{ "--ws-delay": "140ms" } as CSSProperties}>
               <p className="flex items-center gap-1.5 font-mono text-xs text-muted-foreground sm:text-[13px]">
                 <Inbox className="size-3.5 shrink-0 text-path-accent" aria-hidden="true" />
                 <span className="truncate">Enquiries</span>
               </p>
-              <p className="mt-2 font-display text-3xl text-foreground tabular-nums sm:text-4xl">
+              <p className="mt-2 font-display text-4xl leading-none text-foreground tabular-nums sm:text-[2.85rem]">
                 {enquiries.length}
               </p>
             </div>
@@ -247,10 +247,7 @@ export function AdminDashboardPage() {
 
           <section className="grid min-w-0 gap-5 lg:grid-cols-2">
             <div className="editorial-panel min-w-0 border p-4 sm:p-6">
-              <p className="font-mono text-[13px] font-semibold text-path-accent">
-                Governance Operations
-              </p>
-              <h2 className="mt-1 font-display text-[28px] sm:text-3xl text-foreground">Quick Actions</h2>
+              <h2 className="border-b border-border/80 pb-3 font-display text-[28px] text-foreground sm:text-3xl">Quick Actions</h2>
               <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
                 {[
                   { label: "Register Partner College", href: "/admin/colleges" },
@@ -262,7 +259,7 @@ export function AdminDashboardPage() {
                     key={action.href}
                     type="button"
                     onClick={() => navigate(action.href)}
-                    className="border border-border/80 bg-background/50 px-4 py-3 text-left text-sm font-medium text-foreground transition-colors hover:border-accent hover:text-path-accent cursor-pointer"
+                    className="ws-action-row border border-border/80 bg-background/50 px-4 py-3 text-left text-sm font-medium text-foreground hover:border-accent hover:text-path-accent cursor-pointer"
                   >
                     {action.label} →
                   </button>
@@ -271,10 +268,7 @@ export function AdminDashboardPage() {
             </div>
 
             <div className="editorial-panel min-w-0 border p-4 sm:p-6">
-              <p className="font-mono text-[13px] font-semibold text-path-accent">
-                Operational Health
-              </p>
-              <h2 className="mt-1 font-display text-2xl text-foreground sm:text-3xl">Role Separation Status</h2>
+              <h2 className="border-b border-border/80 pb-3 font-display text-2xl text-foreground sm:text-3xl">Role Separation Status</h2>
               <ul className="mt-4 grid gap-2 text-sm text-foreground/90">
                 <li className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-2">
                   <span className="min-w-0">Pending Capstones (Mentor Queue)</span>
@@ -299,10 +293,7 @@ export function AdminDashboardPage() {
       {activeSection === "colleges" && (
         <div className="grid min-w-0 gap-5 xl:grid-cols-[0.85fr_1.15fr]">
           <section className="editorial-panel min-w-0 border p-4 sm:p-6">
-            <p className="font-mono text-[13px] font-semibold text-path-accent">
-              Partner Institutions
-            </p>
-            <h2 className="mt-1 font-display text-[28px] sm:text-3xl text-foreground">Register College</h2>
+            <h2 className="border-b border-border/80 pb-3 font-display text-[28px] text-foreground sm:text-3xl">Register College</h2>
             <form onSubmit={(e) => void handleAddCollege(e)} className="mt-4 grid gap-3">
               <input
                 value={collegeName}
@@ -335,7 +326,7 @@ export function AdminDashboardPage() {
                 colleges.map((col) => (
                   <div
                     key={col.id}
-                    className="flex flex-wrap items-center justify-between gap-2 border border-border/80 bg-background/50 px-3.5 py-3 text-sm sm:gap-3 sm:px-4"
+                    className="ws-action-row flex flex-wrap items-center justify-between gap-2 border border-border/80 bg-background/50 px-3.5 py-3 text-sm hover:border-border sm:gap-3 sm:px-4"
                   >
                     <div className="min-w-0 flex-1">
                       <p className="break-words font-semibold text-foreground">{col.name}</p>
@@ -361,10 +352,7 @@ export function AdminDashboardPage() {
       {activeSection === "cohorts" && (
         <div className="grid min-w-0 gap-5 xl:grid-cols-[0.85fr_1.15fr]">
           <section className="editorial-panel min-w-0 border p-4 sm:p-6">
-            <p className="font-mono text-[13px] font-semibold text-path-accent">
-              Batch Setup
-            </p>
-            <h2 className="mt-1 font-display text-[28px] sm:text-3xl text-foreground">Create Cohort &amp; Invite Code</h2>
+            <h2 className="border-b border-border/80 pb-3 font-display text-[28px] text-foreground sm:text-3xl">Create Cohort &amp; Invite Code</h2>
             <form onSubmit={(e) => void handleAddCohort(e)} className="mt-4 grid gap-3">
               <select
                 value={effectiveSelectedCollegeId}
@@ -430,7 +418,7 @@ export function AdminDashboardPage() {
                 cohorts.map((coh) => (
                   <div
                     key={coh.id}
-                    className="flex flex-wrap items-center justify-between gap-2 border border-border/80 bg-background/50 px-3.5 py-3 text-sm sm:gap-3 sm:px-4"
+                    className="ws-action-row flex flex-wrap items-center justify-between gap-2 border border-border/80 bg-background/50 px-3.5 py-3 text-sm hover:border-border sm:gap-3 sm:px-4"
                   >
                     <div className="min-w-0 flex-1">
                       <p className="break-words font-semibold text-foreground">{coh.name}</p>
@@ -547,7 +535,7 @@ export function AdminDashboardPage() {
                   return (
                     <div
                       key={u.uid}
-                      className="flex min-w-0 flex-wrap items-center justify-between gap-2 border border-border/80 bg-background/50 px-3 py-2.5 text-sm transition-colors hover:border-accent"
+                      className="ws-action-row flex min-w-0 flex-wrap items-center justify-between gap-2 border border-border/80 bg-background/50 px-3 py-2.5 text-sm hover:border-accent"
                     >
                       <button
                         type="button"
@@ -612,11 +600,15 @@ export function AdminDashboardPage() {
 
       {activeSection === "enquiries" && (
         <section className="editorial-panel min-w-0 border p-4 sm:p-6">
-          <div className="flex items-center gap-2 font-mono text-[13px] font-semibold text-path-accent">
-            <Inbox className="size-3.5" aria-hidden="true" />
-            Inbound Leads ({enquiries.length})
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/80 pb-3">
+            <h2 className="flex items-center gap-2 font-display text-[28px] text-foreground sm:text-3xl">
+              <Inbox className="size-5 shrink-0 text-path-accent" aria-hidden="true" />
+              Campus Enquiries
+            </h2>
+            <span className="border border-border bg-secondary/45 px-2.5 py-0.5 font-mono text-xs font-semibold text-foreground tabular-nums">
+              {enquiries.length} inbound
+            </span>
           </div>
-          <h2 className="mt-1 font-display text-[28px] sm:text-3xl text-foreground">Campus Enquiries</h2>
           {!isBootstrapAdmin ? (
             <p className="mt-3 text-sm text-muted-foreground">
               Enquiry listing requires bootstrap admin permissions per Firestore security rules.

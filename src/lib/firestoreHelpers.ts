@@ -116,7 +116,7 @@ export async function submitCampusEnquiry(payload: {
   batchYear: string
   note: string
   companyWebsite?: string
-}): Promise<{ persisted: boolean; error?: string }> {
+}): Promise<{ persisted: boolean; networkError?: boolean; error?: string }> {
   try {
     const res = await fetch("/api/enquiry", {
       method: "POST",
@@ -139,7 +139,7 @@ export async function submitCampusEnquiry(payload: {
     }
     return { persisted: Boolean(data?.persisted) }
   } catch {
-    return { persisted: false }
+    return { persisted: false, networkError: true }
   }
 }
 

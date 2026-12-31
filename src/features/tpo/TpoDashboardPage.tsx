@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react"
+import { useMemo, useState, type CSSProperties } from "react"
 import { useLocation, useNavigate } from "react-router-dom"
 import {
   ArrowUpRight,
@@ -138,14 +138,14 @@ export function TpoDashboardPage() {
     >
       {dataError && (
         <p
-          className="mb-4 border border-accent/45 bg-[var(--coral-bg)] px-4 py-2.5 text-sm font-medium text-foreground"
+          className="ws-status-enter mb-4 border border-accent/45 bg-[var(--coral-bg)] px-4 py-2.5 text-sm font-medium text-foreground"
           role="alert"
         >
           {dataError}
         </p>
       )}
       {exportNote && (
-        <p className="mb-4 font-mono text-sm font-medium text-[var(--success-ink)]" role="status">
+        <p className="ws-status-enter mb-4 font-mono text-sm font-medium text-[var(--success-ink)]" role="status">
           {exportNote}
         </p>
       )}
@@ -169,50 +169,50 @@ export function TpoDashboardPage() {
       ) : (
         <>
           <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <div className="editorial-panel border p-5">
+            <div className="ws-stagger-item editorial-kpi p-5" style={{ "--ws-delay": "0ms" } as CSSProperties}>
               <p className="flex items-center gap-1.5 font-mono text-[13px] text-muted-foreground">
-                <Users className="size-3.5 text-path-accent" aria-hidden="true" />
+                <Users className="size-3.5 shrink-0 text-path-accent" aria-hidden="true" />
                 Active Cohort Size
               </p>
-              <p className="mt-2 font-display text-4xl text-foreground tabular-nums">
+              <p className="mt-2 font-display text-4xl leading-none text-foreground tabular-nums sm:text-[2.85rem]">
                 {summary.totalStudents}
               </p>
-              <p className="mt-1 text-sm text-muted-foreground">{collegeLabel}</p>
+              <p className="mt-2 text-sm text-muted-foreground">{collegeLabel}</p>
             </div>
 
-            <div className="editorial-panel border p-5">
+            <div data-tone="emerald" className="ws-stagger-item editorial-kpi p-5" style={{ "--ws-delay": "45ms" } as CSSProperties}>
               <p className="flex items-center gap-1.5 font-mono text-[13px] text-muted-foreground">
-                <TrendingUp className="size-3.5 text-[var(--success-ink)]" aria-hidden="true" />
+                <TrendingUp className="size-3.5 shrink-0 text-[var(--success-ink)]" aria-hidden="true" />
                 Product-Tier Ready
               </p>
-              <p className="mt-2 font-display text-4xl text-foreground tabular-nums">
+              <p className="mt-2 font-display text-4xl leading-none text-foreground tabular-nums sm:text-[2.85rem]">
                 {summary.tierDistribution.productReady}
                 <span className="ml-1.5 font-mono text-sm text-[var(--success-ink)]">
                   ({tierPct.productReadyPct}%)
                 </span>
               </p>
-              <p className="mt-1 text-sm text-muted-foreground">≥ 80% OA &amp; Diagnostic benchmark</p>
+              <p className="mt-2 text-sm text-muted-foreground">≥ 80% OA &amp; Diagnostic benchmark</p>
             </div>
 
-            <div className="editorial-panel border p-5">
+            <div data-tone="blue" className="ws-stagger-item editorial-kpi p-5" style={{ "--ws-delay": "90ms" } as CSSProperties}>
               <p className="flex items-center gap-1.5 font-mono text-[13px] text-muted-foreground">
-                <ShieldCheck className="size-3.5 text-[var(--svg-blue-ink)]" aria-hidden="true" />
+                <ShieldCheck className="size-3.5 shrink-0 text-[var(--svg-blue-ink)]" aria-hidden="true" />
                 Avg Timed OA Pass Rate
               </p>
-              <p className="mt-2 font-display text-4xl text-foreground tabular-nums">
+              <p className="mt-2 font-display text-4xl leading-none text-foreground tabular-nums sm:text-[2.85rem]">
                 {summary.avgOaPassRate}%
               </p>
-              <p className="mt-1 text-sm text-muted-foreground">Live institution average</p>
+              <p className="mt-2 text-sm text-muted-foreground">Live institution average</p>
             </div>
 
-            <div className="editorial-panel border p-5">
+            <div data-tone="accent" className="ws-stagger-item editorial-kpi p-5" style={{ "--ws-delay": "135ms" } as CSSProperties}>
               <p className="font-mono text-[13px] text-muted-foreground">
                 Lab Attendance &amp; Drills
               </p>
-              <p className="mt-2 font-display text-4xl text-foreground tabular-nums">
+              <p className="mt-2 font-display text-4xl leading-none text-foreground tabular-nums sm:text-[2.85rem]">
                 {summary.avgAttendancePct}%
               </p>
-              <p className="mt-1 text-sm text-muted-foreground">NAAC/NBA auditable log ready</p>
+              <p className="mt-2 text-sm text-muted-foreground">NAAC/NBA auditable log ready</p>
             </div>
           </section>
 
@@ -223,7 +223,7 @@ export function TpoDashboardPage() {
                   Where This Batch Needs Remedial Labs
                 </h2>
                 <div className="mt-5 grid gap-3">
-                  {summary.bottlenecks.map((item) => (
+                  {summary.bottlenecks.map((item, idx) => (
                     <a
                       key={item.topic}
                       href={item.roadmapHref}
@@ -231,7 +231,7 @@ export function TpoDashboardPage() {
                         e.preventDefault()
                         navigate(item.roadmapHref)
                       }}
-                      className="group block min-w-0 border border-border/80 bg-background/50 p-3.5 transition-colors hover:border-accent"
+                      className="ws-action-row group block min-w-0 border border-border/80 bg-background/50 p-3.5 hover:border-accent"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                         <div className="min-w-0 break-words">
@@ -250,12 +250,15 @@ export function TpoDashboardPage() {
                           {item.passRatePct}% pass · {item.studentsStruggling} struggling
                         </span>
                       </div>
-                      <div className="mt-2 h-2 w-full bg-border/45">
+                      <div className="mt-2 h-2.5 w-full overflow-hidden bg-border/45">
                         <div
                           className={
-                            item.passRatePct < 50 ? "h-full bg-accent" : "h-full bg-[var(--svg-blue)]"
+                            item.passRatePct < 50 ? "ws-meter-x h-full bg-accent" : "ws-meter-x h-full bg-[var(--svg-blue)]"
                           }
-                          style={{ width: `${item.passRatePct}%` }}
+                          style={{
+                            transform: `scaleX(${item.passRatePct / 100})`,
+                            "--ws-delay": `${Math.min(idx * 40, 200)}ms`,
+                          } as CSSProperties}
                         />
                       </div>
                     </a>
@@ -268,7 +271,7 @@ export function TpoDashboardPage() {
                   <h2 className="font-display text-2xl text-foreground sm:text-3xl">
                     Placement Readiness Tiers
                   </h2>
-                  <div className="mt-5 flex h-4 w-full overflow-hidden border border-border/80 bg-background">
+                  <div className="ws-seg-reveal mt-5 flex h-5 w-full overflow-hidden border border-border/80 bg-background">
                     <div style={{ width: `${tierPct.foundationPct}%` }} className="bg-accent" />
                     <div
                       style={{ width: `${tierPct.assessmentReadyPct}%` }}
@@ -307,15 +310,18 @@ export function TpoDashboardPage() {
                   </h2>
                   <div className="mt-5 min-w-0 overflow-x-auto border border-border/70 bg-background/50 px-3 pb-3 pt-8 sm:px-4">
                     <div className="flex min-h-[152px] min-w-[300px] items-end gap-2.5 sm:gap-3">
-                      {summary.oaTrend.map((pt) => (
+                      {summary.oaTrend.map((pt, idx) => (
                         <div key={pt.week} className="flex min-w-0 flex-1 flex-col items-center gap-1.5">
                           <span className="font-mono text-xs font-semibold text-foreground tabular-nums sm:text-[13px]">
                             {pt.passRatePct}%
                           </span>
-                          <div className="flex h-28 w-full items-end bg-border/30">
+                          <div className="flex h-28 w-full items-end overflow-hidden bg-border/30">
                             <div
-                              className="w-full bg-[var(--svg-blue)]"
-                              style={{ height: `${pt.passRatePct}%` }}
+                              className="ws-meter-y w-full bg-[var(--svg-blue)]"
+                              style={{
+                                transform: `scaleY(${pt.passRatePct / 100})`,
+                                "--ws-delay": `${Math.min(idx * 35, 210)}ms`,
+                              } as CSSProperties}
                             />
                           </div>
                           <span className="whitespace-nowrap font-mono text-xs text-muted-foreground sm:text-[13px]">{pt.week}</span>
@@ -331,14 +337,9 @@ export function TpoDashboardPage() {
           {(sectionMode === "overview" || sectionMode === "students" || sectionMode === "reports") && (
             <section className="editorial-panel mt-5 min-w-0 border p-4 sm:p-6">
               <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border/80 pb-5">
-                <div className="min-w-0">
-                  <p className="font-mono text-[13px] font-semibold text-path-accent">
-                    Student-Level Audit Matrix
-                  </p>
-                  <h2 className="mt-1 font-display text-2xl text-foreground sm:text-3xl">
-                    OA Scoreboard &amp; Attendance Roster
-                  </h2>
-                </div>
+                <h2 className="min-w-0 font-display text-2xl text-foreground sm:text-3xl">
+                  OA Scoreboard &amp; Attendance Roster
+                </h2>
 
                 <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto print:hidden">
                   <div className="relative min-w-0 flex-1 sm:w-64 sm:flex-none">

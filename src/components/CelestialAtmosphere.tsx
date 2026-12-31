@@ -64,16 +64,14 @@ export default function CelestialAtmosphere() {
 
       {/* Night Contrast Scrim: Protects white typography & blends seamlessly into Midnight Navy */}
       <div
-        className={`absolute inset-0 bg-gradient-to-b from-background/60 via-background/20 to-background transition-opacity duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-          isDay ? "opacity-0" : "opacity-100"
-        }`}
+        className={`absolute inset-0 bg-gradient-to-b from-background/60 via-background/20 to-background transition-opacity duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] ${isDay ? "opacity-0" : "opacity-100"
+          }`}
       />
 
       {/* Day Contrast Scrim: High-key architectural wash keeping Deep Navy & Coral legible */}
       <div
-        className={`absolute inset-0 bg-gradient-to-b from-background/75 via-background/45 to-background transition-opacity duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-          isDay ? "opacity-100" : "opacity-0"
-        }`}
+        className={`absolute inset-0 bg-gradient-to-b from-background/75 via-background/45 to-background transition-opacity duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] ${isDay ? "opacity-100" : "opacity-0"
+          }`}
       />
     </div>
   )

@@ -315,6 +315,7 @@ export default function SiteHeader({
             aria-modal="true"
             aria-hidden={!menuOpen}
             aria-label="Mobile navigation"
+            {...(!menuOpen ? { inert: true } : {})}
             className={`site-header-drawer fixed inset-x-0 top-0 z-50 border-b border-border px-4 pb-5 transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] sm:px-6 lg:hidden ${
               menuOpen
                 ? "translate-y-0 opacity-100 pointer-events-auto"
@@ -324,6 +325,7 @@ export default function SiteHeader({
             <div className="mb-3 flex h-16 items-center justify-between border-b border-border/70">
               <BrandSignature
                 href={isWorkspace && !activePath.startsWith("/demo") ? workspaceHref : "/"}
+                tabIndex={menuOpen ? 0 : -1}
                 onNavigate={(href) => {
                   setMenuOpen(false)
                   onNavigate?.(href)

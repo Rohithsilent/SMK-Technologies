@@ -53,6 +53,7 @@ declare module "lucide-react" {
   export const Lock: LucideIcon
   export const LogIn: LucideIcon
   export const LogOut: LucideIcon
+  export const Mail: LucideIcon
   export const MailCheck: LucideIcon
   export const Menu: LucideIcon
   export const MessageSquare: LucideIcon

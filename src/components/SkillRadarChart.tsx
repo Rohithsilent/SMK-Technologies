@@ -467,7 +467,7 @@ export function SkillRadarPreview({
         <span className="truncate">
           Axis: <strong className="text-foreground">{activeAxis.label}</strong>
         </span>
-        <span className="shrink-0 border border-border/80 bg-background/60 px-1.5 py-0.5 uppercase text-[10px]">
+        <span className="shrink-0 border border-border/80 bg-background/60 px-1.5 py-0.5 uppercase text-[11px]">
           Preview
         </span>
       </div>

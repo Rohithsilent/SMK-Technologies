@@ -106,6 +106,7 @@ export default function ApproachShowcase({
   const [isRunning, setIsRunning] = useState(false)
   const [runResult, setRunResult] = useState<CodeRunResult | null>(null)
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([])
+  const runIdRef = useRef(0)
 
   function handleTabKeyDown(event: KeyboardEvent<HTMLButtonElement>, idx: number) {
     let nextIdx: number | null = null
@@ -127,18 +128,23 @@ export default function ApproachShowcase({
   const currentPointer = POINTER_FRAMES[pointerFrame]
 
   function switchLanguage(nextLang: SandboxLang) {
+    runIdRef.current += 1
+    setIsRunning(false)
     setLanguage(nextLang)
     setCode(SANDBOX_PRESETS[nextLang][codeMode])
     setRunResult(null)
   }
 
   function switchPreset(nextMode: "optimal" | "brute") {
+    runIdRef.current += 1
+    setIsRunning(false)
     setCodeMode(nextMode)
     setCode(SANDBOX_PRESETS[language][nextMode])
     setRunResult(null)
   }
 
   async function handleRunTests() {
+    const reqId = ++runIdRef.current
     setIsRunning(true)
     const result = await runSandboxedCode({
       language,
@@ -146,6 +152,7 @@ export default function ApproachShowcase({
       functionName: language === "python" ? "two_sum" : "twoSum",
       testCases: TWO_SUM_TESTS,
     })
+    if (runIdRef.current !== reqId) return
     setRunResult(result)
     setIsRunning(false)
   }
@@ -156,11 +163,14 @@ export default function ApproachShowcase({
       className="border-t border-border/80 bg-secondary px-4 py-14 sm:px-10 sm:py-20"
     >
       <div className="mx-auto max-w-7xl min-w-0">
-        <div className="mb-8">
-          <h2 className="font-display text-4xl leading-[1.0] tracking-tight sm:text-5xl">
+        <div className="mb-10 flex flex-col gap-4 border-b border-border/80 pb-6 lg:flex-row lg:items-end lg:justify-between">
+          <h2 className="font-display text-4xl leading-[0.96] tracking-[-0.02em] sm:text-5xl lg:text-[3.5rem]">
             Learn it. Code it live.{" "}
-            <em className="not-italic text-muted-foreground">Crack the interview.</em>
+            <em className="hero-em not-italic">Crack the interview.</em>
           </h2>
+          <span className="shrink-0 font-mono text-xs text-muted-foreground sm:text-[13px]">
+            Zero-login live runner · Python &amp; JS
+          </span>
         </div>
 
         <div className="grid min-w-0 gap-6 lg:grid-cols-[0.9fr_1.1fr] lg:items-stretch lg:gap-8">
@@ -188,10 +198,19 @@ export default function ApproachShowcase({
                   }`}
                 >
                   <div className="flex items-center justify-between gap-3">
-                    <span className="inline-flex items-center gap-2 font-mono text-[13px] font-semibold text-path-accent">
-                      <span>{step.index}</span>
-                      <span className="text-muted-foreground">/</span>
-                      <span>{step.badge}</span>
+                    <span className="inline-flex items-center gap-2 font-mono text-[13px] font-semibold">
+                      <span
+                        className={`inline-flex size-6 items-center justify-center rounded-[2px] text-xs tabular-nums transition-colors ${
+                          isSelected
+                            ? "bg-[var(--coral-fill)] text-white"
+                            : "border border-border bg-background/70 text-path-accent"
+                        }`}
+                      >
+                        {step.index}
+                      </span>
+                      <span className={isSelected ? "text-foreground" : "text-muted-foreground"}>
+                        {step.badge}
+                      </span>
                     </span>
                     <StepIcon
                       className={`size-4 transition-colors ${
@@ -200,7 +219,7 @@ export default function ApproachShowcase({
                       aria-hidden="true"
                     />
                   </div>
-                  <h3 className="font-display text-[26px] font-normal leading-tight text-foreground sm:text-[1.75rem]">
+                  <h3 className="font-display text-[28px] font-normal leading-tight text-foreground sm:text-[2rem]">
                     {step.title}
                   </h3>
                   <p className="text-sm leading-relaxed text-muted-foreground">
@@ -214,12 +233,13 @@ export default function ApproachShowcase({
           {/* Interactive Live Preview Canvas */}
           <div
             id={`approach-panel-${activeStep}`}
-            className="editorial-panel flex min-w-0 flex-col justify-between border lg:min-h-[516px]"
+            key={activeStep}
+            className="ws-view-enter editorial-panel flex min-w-0 flex-col justify-between border border-border lg:min-h-[516px]"
             role="tabpanel"
             aria-labelledby={`approach-tab-${activeStep}`}
           >
             {/* Panel Chrome Header — accurately synced per stage */}
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/80 px-5 py-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/80 px-5 py-3.5 sm:px-6">
               <div className="flex items-center gap-2">
                 <span className="size-2 bg-accent" aria-hidden="true" />
                 <span className="font-mono text-[13px] font-semibold text-foreground">
@@ -368,6 +388,8 @@ export default function ApproachShowcase({
                       variant="outline"
                       size="xs"
                       onClick={() => {
+                        runIdRef.current += 1
+                        setIsRunning(false)
                         setCode(SANDBOX_PRESETS[language][codeMode])
                         setRunResult(null)
                       }}

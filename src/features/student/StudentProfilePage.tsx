@@ -208,10 +208,10 @@ export function StudentProfilePage() {
                 {completedCount}/{completionFields.length} · {completionPct}%
               </span>
             </div>
-            <div className="mt-2 h-2 w-full bg-border/50">
+            <div className="mt-2 h-2 w-full overflow-hidden bg-border/50">
               <div
-                className={completionPct === 100 ? "h-full bg-emerald-500" : "h-full bg-accent"}
-                style={{ width: `${completionPct}%` }}
+                className={`ws-meter-x ${completionPct === 100 ? "h-full bg-emerald-500" : "h-full bg-accent"}`}
+                style={{ transform: `scaleX(${completionPct / 100})` }}
               />
             </div>
           </div>

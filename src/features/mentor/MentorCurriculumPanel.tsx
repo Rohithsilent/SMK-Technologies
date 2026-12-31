@@ -767,7 +767,7 @@ export function MentorCurriculumPanel({ onNotice }: { onNotice: (msg: string) =>
                             </span>
                             <div className="min-w-0">
                               <p className="truncate font-semibold text-foreground">{l.title}</p>
-                              <div className="mt-0.5 flex flex-wrap items-center gap-1 font-mono text-[10px] text-muted-foreground">
+                              <div className="mt-0.5 flex flex-wrap items-center gap-1 font-mono text-[11px] text-muted-foreground">
                                 <span className="rounded-[2px] border border-border bg-secondary/40 px-1 py-0.5">
                                   {cohortLabel}
                                 </span>
@@ -813,7 +813,7 @@ export function MentorCurriculumPanel({ onNotice }: { onNotice: (msg: string) =>
                                   ),
                                 )
                               }}
-                              className={`min-h-7 rounded-[3px] border px-2 font-mono text-[10px] font-semibold cursor-pointer ${
+                              className={`min-h-7 rounded-[3px] border px-2 font-mono text-[11px] font-semibold cursor-pointer ${
                                 l.published
                                   ? "border-emerald-500/40 bg-emerald-500/10 text-[var(--success-ink)]"
                                   : "border-border text-muted-foreground"
@@ -839,7 +839,7 @@ export function MentorCurriculumPanel({ onNotice }: { onNotice: (msg: string) =>
                                     onNotice(`Deleted "${l.title}".`)
                                   })
                                 }}
-                                className="min-h-7 rounded-[3px] bg-[var(--coral-fill)] px-2 font-mono text-[10px] font-semibold text-white cursor-pointer"
+                                className="min-h-7 rounded-[3px] bg-[var(--coral-fill)] px-2 font-mono text-[11px] font-semibold text-white cursor-pointer"
                               >
                                 Delete?
                               </button>
@@ -996,7 +996,7 @@ export function MentorCurriculumPanel({ onNotice }: { onNotice: (msg: string) =>
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-semibold text-foreground">{a.title}</p>
                       <div className="mt-0.5 flex flex-wrap items-center gap-1.5 font-mono text-[11px] text-muted-foreground">
-                        <span className="rounded-[2px] border border-border bg-secondary/40 px-1 py-0.5 text-[10px]">
+                        <span className="rounded-[2px] border border-border bg-secondary/40 px-1 py-0.5 text-[11px]">
                           {cohortBadge}
                         </span>
                         <span className={diffClass}>{a.difficulty}</span>
@@ -1031,7 +1031,7 @@ export function MentorCurriculumPanel({ onNotice }: { onNotice: (msg: string) =>
                               onNotice(`Deleted "${a.title}".`)
                             })
                           }}
-                          className="min-h-7 rounded-[3px] bg-[var(--coral-fill)] px-2 font-mono text-[10px] font-semibold text-white cursor-pointer"
+                          className="min-h-7 rounded-[3px] bg-[var(--coral-fill)] px-2 font-mono text-[11px] font-semibold text-white cursor-pointer"
                         >
                           Delete?
                         </button>

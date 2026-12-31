@@ -23,6 +23,13 @@ export async function startDiagnosticSession(payload: {
   btechYear: BtechYear
   targetTier: TargetHiringTier
   language: SupportedLanguage
+  sessionKind?: "full" | "focus" | "axis"
+  focusAxis?:
+    | "problemSolving"
+    | "complexityIntuition"
+    | "codeTracing"
+    | "stackCoreCs"
+    | "liveDebugging"
   authToken?: string
 }): Promise<DiagnosticStartResponse> {
   const headers: Record<string, string> = { "Content-Type": "application/json" }
@@ -34,6 +41,8 @@ export async function startDiagnosticSession(payload: {
       btechYear: payload.btechYear,
       targetTier: payload.targetTier,
       language: payload.language,
+      sessionKind: payload.sessionKind,
+      focusAxis: payload.focusAxis,
     }),
   })
   return parseDiagJson<DiagnosticStartResponse>(res)

@@ -373,27 +373,27 @@ export function StudentLeetCodePanel() {
               {stats && (
                 <>
                   <div className="grid grid-cols-2 gap-2 text-center font-mono sm:grid-cols-4">
-                    <div className="border border-border/80 bg-background/50 p-2.5">
+                    <div data-tone="emerald" className="editorial-kpi p-2.5">
                       <p className="text-[11px] font-semibold text-[var(--success-ink)]">EASY</p>
-                      <p className="mt-0.5 text-lg font-bold text-foreground tabular-nums">
+                      <p className="mt-1 font-display text-3xl leading-none text-foreground tabular-nums">
                         {stats.easy}
                       </p>
                     </div>
-                    <div className="border border-border/80 bg-background/50 p-2.5">
+                    <div data-tone="blue" className="editorial-kpi p-2.5">
                       <p className="text-[11px] font-semibold text-amber-500">MED</p>
-                      <p className="mt-0.5 text-lg font-bold text-foreground tabular-nums">
+                      <p className="mt-1 font-display text-3xl leading-none text-foreground tabular-nums">
                         {stats.medium}
                       </p>
                     </div>
-                    <div className="border border-border/80 bg-background/50 p-2.5">
+                    <div data-tone="accent" className="editorial-kpi p-2.5">
                       <p className="text-[11px] font-semibold text-path-accent">HARD</p>
-                      <p className="mt-0.5 text-lg font-bold text-foreground tabular-nums">
+                      <p className="mt-1 font-display text-3xl leading-none text-foreground tabular-nums">
                         {stats.hard}
                       </p>
                     </div>
-                    <div className="border border-border/80 bg-background/50 p-2.5">
+                    <div className="editorial-kpi p-2.5">
                       <p className="text-[11px] font-semibold text-muted-foreground">TOTAL</p>
-                      <p className="mt-0.5 text-lg font-bold text-foreground tabular-nums">
+                      <p className="mt-1 font-display text-3xl leading-none text-foreground tabular-nums">
                         {stats.total}
                       </p>
                     </div>
@@ -401,7 +401,7 @@ export function StudentLeetCodePanel() {
 
                   {stats.easy + stats.medium + stats.hard > 0 && (
                     <div className="grid gap-1">
-                      <div className="flex h-2 w-full overflow-hidden bg-border/40" aria-hidden="true">
+                      <div className="ws-seg-reveal flex h-2 w-full overflow-hidden bg-border/40" aria-hidden="true">
                         <div className="h-full bg-emerald-500" style={{ width: `${easyPct}%` }} />
                         <div className="h-full bg-amber-500" style={{ width: `${medPct}%` }} />
                         <div className="h-full bg-[var(--coral-fill)]" style={{ width: `${hardPct}%` }} />
@@ -442,7 +442,7 @@ export function StudentLeetCodePanel() {
 
           {statusMessage && (
             <p
-              className={`mt-3 border px-3 py-2 text-xs font-medium font-mono ${
+              className={`ws-status-enter mt-3 border px-3 py-2 text-xs font-medium font-mono ${
                 statusMessage.ok
                   ? "border-emerald-500/35 bg-emerald-500/10 text-[var(--success-ink)]"
                   : "border-accent/40 bg-[var(--coral-bg)] text-path-accent"
@@ -468,10 +468,10 @@ export function StudentLeetCodePanel() {
         </div>
 
         {/* Completion Progress Bar */}
-        <div className="mt-3 h-1.5 w-full bg-border/50" aria-hidden="true">
+        <div className="mt-3 h-1.5 w-full overflow-hidden bg-border/50" aria-hidden="true">
           <div
-            className="h-full bg-emerald-500 transition-[width] duration-300"
-            style={{ width: `${completionPct}%` }}
+            className="ws-meter-x h-full bg-emerald-500"
+            style={{ transform: `scaleX(${completionPct / 100})` }}
           />
         </div>
 

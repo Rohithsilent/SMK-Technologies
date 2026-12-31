@@ -1,6 +1,12 @@
 import type { Timestamp } from "firebase/firestore"
 import type { SupportedLanguage } from "@/lib/codeRunner"
 import type { BtechYear } from "@/lib/diagnosticEngine"
+import type {
+  DiagnosticAxis,
+  DiagnosticReviewItem,
+  DiagnosticSessionKind,
+  StudyPlanStep,
+} from "@/lib/diagnosticTypes"
 import type { BtechBranch, LeetCodeStats, ProgramSlug } from "@/lib/lmsContent"
 
 export type UserRole = "student" | "tpo" | "mentor" | "admin"
@@ -44,6 +50,16 @@ export interface PersistedDiagnostic {
   estimatedWeeks?: number
   questionCount?: number
   mode?: "official" | "practice"
+  sessionKind?: DiagnosticSessionKind
+  focusAxes?: DiagnosticAxis[]
+  askedIds?: string[]
+  skippedRecentCount?: number
+  reviewItems?: DiagnosticReviewItem[]
+  studyPlan?: StudyPlanStep[]
+  elapsedSeconds?: number
+  debugTaskId?: string
+  debugPassed?: boolean
+  debugGraderStatus?: "ok" | "degraded" | "compile_error"
   bankVersion?: string
   recommendedSlug: ProgramSlug
   recommendedStageId: string

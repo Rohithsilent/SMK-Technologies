@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react"
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react"
 import { createPortal } from "react-dom"
 import { ArrowUpRight, BarChart3, Calendar, Check, FileText, Layers, Printer, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -146,52 +146,55 @@ export default function CampusBlueprint({ onSelectBatch, onNavigate }: CampusBlu
     >
       <div className="mx-auto max-w-7xl min-w-0">
         {/* Compact Section Header */}
-        <div className="mb-8">
-          <h2 className="font-display text-4xl leading-[1.0] tracking-tight sm:text-5xl">
+        <div className="mb-10 flex flex-col gap-4 border-b border-border/80 pb-6 lg:flex-row lg:items-end lg:justify-between">
+          <h2 className="font-display text-4xl leading-[0.96] tracking-[-0.02em] sm:text-5xl lg:text-[3.5rem]">
             Partner with SMK to{" "}
-            <em className="not-italic text-muted-foreground">train your students.</em>
+            <em className="hero-em not-italic">train your students.</em>
           </h2>
+          <span className="shrink-0 font-mono text-xs text-muted-foreground sm:text-[13px]">
+            NAAC/NBA audit-ready exports
+          </span>
         </div>
 
         {/* Aligned 2-Column Interactive Grid */}
-        <div className="grid min-w-0 gap-6 lg:grid-cols-[0.88fr_1.12fr] lg:items-stretch lg:gap-8">
-          {/* Left Column: 3 Crisp Scannable Pillars */}
-          <ol className="flex h-full min-w-0 flex-col gap-3">
-            <li className="editorial-panel flex flex-1 items-center gap-4 border p-4 sm:p-6">
-              <span className="font-mono text-sm font-semibold text-path-accent tabular-nums">
+        <div className="grid min-w-0 gap-8 lg:grid-cols-[0.82fr_1.18fr] lg:items-stretch lg:gap-10">
+          {/* Left Column: Flush Architectural Ledger (quiets noise so right workbench dominates) */}
+          <ol className="flex h-full min-w-0 flex-col divide-y divide-border/80 border-y border-border/80">
+            <li className="flex flex-1 items-center gap-6 py-6 sm:py-8">
+              <span className="font-display text-5xl leading-none text-path-accent tabular-nums sm:text-6xl">
                 01
               </span>
               <div className="min-w-0">
-                <h3 className="font-display text-2xl font-normal leading-tight text-foreground sm:text-3xl">
+                <h3 className="font-display text-3xl font-normal leading-tight text-foreground sm:text-[2.1rem]">
                   Batch-matched tracks
                 </h3>
-                <p className="mt-1 text-sm text-muted-foreground">
+                <p className="mt-1 font-mono text-xs text-muted-foreground sm:text-[13px]">
                   2nd · 3rd · Final Year
                 </p>
               </div>
             </li>
-            <li className="editorial-panel flex flex-1 items-center gap-4 border p-4 sm:p-6">
-              <span className="font-mono text-sm font-semibold text-path-accent tabular-nums">
+            <li className="flex flex-1 items-center gap-6 py-6 sm:py-8">
+              <span className="font-display text-5xl leading-none text-path-accent tabular-nums sm:text-6xl">
                 02
               </span>
               <div className="min-w-0">
-                <h3 className="font-display text-2xl font-normal leading-tight text-foreground sm:text-3xl">
+                <h3 className="font-display text-3xl font-normal leading-tight text-foreground sm:text-[2.1rem]">
                   Live TPO analytics
                 </h3>
-                <p className="mt-1 text-sm text-muted-foreground">
+                <p className="mt-1 font-mono text-xs text-muted-foreground sm:text-[13px]">
                   Heatmaps · NAAC/NBA CSV &amp; PDF
                 </p>
               </div>
             </li>
-            <li className="editorial-panel flex flex-1 items-center gap-4 border p-4 sm:p-6">
-              <span className="font-mono text-sm font-semibold text-path-accent tabular-nums">
+            <li className="flex flex-1 items-center gap-6 py-6 sm:py-8">
+              <span className="font-display text-5xl leading-none text-path-accent tabular-nums sm:text-6xl">
                 03
               </span>
               <div className="min-w-0">
-                <h3 className="font-display text-2xl font-normal leading-tight text-foreground sm:text-3xl">
+                <h3 className="font-display text-3xl font-normal leading-tight text-foreground sm:text-[2.1rem]">
                   Offline or hybrid
                 </h3>
-                <p className="mt-1 text-sm text-muted-foreground">
+                <p className="mt-1 font-mono text-xs text-muted-foreground sm:text-[13px]">
                   On-campus labs · Live grading
                 </p>
               </div>
@@ -228,7 +231,7 @@ export default function CampusBlueprint({ onSelectBatch, onNavigate }: CampusBlu
                       aria-controls={`campus-panel-${key}`}
                       onClick={() => setSelectedTab(key)}
                       onKeyDown={(e) => handleTabKeyDown(e, idx)}
-                      className={`min-h-10 flex-1 rounded-[3px] px-2.5 py-1 text-[13px] font-medium transition-colors whitespace-nowrap cursor-pointer sm:min-h-8 sm:flex-none ${
+                      className={`min-h-10 flex-1 rounded-[3px] px-2 py-1 text-xs font-medium transition-colors whitespace-nowrap cursor-pointer sm:min-h-8 sm:flex-none sm:px-2.5 sm:text-[13px] ${
                         isCurrent
                           ? "bg-primary text-primary-foreground"
                           : "text-muted-foreground hover:text-foreground"
@@ -250,14 +253,14 @@ export default function CampusBlueprint({ onSelectBatch, onNavigate }: CampusBlu
                   aria-controls="campus-panel-tpo-report"
                   onClick={() => setSelectedTab("tpo-report")}
                   onKeyDown={(e) => handleTabKeyDown(e, 3)}
-                  className={`inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-[3px] px-2.5 py-1 text-[13px] font-medium transition-colors whitespace-nowrap cursor-pointer sm:min-h-8 sm:flex-none ${
+                  className={`inline-flex min-h-10 flex-1 items-center justify-center gap-1 rounded-[3px] px-2 py-1 text-xs font-medium transition-colors whitespace-nowrap cursor-pointer sm:min-h-8 sm:flex-none sm:gap-1.5 sm:px-2.5 sm:text-[13px] ${
                     selectedTab === "tpo-report"
                       ? "bg-[var(--coral-fill)] text-white"
                       : "text-path-accent hover:text-foreground"
                   }`}
                 >
-                  <BarChart3 className="size-3" aria-hidden="true" />
-                  TPO Report
+                  <BarChart3 className="size-3 shrink-0" aria-hidden="true" />
+                  <span>TPO<span className="hidden sm:inline"> Report</span></span>
                 </button>
               </div>
             </div>
@@ -266,7 +269,8 @@ export default function CampusBlueprint({ onSelectBatch, onNavigate }: CampusBlu
               <>
                 <div
                   id={`campus-panel-${activeBatchKey}`}
-                  className="flex min-w-0 flex-1 flex-col justify-between p-4 sm:p-7"
+                  key={activeBatchKey}
+                  className="ws-view-enter flex min-w-0 flex-1 flex-col justify-between p-4 sm:p-7"
                   role="tabpanel"
                   aria-labelledby={`campus-tab-${activeBatchKey}`}
                 >
@@ -344,7 +348,8 @@ export default function CampusBlueprint({ onSelectBatch, onNavigate }: CampusBlu
               <>
                 <div
                   id="campus-panel-tpo-report"
-                  className="flex min-w-0 flex-1 flex-col justify-between p-4 sm:p-6"
+                  key="tpo-report"
+                  className="ws-view-enter flex min-w-0 flex-1 flex-col justify-between p-4 sm:p-6"
                   role="tabpanel"
                   aria-labelledby="campus-tab-tpo-report"
                 >
@@ -371,7 +376,7 @@ export default function CampusBlueprint({ onSelectBatch, onNavigate }: CampusBlu
                           Foundation {tierPct.foundationPct}% · Core {tierPct.assessmentReadyPct}% · Product {tierPct.productReadyPct}%
                         </span>
                       </div>
-                      <div className="mt-2 flex h-2.5 w-full overflow-hidden border border-border/80 bg-background">
+                      <div className="ws-seg-reveal mt-2 flex h-3 w-full overflow-hidden border border-border/80 bg-background">
                         <div
                           style={{ width: `${tierPct.foundationPct}%` }}
                           className="bg-accent"
@@ -398,7 +403,7 @@ export default function CampusBlueprint({ onSelectBatch, onNavigate }: CampusBlu
                         Lowest Mastery Bottlenecks
                       </p>
                       <div className="mt-2 grid flex-1 grid-rows-3 gap-2">
-                        {sortedBottlenecks.map((b) => (
+                        {sortedBottlenecks.map((b, idx) => (
                           <div key={b.topic} className="flex flex-col justify-center border border-border/70 bg-background/50 px-3 py-2">
                             <div className="flex items-center justify-between gap-2 text-sm">
                               <span className="truncate font-medium text-foreground">{b.topic}</span>
@@ -410,10 +415,13 @@ export default function CampusBlueprint({ onSelectBatch, onNavigate }: CampusBlu
                                 {b.passRatePct}%
                               </span>
                             </div>
-                            <div className="mt-1.5 h-1.5 w-full bg-border/50">
+                            <div className="mt-1.5 h-1.5 w-full overflow-hidden bg-border/50">
                               <div
-                                className={b.passRatePct < 50 ? "h-full bg-accent" : "h-full bg-[var(--svg-blue)]"}
-                                style={{ width: `${b.passRatePct}%` }}
+                                className={b.passRatePct < 50 ? "ws-meter-x h-full bg-accent" : "ws-meter-x h-full bg-[var(--svg-blue)]"}
+                                style={{
+                                  transform: `scaleX(${b.passRatePct / 100})`,
+                                  "--ws-delay": `${idx * 45}ms`,
+                                } as CSSProperties}
                               />
                             </div>
                           </div>
@@ -427,15 +435,18 @@ export default function CampusBlueprint({ onSelectBatch, onNavigate }: CampusBlu
                       </p>
                       <div className="mt-2 min-w-0 overflow-x-auto border border-border/70 bg-background/50 px-3 pb-3 pt-5 flex-1 flex flex-col justify-end">
                         <div className="flex min-h-[120px] min-w-[260px] flex-1 items-end gap-2">
-                          {SAMPLE_COHORT_DATA.oaTrend.map((pt) => (
+                          {SAMPLE_COHORT_DATA.oaTrend.map((pt, idx) => (
                             <div key={pt.week} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1.5">
                               <span className="font-mono text-[11px] text-foreground tabular-nums sm:text-xs">
                                 {pt.passRatePct}%
                               </span>
-                              <div className="flex w-full flex-1 items-end bg-border/30">
+                              <div className="flex w-full flex-1 items-end overflow-hidden bg-border/30">
                                 <div
-                                  className="w-full bg-[var(--svg-blue)] transition-[height]"
-                                  style={{ height: `${pt.passRatePct}%` }}
+                                  className="ws-meter-y w-full bg-[var(--svg-blue)]"
+                                  style={{
+                                    transform: `scaleY(${pt.passRatePct / 100})`,
+                                    "--ws-delay": `${Math.min(idx * 35, 210)}ms`,
+                                  } as CSSProperties}
                                 />
                               </div>
                               <span className="font-mono text-[11px] text-muted-foreground sm:text-xs">{pt.week}</span>
@@ -478,7 +489,7 @@ export default function CampusBlueprint({ onSelectBatch, onNavigate }: CampusBlu
       {showBriefModal &&
         createPortal(
           <div
-            className="fixed inset-0 z-50 flex items-end justify-center bg-[var(--modal-scrim)] p-0 backdrop-blur-[3px] sm:items-center sm:p-4 print:static print:bg-white print:p-0"
+            className="ws-modal-backdrop fixed inset-0 z-50 flex items-end justify-center bg-[var(--modal-scrim)] p-0 backdrop-blur-[3px] sm:items-center sm:p-4 print:static print:bg-white print:p-0"
             role="dialog"
             aria-modal="true"
             aria-labelledby="syllabus-brief-title"
@@ -488,7 +499,7 @@ export default function CampusBlueprint({ onSelectBatch, onNavigate }: CampusBlu
           >
           <div
             ref={briefDialogRef}
-            className="editorial-panel flex max-h-[92svh] w-full max-w-3xl flex-col overflow-hidden rounded-t-[8px] border sm:rounded-none print:max-h-none print:border-0 print:shadow-none"
+            className="ws-modal-panel editorial-panel flex max-h-[92svh] w-full max-w-3xl flex-col overflow-hidden rounded-t-[8px] border sm:rounded-none print:max-h-none print:overflow-visible print:border-0 print:shadow-none"
           >
             <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border px-4 py-3.5 sm:px-6 sm:py-4 print:hidden">
               <h3 id="syllabus-brief-title" className="truncate font-display text-2xl text-foreground sm:text-3xl">
@@ -550,7 +561,7 @@ export default function CampusBlueprint({ onSelectBatch, onNavigate }: CampusBlu
             </div>
 
             {/* Printable Proposal Body */}
-            <div className="print-proposal flex-1 overflow-y-auto px-6 py-6 text-foreground">
+            <div className="print-proposal flex-1 overflow-y-auto px-6 py-6 text-foreground print:overflow-visible print:max-h-none">
               <div className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0">
                   <h4 className="font-display text-3xl text-foreground">

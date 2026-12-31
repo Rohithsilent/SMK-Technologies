@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react"
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react"
 import { useLocation, useNavigate } from "react-router-dom"
 import {
   ArrowRight,
@@ -24,6 +24,7 @@ import { StudentLeetCodePanel } from "@/features/student/StudentLeetCodePanel"
 import { StudentShell } from "@/features/student/StudentShell"
 import { safeHttpUrl } from "@/lib/firestoreHelpers"
 import { OA_PROBLEMS } from "@/lib/oaEngine"
+import { getAxisMeta, getWeakAxesFromDiagnostic } from "@/lib/studentDiagnosticHelpers"
 
 type PortalTab = "overview" | "learn" | "leetcode" | "assessments" | "roadmap" | "projects"
 
@@ -42,7 +43,9 @@ export function StudentPortalPage() {
   const { profile } = useAuth()
   const {
     cohorts,
-    diagnostics,
+    officialDiagnostics,
+    latestOfficialDiagnostic,
+    latestDiagnostic,
     verifiedTopicIds,
     oaSubmissions,
     projectSubmissions,
@@ -167,8 +170,14 @@ export function StudentPortalPage() {
   }
 
   const transcriptHandle = profile?.handle ?? ""
-  const latestDiag = diagnostics[diagnostics.length - 1] ?? null
+  const latestDiag = latestOfficialDiagnostic ?? latestDiagnostic ?? null
   const latestDiagScore = latestDiag?.overallScore ?? null
+  const prevOfficialDiag = officialDiagnostics[1] ?? null
+  const officialDiagDelta =
+    latestOfficialDiagnostic && prevOfficialDiag
+      ? latestOfficialDiagnostic.overallScore - prevOfficialDiag.overallScore
+      : null
+  const weakestAxis = latestDiag ? getWeakAxesFromDiagnostic(latestDiag, 1)[0] : null
   const passedOaCount = useMemo(
     () => new Set(oaSubmissions.filter((s) => s.status === "passed").map((s) => s.problemId)).size,
     [oaSubmissions],
@@ -229,38 +238,45 @@ export function StudentPortalPage() {
       {activeTab === "overview" && (
         <div className="grid min-w-0 grid-cols-1 gap-4 sm:gap-5">
           <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-            <div className="editorial-panel min-w-0 border p-3.5 sm:p-5">
-              <p className="font-mono text-xs text-muted-foreground sm:text-[13px]">
-                Diagnostic Readiness
-              </p>
-              <p className="mt-1.5 font-display text-3xl text-foreground tabular-nums sm:mt-2 sm:text-4xl">
+            <div data-tone="accent" className="ws-stagger-item editorial-kpi min-w-0 p-4 sm:p-5" style={{ "--ws-delay": "0ms" } as CSSProperties}>
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
+                <p className="font-mono text-xs text-muted-foreground sm:text-[13px]">
+                  Diagnostic Readiness
+                </p>
+                {officialDiagDelta !== null && officialDiagDelta !== 0 && (
+                  <span
+                    className={`font-mono text-[11px] font-semibold tabular-nums ${
+                      officialDiagDelta > 0 ? "text-[var(--success-ink)]" : "text-path-accent"
+                    }`}
+                  >
+                    {officialDiagDelta > 0 ? `+${officialDiagDelta}` : officialDiagDelta}
+                  </span>
+                )}
+              </div>
+              <p className="mt-2 font-display text-4xl leading-none text-foreground tabular-nums sm:text-[2.85rem]">
                 {latestDiagScore !== null ? `${latestDiagScore}%` : "—"}
               </p>
-              {latestDiag?.readinessBand && (
+              {latestDiag && (
                 <p className="mt-1 truncate font-mono text-[11px] text-muted-foreground tabular-nums sm:text-xs">
-                  {latestDiag.readinessBand}
-                  {typeof latestDiag.estimatedWeeks === "number"
-                    ? latestDiag.estimatedWeeks === 0
-                      ? " · Ready"
-                      : ` · ~${latestDiag.estimatedWeeks}w`
-                    : ""}
+                  {latestDiag.readinessBand ?? "Readiness"}
+                  {weakestAxis ? ` · Focus: ${getAxisMeta(weakestAxis).shortLabel}` : ""}
                 </p>
               )}
               <button
                 type="button"
-                onClick={() => navigate("/diagnostic")}
+                onClick={() => navigate("/portal/diagnostic")}
                 className="mt-2 inline-flex min-h-9 items-center gap-1 text-left text-xs font-medium text-path-accent hover:underline cursor-pointer sm:mt-3 sm:text-sm"
               >
-                {latestDiagScore !== null ? "Retake" : "Take diagnostic"}{" "}
+                {latestDiagScore !== null ? "Open hub" : "Take diagnostic"}{" "}
                 <ArrowRight className="size-3 shrink-0" aria-hidden="true" />
               </button>
             </div>
 
-            <div className="editorial-panel min-w-0 border p-3.5 sm:p-5">
+            <div data-tone="blue" className="ws-stagger-item editorial-kpi min-w-0 p-4 sm:p-5" style={{ "--ws-delay": "45ms" } as CSSProperties}>
               <p className="font-mono text-xs text-muted-foreground sm:text-[13px]">
                 Verified Topics
               </p>
-              <p className="mt-1.5 font-display text-3xl text-foreground tabular-nums sm:mt-2 sm:text-4xl">
+              <p className="mt-2 font-display text-4xl leading-none text-foreground tabular-nums sm:text-[2.85rem]">
                 {verifiedTopicIds.size}
                 <span className="text-base text-muted-foreground sm:text-lg">/{totalTopicsAllTracks}</span>
               </p>
@@ -273,11 +289,11 @@ export function StudentPortalPage() {
               </button>
             </div>
 
-            <div className="editorial-panel min-w-0 border p-3.5 sm:p-5">
+            <div data-tone="emerald" className="ws-stagger-item editorial-kpi min-w-0 p-4 sm:p-5" style={{ "--ws-delay": "90ms" } as CSSProperties}>
               <p className="font-mono text-xs text-muted-foreground sm:text-[13px]">
                 Coding Tests
               </p>
-              <p className="mt-1.5 font-display text-3xl text-foreground tabular-nums sm:mt-2 sm:text-4xl">
+              <p className="mt-2 font-display text-4xl leading-none text-foreground tabular-nums sm:text-[2.85rem]">
                 {passedOaCount}
                 <span className="text-base text-muted-foreground sm:text-lg">/{totalProblemCount}</span>
               </p>
@@ -290,11 +306,11 @@ export function StudentPortalPage() {
               </button>
             </div>
 
-            <div className="editorial-panel min-w-0 border p-3.5 sm:p-5">
+            <div className="ws-stagger-item editorial-kpi min-w-0 p-4 sm:p-5" style={{ "--ws-delay": "135ms" } as CSSProperties}>
               <p className="font-mono text-xs text-muted-foreground sm:text-[13px]">
                 LeetCode Solved
               </p>
-              <p className="mt-1.5 font-display text-3xl text-foreground tabular-nums sm:mt-2 sm:text-4xl">
+              <p className="mt-2 font-display text-4xl leading-none text-foreground tabular-nums sm:text-[2.85rem]">
                 {profile?.leetcodeVerified
                   ? Math.max(profile.leetcodeStats?.total ?? 0, leetcodeCompletions.length)
                   : leetcodeCompletions.length}
@@ -326,7 +342,7 @@ export function StudentPortalPage() {
               {qrCheckInNotice && (
                 <div
                   role="status"
-                  className={`mt-3 border px-3 py-2 font-mono text-xs ${
+                  className={`ws-status-enter mt-3 border px-3 py-2 font-mono text-xs ${
                     qrCheckInNotice.ok
                       ? "border-emerald-500/40 bg-emerald-500/10 text-[var(--success-ink)]"
                       : "border-accent/45 bg-[var(--coral-bg)] text-path-accent"
@@ -547,15 +563,10 @@ export function StudentPortalPage() {
               </section>
 
               <section className="editorial-panel min-w-0 border p-4 sm:p-6">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="font-mono text-[13px] font-semibold text-path-accent">
-                      Curriculum Tracks
-                    </p>
-                    <h2 className="mt-1 font-display text-2xl text-foreground sm:text-3xl">
-                      Roadmap Verification Progress
-                    </h2>
-                  </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/80 pb-3">
+                  <h2 className="min-w-0 font-display text-2xl text-foreground sm:text-3xl">
+                    Roadmap Verification Progress
+                  </h2>
                   <button
                     type="button"
                     onClick={() => navigate("/portal/roadmap")}
@@ -585,10 +596,10 @@ export function StudentPortalPage() {
                             </span>
                           </div>
                           <p className="mt-1 text-sm font-semibold text-foreground">{prog.name}</p>
-                          <div className="mt-2.5 h-1.5 w-full bg-border/50">
+                          <div className="mt-2.5 h-1.5 w-full overflow-hidden bg-border/50">
                             <div
-                              className="h-full bg-emerald-500 transition-[width]"
-                              style={{ width: `${pct}%` }}
+                              className="ws-meter-x h-full bg-emerald-500"
+                              style={{ transform: `scaleX(${pct / 100})` }}
                             />
                           </div>
                         </div>
@@ -650,7 +661,7 @@ export function StudentPortalPage() {
 
                   {inviteStatus && (
                     <p
-                      className={`mt-3 text-sm font-medium ${inviteStatus.ok ? "text-[var(--success-ink)]" : "text-path-accent"
+                      className={`ws-status-enter mt-3 text-sm font-medium ${inviteStatus.ok ? "text-[var(--success-ink)]" : "text-path-accent"
                         }`}
                       role="status"
                     >
@@ -704,15 +715,15 @@ export function StudentPortalPage() {
                         {completedLessonIds.size}/{lessons.length} completed
                       </span>
                     </div>
-                    <div className="mt-1.5 h-1.5 w-full bg-border/50">
+                    <div className="mt-1.5 h-1.5 w-full overflow-hidden bg-border/50">
                       <div
-                        className="h-full bg-emerald-500 transition-[width]"
+                        className="ws-meter-x h-full bg-emerald-500"
                         style={{
-                          width: `${
+                          transform: `scaleX(${
                             lessons.length > 0
-                              ? Math.round((completedLessonIds.size / lessons.length) * 100)
+                              ? completedLessonIds.size / lessons.length
                               : 0
-                          }%`,
+                          })`,
                         }}
                       />
                     </div>
@@ -731,7 +742,7 @@ export function StudentPortalPage() {
                             key={lesson.id}
                             type="button"
                             onClick={() => navigate(`/portal/learn?lesson=${encodeURIComponent(lesson.id)}`)}
-                            className="flex items-center justify-between gap-2 border border-border/75 bg-background/50 px-3 py-2 text-left text-sm transition-colors hover:border-accent cursor-pointer"
+                            className="ws-action-row flex items-center justify-between gap-2 border border-border/75 bg-background/50 px-3 py-2 text-left text-sm hover:border-accent cursor-pointer"
                           >
                             <div className="min-w-0">
                               <p className="truncate font-semibold text-foreground">{lesson.title}</p>
@@ -764,10 +775,7 @@ export function StudentPortalPage() {
               )}
 
               <section className="editorial-panel flex-1 border p-6">
-                <p className="font-mono text-[13px] font-semibold text-path-accent">
-                  Recent Submissions
-                </p>
-                <h2 className="mt-1 font-display text-[28px] sm:text-3xl text-foreground">
+                <h2 className="border-b border-border/80 pb-3 font-display text-[28px] text-foreground sm:text-3xl">
                   OA &amp; Capstone Feed
                 </h2>
                 {oaSubmissions.length === 0 && projectSubmissions.length === 0 ? (
@@ -860,8 +868,11 @@ export function StudentPortalPage() {
                     </span>
                   </div>
                   <h2 className="mt-2 font-display text-2xl text-foreground sm:text-3xl">{prog.name}</h2>
-                  <div className="mt-3 h-2 w-full bg-border/50">
-                    <div className="h-full bg-emerald-500 transition-[width]" style={{ width: `${pct}%` }} />
+                  <div className="mt-3 h-2 w-full overflow-hidden bg-border/50">
+                    <div
+                      className="ws-meter-x h-full bg-emerald-500"
+                      style={{ transform: `scaleX(${pct / 100})` }}
+                    />
                   </div>
 
                   <div className="mt-4 grid min-w-0 gap-2 sm:grid-cols-2">
@@ -875,7 +886,7 @@ export function StudentPortalPage() {
                             e.preventDefault()
                             navigate(`/programs/${prog.slug}#${st.id}`)
                           }}
-                          className="flex min-h-11 min-w-0 items-center justify-between gap-2 border border-border/70 bg-background/45 px-3 py-2 text-sm transition-colors hover:border-accent sm:min-h-0"
+                          className="ws-action-row flex min-h-11 min-w-0 items-center justify-between gap-2 border border-border/70 bg-background/45 px-3 py-2 text-sm hover:border-accent sm:min-h-0"
                         >
                           <span className="min-w-0 truncate font-medium text-foreground">
                             {String(idx + 1).padStart(2, "0")}. {st.title}
@@ -989,12 +1000,12 @@ export function StudentPortalPage() {
               </div>
 
               {capError && (
-                <p className="text-sm font-medium text-path-accent" role="alert">
+                <p className="ws-status-enter text-sm font-medium text-path-accent" role="alert">
                   {capError}
                 </p>
               )}
               {capSuccess && (
-                <p className="text-sm font-medium text-[var(--success-ink)]" role="status">
+                <p className="ws-status-enter text-sm font-medium text-[var(--success-ink)]" role="status">
                   {capSuccess}
                 </p>
               )}

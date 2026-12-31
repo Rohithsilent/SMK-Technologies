@@ -55,7 +55,9 @@ function stripPythonCommentOutsideStrings(line: string): string {
 }
 
 function deepEqual(a: unknown, b: unknown, unordered = false): boolean {
-  if (Object.is(a, b)) return true
+  if (Object.is(a, b) || (typeof a === "number" && typeof b === "number" && a === 0 && b === 0)) {
+    return true
+  }
   if (typeof a !== typeof b || a === null || b === null) return false
   if (Array.isArray(a) && Array.isArray(b)) {
     if (a.length !== b.length) return false
@@ -340,8 +342,8 @@ export function transpileClikeToJs(
     code = code.replace(/unordered_set<[^>]+>\s+(\w+)\s*;/g, "const $1 = new Set();")
     code = code.replace(/stack<[^>]+>\s+(\w+)\s*;/g, "const $1 = [];")
     code = code.replace(/vector<[^>]+>\s+(\w+)\s*;/g, "const $1 = [];")
-    code = code.replace(/\b(?:int|long long|long|double|size_t|char|bool)\s+(\w+)\s*=/g, "let $1 =")
-    code = code.replace(/\b(?:int|long long|long|double|char|bool)\s+(\w+)\s*;/g, "let $1 = 0;")
+    code = code.replace(/\b(?:int|long long|long|double|size_t|char|bool|string)\s+(\w+)\s*=/g, "let $1 =")
+    code = code.replace(/\b(?:int|long long|long|double|char|bool|string)\s+(\w+)\s*;/g, "let $1 = 0;")
     code = code.replace(/(\w+)\.count\(([^)]+)\)/g, "$1.has($2)")
     code = code.replace(/(\w+)\.find\(([^)]+)\)\s*!=\s*\1\.end\(\)/g, "$1.has($2)")
     code = code.replace(/(\w+)\.push_back\(/g, "$1.push(")
@@ -376,6 +378,8 @@ export function transpileClikeToJs(
     code = code.replace(/Set<[^>]+>\s+(\w+)\s*=\s*new\s+HashSet<[^>]*>\(\)\s*;/g, "const $1 = new Set();")
     code = code.replace(/Deque<[^>]+>\s+(\w+)\s*=\s*new\s+ArrayDeque<[^>]*>\(\)\s*;/g, "const $1 = [];")
     code = code.replace(/Stack<[^>]+>\s+(\w+)\s*=\s*new\s+Stack<[^>]*>\(\)\s*;/g, "const $1 = [];")
+    code = code.replace(/int\[\]\s+(\w+)\s*=\s*new\s+int\[([^\]]+)\]\s*;/g, "const $1 = new Array($2).fill(0);")
+    code = code.replace(/\bString\s+(\w+)\s*=/g, "let $1 =")
     code = code.replace(/\b(?:int|long|double|char|boolean)\s+(\w+)\s*=/g, "let $1 =")
     code = code.replace(/\b(?:int|long|double|char|boolean)\s+(\w+)\s*;/g, "let $1 = 0;")
     code = code.replace(/(\w+)\.containsKey\(/g, "$1.has(")
@@ -703,6 +707,7 @@ async function executePythonWithPyodide(
     }
 
     activePyodideRuns += 1
+    let iframeReady = false
     const timeoutMs = 12000
     const finish = (res: {
       fallback?: boolean
@@ -720,6 +725,15 @@ async function executePythonWithPyodide(
 
     const timer = window.setTimeout(() => {
       if (activePyodideRuns <= 1) resetPyodideWorker()
+      if (!iframeReady) {
+        pyodideCooldownUntil = Date.now() + 30_000
+        finish({
+          fallback: true,
+          outcomes: [],
+          totalRuntimeMs: timeoutMs,
+        })
+        return
+      }
       finish({
         compileError: "Time Limit Exceeded (execution exceeded timeout — check for infinite loops).",
         outcomes: [],
@@ -739,6 +753,7 @@ async function executePythonWithPyodide(
     }>) => {
       if (event.source !== iframe.contentWindow) return
       if (event.data?.pyodideIframeReady) {
+        iframeReady = true
         iframe.contentWindow?.postMessage({ reqId, code, functionName, testCases }, "*")
         return
       }

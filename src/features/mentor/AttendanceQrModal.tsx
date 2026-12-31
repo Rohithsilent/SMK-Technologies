@@ -116,12 +116,12 @@ export function AttendanceQrModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-background/90 p-4 text-foreground backdrop-blur-sm"
+      className="ws-modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-background/90 p-4 text-foreground backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-label={`Live attendance QR for ${session.title}`}
     >
-      <div className="relative flex w-full max-w-3xl flex-col items-center gap-6 border border-border bg-background p-6 shadow-2xl sm:p-8">
+      <div className="ws-modal-panel relative flex w-full max-w-3xl flex-col items-center gap-6 border border-border bg-background p-6 shadow-2xl sm:p-8">
         <button
           type="button"
           onClick={onClose}
@@ -137,7 +137,7 @@ export function AttendanceQrModal({
         </div>
 
         <div className="flex flex-col items-center gap-6 sm:flex-row sm:items-center sm:gap-10">
-          <div className="flex size-[260px] shrink-0 items-center justify-center border border-border bg-white p-2 shadow-sm sm:size-[290px]">
+          <div className="ws-qr-frame flex size-[260px] shrink-0 items-center justify-center border border-border bg-white p-2 shadow-sm sm:size-[290px]">
             {loading ? (
               <span className="font-mono text-sm text-[#020624]">Generating QR...</span>
             ) : errorMsg ? (
@@ -149,9 +149,10 @@ export function AttendanceQrModal({
               </div>
             ) : (
               <img
+                key={code}
                 src={qrDataUrl}
                 alt={`Scan to mark attendance using code ${code}`}
-                className="size-full object-contain"
+                className="ws-status-enter size-full object-contain"
               />
             )}
           </div>
@@ -159,7 +160,12 @@ export function AttendanceQrModal({
           <div className="flex flex-col items-center gap-4 text-center sm:items-start sm:text-left">
             <div>
               <p className="font-mono text-xs text-muted-foreground">Live Code</p>
-              <p className="mt-1 font-mono text-5xl font-bold tracking-[0.18em] text-foreground tabular-nums sm:text-6xl">
+              <p
+                key={code || "empty"}
+                className={`ws-status-enter mt-1 font-mono text-5xl font-bold tracking-[0.2em] text-foreground tabular-nums sm:text-7xl ${
+                  secondsLeft <= 5 && code ? "ws-qr-urgent text-path-accent" : ""
+                }`}
+              >
                 {code || "------"}
               </p>
             </div>
@@ -188,7 +194,7 @@ export function AttendanceQrModal({
                 />
               </svg>
               <div>
-                <p className="font-mono text-xl font-semibold text-foreground tabular-nums">
+                <p className={`font-mono text-xl font-semibold tabular-nums ${secondsLeft <= 5 && code ? "ws-qr-urgent text-path-accent" : "text-foreground"}`}>
                   {secondsLeft}s
                 </p>
                 <p className="font-mono text-xs text-muted-foreground">auto-rotates every 20s</p>

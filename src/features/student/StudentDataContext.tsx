@@ -12,6 +12,7 @@ import {
   collection,
   limit,
   onSnapshot,
+  orderBy,
   query,
   serverTimestamp,
   setDoc,
@@ -44,6 +45,10 @@ import {
   type TopicDoubtRecord,
 } from "@/lib/lmsContent"
 import type { BtechYear } from "@/lib/diagnosticEngine"
+import {
+  isOfficialDiagnostic,
+  sortDiagnosticsDesc,
+} from "@/lib/studentDiagnosticHelpers"
 import type {
   CohortRecord,
   PersistedDiagnostic,
@@ -54,6 +59,10 @@ import type {
 
 interface StudentDataContextValue {
   diagnostics: PersistedDiagnostic[]
+  officialDiagnostics: PersistedDiagnostic[]
+  practiceDiagnostics: PersistedDiagnostic[]
+  latestDiagnostic: PersistedDiagnostic | null
+  latestOfficialDiagnostic: PersistedDiagnostic | null
   masteryRecords: PersistedMastery[]
   verifiedTopicIds: Set<string>
   oaSubmissions: PersistedOaSubmission[]
@@ -222,11 +231,18 @@ export function StudentDataProvider({ children }: { children: ReactNode }) {
 
     const unsubs = [
       onSnapshot(
-        query(collection(db, "diagnostic_attempts"), where("userId", "==", user.uid), limit(50)),
+        query(
+          collection(db, "diagnostic_attempts"),
+          where("userId", "==", user.uid),
+          orderBy("createdAt", "desc"),
+          limit(50),
+        ),
         (snap) => {
-          setDiagnostics(
-            snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<PersistedDiagnostic, "id">) })),
-          )
+          const rows = snap.docs.map((d) => ({
+            id: d.id,
+            ...(d.data() as Omit<PersistedDiagnostic, "id">),
+          }))
+          setDiagnostics(sortDiagnosticsDesc(rows))
           markHydrated("diagnostics")
         },
         onListenerError("diagnostics", "diagnostics"),
@@ -416,6 +432,19 @@ export function StudentDataProvider({ children }: { children: ReactNode }) {
     [masteryRecords],
   )
 
+  const officialDiagnostics = useMemo(
+    () => diagnostics.filter(isOfficialDiagnostic),
+    [diagnostics],
+  )
+
+  const practiceDiagnostics = useMemo(
+    () => diagnostics.filter((d) => !isOfficialDiagnostic(d)),
+    [diagnostics],
+  )
+
+  const latestDiagnostic = diagnostics[0] ?? null
+  const latestOfficialDiagnostic = officialDiagnostics[0] ?? null
+
   // Hydration-gated server summary sync (eliminates zero-overwrite race condition & client forgery).
   useEffect(() => {
     if (!hydrated || !profile || !user || !user.emailVerified) return
@@ -426,7 +455,8 @@ export function StudentDataProvider({ children }: { children: ReactNode }) {
       profile.handle,
       profile.collegeId,
       profile.cohortId,
-      diagnostics.length,
+      latestOfficialDiagnostic?.id ?? "",
+      latestOfficialDiagnostic?.overallScore ?? "",
       masteryRecords.length,
       passedUnique,
       oaSubmissions.length,
@@ -445,7 +475,8 @@ export function StudentDataProvider({ children }: { children: ReactNode }) {
     hydrated,
     user,
     profile,
-    diagnostics.length,
+    latestOfficialDiagnostic?.id,
+    latestOfficialDiagnostic?.overallScore,
     masteryRecords.length,
     oaSubmissions,
     projectSubmissions,
@@ -749,6 +780,10 @@ export function StudentDataProvider({ children }: { children: ReactNode }) {
   const value = useMemo<StudentDataContextValue>(
     () => ({
       diagnostics,
+      officialDiagnostics,
+      practiceDiagnostics,
+      latestDiagnostic,
+      latestOfficialDiagnostic,
       masteryRecords,
       verifiedTopicIds,
       oaSubmissions,
@@ -778,6 +813,10 @@ export function StudentDataProvider({ children }: { children: ReactNode }) {
     }),
     [
       diagnostics,
+      officialDiagnostics,
+      practiceDiagnostics,
+      latestDiagnostic,
+      latestOfficialDiagnostic,
       masteryRecords,
       verifiedTopicIds,
       oaSubmissions,

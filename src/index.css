@@ -209,6 +209,7 @@
   }
 
   @media (max-width: 639px) {
+
     input,
     select,
     textarea {
@@ -280,8 +281,8 @@ footer,
 
 .theme-switch-shuttle {
   transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1),
-              background-color 0.25s ease,
-              box-shadow 0.3s ease;
+    background-color 0.25s ease,
+    box-shadow 0.3s ease;
   will-change: transform;
 }
 
@@ -296,6 +297,7 @@ footer,
     opacity: 0.9;
     transform: translateX(-100%);
   }
+
   100% {
     opacity: 0;
     transform: translateX(100%);
@@ -341,15 +343,15 @@ footer,
 }
 
 .animate-fade-rise {
-  animation: fade-rise .8s ease-out both;
+  animation: fade-rise 0.52s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 .animate-fade-rise-delay {
-  animation: fade-rise .8s ease-out .2s both;
+  animation: fade-rise 0.52s cubic-bezier(0.16, 1, 0.3, 1) 80ms backwards;
 }
 
 .animate-fade-rise-delay-2 {
-  animation: fade-rise .8s ease-out .4s both;
+  animation: fade-rise 0.52s cubic-bezier(0.16, 1, 0.3, 1) 160ms backwards;
 }
 
 .hero-parallax-layer {
@@ -360,6 +362,7 @@ footer,
   from {
     opacity: 0;
   }
+
   to {
     opacity: 1;
   }
@@ -502,10 +505,29 @@ footer,
   will-change: transform;
 }
 
+.platform-card::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 1px;
+  background: #FA4028;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 320ms cubic-bezier(0.16, 1, 0.3, 1);
+  z-index: 2;
+  pointer-events: none;
+}
+
+.platform-card:hover::before,
+.platform-card:focus-visible::before {
+  transform: scaleX(1);
+}
+
 .platform-card:hover {
   background: var(--surface-card-hover);
   border-color: #FA4028;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 18px 40px -12px rgba(250, 64, 40, 0.24);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 22px 44px -14px rgba(250, 64, 40, 0.28);
 }
 
 [data-theme="light"] .platform-card {
@@ -534,10 +556,10 @@ footer,
 
 .platform-card-header h3 {
   font-family: var(--font-display);
-  font-size: 1.65rem;
+  font-size: 1.9rem;
   font-weight: 400;
-  line-height: 1.15;
-  letter-spacing: -0.015em;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
   margin: 0;
   color: hsl(var(--foreground));
 }
@@ -601,10 +623,12 @@ footer,
 
 /* ─── Meaningful Always-Active SVG Animations (Jasper Precision) ─── */
 @keyframes blink-cursor {
+
   0%,
   49% {
     opacity: 1;
   }
+
   50%,
   100% {
     opacity: 0;
@@ -617,26 +641,31 @@ footer,
 
 /* 1. Python IDE Program Execution Sequence (4.8s cycle) */
 @keyframes py-line-step {
+
   0%,
   16% {
     transform: translateY(0px);
     opacity: 1;
   }
+
   20%,
   34% {
     transform: translateY(15px);
     opacity: 0.7;
   }
+
   38%,
   54% {
     transform: translateY(30px);
     opacity: 1;
   }
+
   60%,
   96% {
     transform: translateY(30px);
     opacity: 0.25;
   }
+
   100% {
     transform: translateY(0px);
     opacity: 1;
@@ -648,18 +677,22 @@ footer,
 }
 
 @keyframes py-progress-sweep {
+
   0%,
   36% {
     transform: scaleX(0);
     opacity: 0;
   }
+
   42% {
     opacity: 1;
   }
+
   62% {
     transform: scaleX(1);
     opacity: 1;
   }
+
   68%,
   100% {
     transform: scaleX(1);
@@ -674,14 +707,17 @@ footer,
 }
 
 @keyframes py-cmd-wipe {
+
   0%,
   26% {
     clip-path: inset(0 100% 0 0);
   }
+
   48%,
   94% {
     clip-path: inset(0 0% 0 0);
   }
+
   100% {
     clip-path: inset(0 100% 0 0);
   }
@@ -692,16 +728,19 @@ footer,
 }
 
 @keyframes py-result-reveal {
+
   0%,
   56% {
     opacity: 0;
     transform: translateY(4px);
   }
+
   66%,
   92% {
     opacity: 1;
     transform: translateY(0);
   }
+
   100% {
     opacity: 0;
     transform: translateY(4px);
@@ -713,16 +752,19 @@ footer,
 }
 
 @keyframes py-pass-reveal {
+
   0%,
   64% {
     opacity: 0;
     transform: scale(0.94);
   }
+
   72%,
   92% {
     opacity: 1;
     transform: scale(1);
   }
+
   100% {
     opacity: 0;
     transform: scale(0.94);
@@ -738,21 +780,25 @@ footer,
 
 /* 2. DSA Sequential Node & Edge Highlight (4.5s cycle: 8 -> 12 -> 10) */
 @keyframes dsa-node-1-glow {
+
   0%,
   6% {
     opacity: 0;
     transform: scale(0.96);
   }
+
   12%,
   36% {
     opacity: 1;
     transform: scale(1.06);
   }
+
   48%,
   88% {
     opacity: 0.72;
     transform: scale(1);
   }
+
   96%,
   100% {
     opacity: 0;
@@ -761,16 +807,19 @@ footer,
 }
 
 @keyframes dsa-edge-1-draw {
+
   0%,
   16% {
     stroke-dashoffset: 70;
     opacity: 0;
   }
+
   28%,
   88% {
     stroke-dashoffset: 0;
     opacity: 1;
   }
+
   96%,
   100% {
     stroke-dashoffset: 0;
@@ -779,21 +828,25 @@ footer,
 }
 
 @keyframes dsa-node-2-glow {
+
   0%,
   26% {
     opacity: 0;
     transform: scale(0.96);
   }
+
   34%,
   56% {
     opacity: 1;
     transform: scale(1.08);
   }
+
   64%,
   88% {
     opacity: 0.85;
     transform: scale(1);
   }
+
   96%,
   100% {
     opacity: 0;
@@ -802,16 +855,19 @@ footer,
 }
 
 @keyframes dsa-edge-2-draw {
+
   0%,
   42% {
     stroke-dashoffset: 60;
     opacity: 0;
   }
+
   54%,
   88% {
     stroke-dashoffset: 0;
     opacity: 1;
   }
+
   96%,
   100% {
     stroke-dashoffset: 0;
@@ -820,16 +876,19 @@ footer,
 }
 
 @keyframes dsa-node-3-glow {
+
   0%,
   52% {
     opacity: 0;
     transform: scale(0.94);
   }
+
   62%,
   88% {
     opacity: 1;
     transform: scale(1.08);
   }
+
   96%,
   100% {
     opacity: 0;
@@ -838,15 +897,18 @@ footer,
 }
 
 @keyframes dsa-ripple-ring {
+
   0%,
   58% {
     transform: scale(0.9);
     opacity: 0;
   }
+
   65% {
     transform: scale(1);
     opacity: 0.85;
   }
+
   86%,
   100% {
     transform: scale(1.65);
@@ -855,14 +917,17 @@ footer,
 }
 
 @keyframes dsa-found-fade {
+
   0%,
   58% {
     opacity: 0.25;
   }
+
   66%,
   90% {
     opacity: 1;
   }
+
   100% {
     opacity: 0.25;
   }
@@ -926,16 +991,19 @@ footer,
 }
 
 @keyframes auth-wire-draw {
+
   0%,
   12% {
     stroke-dashoffset: 130;
     opacity: 0;
   }
+
   28%,
   86% {
     stroke-dashoffset: 0;
     opacity: 1;
   }
+
   96%,
   100% {
     stroke-dashoffset: 0;
@@ -944,44 +1012,95 @@ footer,
 }
 
 @keyframes auth-step-glow-1 {
+
   0%,
-  4% { opacity: 0; }
+  4% {
+    opacity: 0;
+  }
+
   12%,
-  34% { opacity: 1; }
+  34% {
+    opacity: 1;
+  }
+
   46%,
-  100% { opacity: 0; }
+  100% {
+    opacity: 0;
+  }
 }
 
 @keyframes auth-step-glow-2 {
+
   0%,
-  26% { opacity: 0; }
+  26% {
+    opacity: 0;
+  }
+
   36%,
-  58% { opacity: 1; }
+  58% {
+    opacity: 1;
+  }
+
   70%,
-  100% { opacity: 0; }
+  100% {
+    opacity: 0;
+  }
 }
 
 @keyframes auth-step-glow-3 {
+
   0%,
-  52% { opacity: 0; }
+  52% {
+    opacity: 0;
+  }
+
   62%,
-  90% { opacity: 1; }
-  100% { opacity: 0; }
+  90% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
 }
 
 @keyframes auth-scan-sweep {
+
   0%,
-  10% { transform: scaleX(0); opacity: 0; }
-  20% { opacity: 1; }
+  10% {
+    transform: scaleX(0);
+    opacity: 0;
+  }
+
+  20% {
+    opacity: 1;
+  }
+
   45%,
-  85% { transform: scaleX(1); opacity: 1; }
+  85% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+
   95%,
-  100% { transform: scaleX(1); opacity: 0; }
+  100% {
+    transform: scaleX(1);
+    opacity: 0;
+  }
 }
 
 @keyframes auth-gate-pulse {
-  0%, 100% { transform: scale(1); opacity: 0.9; }
-  50% { transform: scale(1.06); opacity: 1; }
+
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+
+  50% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
 }
 
 .anim-auth-wire-1 {
@@ -1026,14 +1145,17 @@ footer,
 
 /* 3. Full-Stack Request Lifecycle Node Highlight (4.8s cycle: React -> Express -> DB -> 200 OK) */
 @keyframes fs-node-1-active {
+
   0%,
   4% {
     opacity: 0;
   }
+
   10%,
   26% {
     opacity: 1;
   }
+
   34%,
   100% {
     opacity: 0;
@@ -1041,13 +1163,16 @@ footer,
 }
 
 @keyframes fs-btn-press {
+
   0%,
   8% {
     transform: scale(1);
   }
+
   14% {
     transform: scale(0.92);
   }
+
   20%,
   100% {
     transform: scale(1);
@@ -1055,16 +1180,19 @@ footer,
 }
 
 @keyframes fs-wire-1-active {
+
   0%,
   18% {
     stroke-dashoffset: 24;
     opacity: 0;
   }
+
   26%,
   52% {
     stroke-dashoffset: 0;
     opacity: 1;
   }
+
   62%,
   100% {
     stroke-dashoffset: 0;
@@ -1073,18 +1201,22 @@ footer,
 }
 
 @keyframes fs-node-2-active {
+
   0%,
   24% {
     opacity: 0;
   }
+
   32%,
   52% {
     opacity: 1;
   }
+
   62%,
   82% {
     opacity: 0.45;
   }
+
   92%,
   100% {
     opacity: 0;
@@ -1092,16 +1224,19 @@ footer,
 }
 
 @keyframes fs-wire-2-active {
+
   0%,
   44% {
     stroke-dashoffset: 30;
     opacity: 0;
   }
+
   52%,
   76% {
     stroke-dashoffset: 0;
     opacity: 1;
   }
+
   86%,
   100% {
     stroke-dashoffset: 0;
@@ -1110,14 +1245,17 @@ footer,
 }
 
 @keyframes fs-node-3-active {
+
   0%,
   48% {
     opacity: 0;
   }
+
   56%,
   76% {
     opacity: 1;
   }
+
   88%,
   100% {
     opacity: 0;
@@ -1125,26 +1263,31 @@ footer,
 }
 
 @keyframes fs-ok-reveal {
+
   0%,
   70% {
     opacity: 0;
   }
+
   78%,
   94% {
     opacity: 1;
   }
+
   100% {
     opacity: 0;
   }
 }
 
 @keyframes fs-led-pulse {
+
   0%,
   26%,
   56%,
   100% {
     opacity: 0.35;
   }
+
   36%,
   48% {
     opacity: 1;
@@ -1193,6 +1336,7 @@ footer,
   from {
     transform: rotate(0deg);
   }
+
   to {
     transform: rotate(360deg);
   }
@@ -1209,11 +1353,13 @@ footer,
 }
 
 @keyframes star-pulse {
+
   0%,
   100% {
     transform: scale(1);
     opacity: 0.9;
   }
+
   50% {
     transform: scale(1.15);
     opacity: 1;
@@ -1226,10 +1372,12 @@ footer,
 }
 
 @keyframes ambient-float {
+
   0%,
   100% {
     transform: translateY(0);
   }
+
   50% {
     transform: translateY(-4px);
   }
@@ -2542,6 +2690,369 @@ a:focus-visible {
   outline-offset: 4px;
 }
 
+/* ─── Workspace & Dashboard Motion System (Operate Mode) ─── */
+@keyframes ws-view-enter {
+  from {
+    opacity: 0.01;
+    transform: translate3d(0, 7px, 0);
+  }
+}
+
+@keyframes ws-header-sweep {
+  0% {
+    opacity: 0.95;
+    transform: scaleX(0);
+  }
+
+  60% {
+    opacity: 0.75;
+    transform: scaleX(1);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes ws-bar-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes ws-bar-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes ws-seg-wipe {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes ws-popover-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -4px, 0) scale(0.97);
+  }
+}
+
+@keyframes ws-status-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -5px, 0);
+  }
+}
+
+@keyframes ws-backdrop-enter {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes ws-modal-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.975);
+  }
+}
+
+@keyframes ws-urgent-pulse {
+
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.52;
+  }
+}
+
+@keyframes ws-radar-bloom {
+  from {
+    opacity: 0.15;
+    transform: scale(0.18);
+  }
+}
+
+@keyframes ws-line-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes ws-area-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes ws-accordion-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -4px, 0);
+  }
+}
+
+.ws-view-enter {
+  animation: ws-view-enter 260ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+.ws-stagger-item {
+  animation: ws-view-enter 280ms cubic-bezier(0.16, 1, 0.3, 1) var(--ws-delay, 0ms) backwards;
+}
+
+.ws-header-rule {
+  position: absolute;
+  inset-inline: 0;
+  bottom: -1px;
+  height: 1px;
+  background: linear-gradient(90deg, #FA4028 0%, var(--svg-blue) 68%, transparent 100%);
+  transform-origin: left center;
+  pointer-events: none;
+  animation: ws-header-sweep 460ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.ws-nav-item {
+  position: relative;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 140ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ws-nav-item:active {
+  transform: scale(0.985);
+}
+
+.ws-nav-pip {
+  width: 5px;
+  height: 5px;
+  background: #FA4028;
+  transform: scale(0);
+  opacity: 0;
+  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1), opacity 160ms ease;
+}
+
+.ws-nav-item[aria-current="page"] .ws-nav-pip {
+  transform: scale(1);
+  opacity: 1;
+}
+
+.ws-meter-x {
+  width: 100%;
+  transform-origin: left center;
+  transition: transform 360ms cubic-bezier(0.16, 1, 0.3, 1);
+  animation: ws-bar-x 440ms cubic-bezier(0.16, 1, 0.3, 1) var(--ws-delay, 0ms) backwards;
+}
+
+.ws-meter-y {
+  height: 100%;
+  transform-origin: bottom center;
+  transition: transform 360ms cubic-bezier(0.16, 1, 0.3, 1);
+  animation: ws-bar-y 460ms cubic-bezier(0.16, 1, 0.3, 1) var(--ws-delay, 0ms) backwards;
+}
+
+.ws-seg-reveal {
+  animation: ws-seg-wipe 500ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+.ws-popover-enter {
+  transform-origin: top left;
+  animation: ws-popover-enter 160ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+.ws-status-enter {
+  animation: ws-status-enter 220ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+.ws-modal-backdrop {
+  animation: ws-backdrop-enter 180ms ease-out backwards;
+}
+
+.ws-modal-panel {
+  animation: ws-modal-enter 240ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+.ws-qr-urgent {
+  animation: ws-urgent-pulse 1s ease-in-out infinite;
+}
+
+.ws-radar-poly {
+  transform-origin: 170px 148px;
+  animation: ws-radar-bloom 480ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+.ws-radar-dot {
+  transition: r 150ms cubic-bezier(0.16, 1, 0.3, 1), fill 150ms ease;
+}
+
+.ws-line-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: ws-line-draw 620ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+.ws-area-fade {
+  animation: ws-area-fade 520ms cubic-bezier(0.16, 1, 0.3, 1) 120ms backwards;
+}
+
+.ws-accordion-panel {
+  animation: ws-accordion-enter 190ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+.editorial-kpi {
+  position: relative;
+  border-radius: 0px;
+  background-color: var(--surface-card);
+  border: 1px solid rgba(165, 180, 252, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  transition: border-color 180ms ease, background-color 180ms ease;
+}
+
+.editorial-kpi::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: -1px;
+  right: -1px;
+  height: 1px;
+  background: rgba(165, 180, 252, 0.42);
+  pointer-events: none;
+}
+
+.editorial-kpi::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 7px;
+  height: 7px;
+  border-top: 1px solid rgba(165, 180, 252, 0.42);
+  border-right: 1px solid rgba(165, 180, 252, 0.42);
+  pointer-events: none;
+}
+
+.editorial-kpi[data-tone="accent"]::before {
+  background: #FA4028;
+}
+
+.editorial-kpi[data-tone="accent"]::after {
+  border-top-color: #FA4028;
+  border-right-color: #FA4028;
+}
+
+.editorial-kpi[data-tone="blue"]::before {
+  background: var(--svg-blue);
+}
+
+.editorial-kpi[data-tone="blue"]::after {
+  border-top-color: var(--svg-blue);
+  border-right-color: var(--svg-blue);
+}
+
+.editorial-kpi[data-tone="emerald"]::before {
+  background: var(--success-ink);
+}
+
+.editorial-kpi[data-tone="emerald"]::after {
+  border-top-color: var(--success-ink);
+  border-right-color: var(--success-ink);
+}
+
+.editorial-kpi:hover {
+  border-color: rgba(165, 180, 252, 0.42);
+  background-color: var(--surface-card-hover);
+}
+
+[data-theme="light"] .editorial-kpi {
+  background-color: #FFFFFF;
+  border-color: rgba(0, 6, 61, 0.16);
+  box-shadow: 0 8px 24px -18px rgba(0, 6, 61, 0.12);
+}
+
+[data-theme="light"] .editorial-kpi::before {
+  background: rgba(0, 6, 61, 0.3);
+}
+
+[data-theme="light"] .editorial-kpi::after {
+  border-top-color: rgba(0, 6, 61, 0.35);
+  border-right-color: rgba(0, 6, 61, 0.35);
+}
+
+[data-theme="light"] .editorial-kpi[data-tone="accent"]::before {
+  background: #FA4028;
+}
+
+[data-theme="light"] .editorial-kpi[data-tone="accent"]::after {
+  border-top-color: #FA4028;
+  border-right-color: #FA4028;
+}
+
+[data-theme="light"] .editorial-kpi[data-tone="blue"]::before {
+  background: var(--svg-blue);
+}
+
+[data-theme="light"] .editorial-kpi[data-tone="blue"]::after {
+  border-top-color: var(--svg-blue);
+  border-right-color: var(--svg-blue);
+}
+
+[data-theme="light"] .editorial-kpi[data-tone="emerald"]::before {
+  background: var(--success-ink);
+}
+
+[data-theme="light"] .editorial-kpi[data-tone="emerald"]::after {
+  border-top-color: var(--success-ink);
+  border-right-color: var(--success-ink);
+}
+
+[data-theme="light"] .editorial-kpi:hover {
+  border-color: rgba(0, 6, 61, 0.34);
+  background-color: #FFFFFF;
+}
+
+.ws-qr-frame {
+  position: relative;
+}
+
+.ws-qr-frame::before,
+.ws-qr-frame::after {
+  content: "";
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-color: #FA4028;
+  pointer-events: none;
+}
+
+.ws-qr-frame::before {
+  top: -1px;
+  left: -1px;
+  border-top: 1px solid #FA4028;
+  border-left: 1px solid #FA4028;
+}
+
+.ws-qr-frame::after {
+  right: -1px;
+  bottom: -1px;
+  border-right: 1px solid #FA4028;
+  border-bottom: 1px solid #FA4028;
+}
+
+.ws-action-row {
+  transition: border-color 160ms ease, background-color 160ms ease, box-shadow 180ms ease, transform 140ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ws-action-row:active {
+  transform: scale(0.996);
+}
+
 @media (prefers-reduced-motion: reduce) {
 
   *,
@@ -2615,8 +3126,25 @@ body[data-theme="dark"] {
 
 /* ─── Clean Institutional Print Layout (Syllabus Brief & NAAC/NBA TPO Report) ─── */
 @media print {
+
+  :root,
   html,
-  body {
+  body,
+  [data-theme="dark"],
+  [data-theme="light"] {
+    --background: 0 0% 100% !important;
+    --foreground: 234 100% 12% !important;
+    --muted-foreground: 234 45% 24% !important;
+    --secondary: 205 100% 96% !important;
+    --muted: 20 93% 96% !important;
+    --border: 234 38% 76% !important;
+    --input: 234 38% 74% !important;
+    --path-accent: 7 83% 39% !important;
+    --coral-ink: #B82411 !important;
+    --coral-bg: #FEDED0 !important;
+    --svg-blue-ink: #0066CC !important;
+    --success-ink: #047857 !important;
+    --surface-card: #FFFFFF !important;
     background: #FFFFFF !important;
     color: #00063D !important;
   }
@@ -2625,7 +3153,8 @@ body[data-theme="dark"] {
     display: none !important;
   }
 
-  .editorial-panel {
+  .editorial-panel,
+  .print-proposal {
     background: #FFFFFF !important;
     color: #00063D !important;
     border-color: #CBD5E1 !important;

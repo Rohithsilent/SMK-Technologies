@@ -43,7 +43,9 @@ export interface RemoteExecutionOutcome {
 }
 
 export function deepEqual(a: unknown, b: unknown, unordered = false): boolean {
-  if (Object.is(a, b)) return true
+  if (Object.is(a, b) || (typeof a === "number" && typeof b === "number" && a === 0 && b === 0)) {
+    return true
+  }
   if (typeof a !== typeof b || a === null || b === null) return false
   if (Array.isArray(a) && Array.isArray(b)) {
     if (a.length !== b.length) return false

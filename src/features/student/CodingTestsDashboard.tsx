@@ -270,7 +270,7 @@ export function CodingTestsDashboard() {
                 <article
                   key={prob.id}
                   onClick={() => navigate(`/portal/assessments/${prob.id}`)}
-                  className="editorial-panel flex flex-col gap-2.5 border p-3.5 text-sm transition-colors hover:border-accent cursor-pointer"
+                  className="ws-action-row editorial-panel flex flex-col gap-2.5 border p-3.5 text-sm hover:border-accent cursor-pointer"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex min-w-0 items-center gap-2">

@@ -185,7 +185,7 @@ export function MentorOperationsPanel({ onNotice }: { onNotice: (msg: string) =>
                   return (
                     <div
                       key={s.id}
-                      className={`flex flex-wrap items-center justify-between gap-2 border px-3 py-2.5 text-sm ${
+                      className={`ws-action-row flex flex-wrap items-center justify-between gap-2 border px-3 py-2.5 text-sm ${
                         activeSession?.id === s.id
                           ? "border-accent bg-[var(--coral-bg)]"
                           : "border-border/75 bg-background/50"
@@ -217,7 +217,7 @@ export function MentorOperationsPanel({ onNotice }: { onNotice: (msg: string) =>
                         <button
                           type="button"
                           onClick={() => void setBatchSessionActive(s.id, !s.active)}
-                          className={`min-h-9 rounded-[3px] border px-2.5 py-1 font-mono text-xs cursor-pointer sm:min-h-8 ${
+                          className={`min-h-9 rounded-[3px] border px-2.5 py-1 font-mono text-xs transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] cursor-pointer sm:min-h-8 ${
                             s.active
                               ? "border-emerald-500/40 text-[var(--success-ink)]"
                               : "border-border text-muted-foreground"
@@ -253,6 +253,7 @@ export function MentorOperationsPanel({ onNotice }: { onNotice: (msg: string) =>
             {activeSession?.active && (
               <Button
                 type="button"
+                variant="accent"
                 size="sm"
                 onClick={() => setQrSession(activeSession)}
                 className="shrink-0 cursor-pointer"
@@ -263,7 +264,7 @@ export function MentorOperationsPanel({ onNotice }: { onNotice: (msg: string) =>
           </div>
 
           {activeSession?.active && cohortStudentsForSession.length > 0 && (
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border border-border/80 bg-secondary/25 px-3 py-2 text-xs">
+            <div className="ws-status-enter mt-3 flex flex-wrap items-center justify-between gap-2 border border-border/80 bg-secondary/25 px-3 py-2 text-xs">
               {confirmCloseId === activeSession.id ? (
                 <>
                   <span className="font-mono text-foreground">
@@ -341,7 +342,7 @@ export function MentorOperationsPanel({ onNotice }: { onNotice: (msg: string) =>
                       <p className="flex flex-wrap items-center gap-1.5 font-semibold text-foreground">
                         <span className="truncate">{stu.displayName}</span>
                         {record?.source && (
-                          <span className="rounded-[2px] border border-border bg-secondary/40 px-1.5 py-0.5 font-mono text-[10px] font-medium uppercase text-muted-foreground">
+                          <span className="rounded-[2px] border border-border bg-secondary/40 px-1.5 py-0.5 font-mono text-[11px] font-medium uppercase text-muted-foreground">
                             {record.source === "qr_code" ? "QR" : "Mentor"}
                           </span>
                         )}
@@ -363,10 +364,10 @@ export function MentorOperationsPanel({ onNotice }: { onNotice: (msg: string) =>
                             status: "present",
                           })
                         }
-                        className={`min-h-10 rounded-[3px] border px-2.5 py-1 font-mono text-xs cursor-pointer sm:min-h-8 ${
+                        className={`min-h-10 rounded-[3px] border px-2.5 py-1 font-mono text-xs transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.96] cursor-pointer sm:min-h-8 ${
                           record?.status === "present"
                             ? "border-emerald-500 bg-[var(--success-fill)] text-white"
-                            : "border-border text-muted-foreground"
+                            : "border-border text-muted-foreground hover:border-emerald-500/60 hover:text-foreground"
                         }`}
                       >
                         Present
@@ -383,10 +384,10 @@ export function MentorOperationsPanel({ onNotice }: { onNotice: (msg: string) =>
                             status: "absent",
                           })
                         }
-                        className={`min-h-10 rounded-[3px] border px-2.5 py-1 font-mono text-xs cursor-pointer sm:min-h-8 ${
+                        className={`min-h-10 rounded-[3px] border px-2.5 py-1 font-mono text-xs transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.96] cursor-pointer sm:min-h-8 ${
                           record?.status === "absent"
                             ? "border-accent bg-[var(--coral-fill)] text-white"
-                            : "border-border text-muted-foreground"
+                            : "border-border text-muted-foreground hover:border-accent/60 hover:text-foreground"
                         }`}
                       >
                         Absent

@@ -150,7 +150,7 @@ export function MentorDashboardPage() {
     >
       {statusNotice && (
         <div
-          className="mb-4 border border-emerald-500/40 bg-emerald-500/10 px-4 py-2.5 font-mono text-sm text-[var(--success-ink)]"
+          className="ws-status-enter mb-4 border border-emerald-500/40 bg-emerald-500/10 px-4 py-2.5 font-mono text-sm text-[var(--success-ink)]"
           role="status"
         >
           {statusNotice}
@@ -162,11 +162,8 @@ export function MentorDashboardPage() {
       {activeSection === "assessments" && (
         <div className="grid min-w-0 gap-5 xl:grid-cols-[1.15fr_0.85fr]">
           <section className="editorial-panel min-w-0 border p-4 sm:p-5">
-            <div className="flex items-center gap-2 font-mono text-[13px] font-semibold text-path-accent">
-              <Terminal className="size-3.5" aria-hidden="true" />
-              Dynamic Coding Problem Bank
-            </div>
-            <h2 className="mt-1 font-display text-[28px] sm:text-3xl text-foreground">
+            <h2 className="flex items-center gap-2 border-b border-border/80 pb-3 font-display text-[28px] text-foreground sm:text-3xl">
+              <Terminal className="size-5 shrink-0 text-path-accent" aria-hidden="true" />
               Author Custom OA Problem
             </h2>
 
@@ -259,7 +256,7 @@ export function MentorDashboardPage() {
                 oaProblems.map((prob) => (
                   <div
                     key={prob.id}
-                    className="flex flex-wrap items-center justify-between gap-2 border border-border/75 bg-background/50 px-3 py-2.5 text-sm"
+                    className="ws-action-row flex flex-wrap items-center justify-between gap-2 border border-border/75 bg-background/50 px-3 py-2.5 text-sm hover:border-border"
                   >
                     <div className="min-w-0">
                       <p className="truncate font-semibold text-foreground">{prob.title}</p>
@@ -286,13 +283,15 @@ export function MentorDashboardPage() {
 
       {activeSection === "capstones" && (
         <section className="editorial-panel min-w-0 border p-4 sm:p-6">
-          <div className="flex items-center gap-2 font-mono text-[13px] font-semibold text-path-accent">
-            <FolderGit2 className="size-3.5" aria-hidden="true" />
-            Rubric Verification Queue ({projectsForReview.length})
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/80 pb-3">
+            <h2 className="flex items-center gap-2 font-display text-3xl text-foreground">
+              <FolderGit2 className="size-5 shrink-0 text-path-accent" aria-hidden="true" />
+              Student Capstone Submissions
+            </h2>
+            <span className="border border-border bg-secondary/45 px-2.5 py-0.5 font-mono text-xs font-semibold text-foreground tabular-nums">
+              {projectsForReview.length} in queue
+            </span>
           </div>
-          <h2 className="mt-1 font-display text-3xl text-foreground">
-            Student Capstone Submissions
-          </h2>
 
           {projectsForReview.length === 0 ? (
             <p className="mt-4 text-sm text-muted-foreground">

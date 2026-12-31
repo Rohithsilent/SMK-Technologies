@@ -396,9 +396,8 @@ export default function VerifyTranscriptPage({
           </div>
 
           <aside
-            className={`flex min-w-0 flex-col gap-4 xl:sticky xl:top-24 xl:self-start print:hidden ${
-              !handle ? "order-first xl:order-none" : ""
-            }`}
+            className={`flex min-w-0 flex-col gap-4 xl:sticky xl:top-24 xl:self-start print:hidden ${!handle ? "order-first xl:order-none" : ""
+              }`}
           >
             <section className="editorial-panel min-w-0 border p-4 sm:p-5">
               <h3 className="font-display text-[28px] sm:text-3xl text-foreground">

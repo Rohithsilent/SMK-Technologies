@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react"
+import { useMemo, useState, type CSSProperties } from "react"
 import { useNavigate } from "react-router-dom"
 import {
   ArrowUpRight,
@@ -90,69 +90,66 @@ export function DemoTpoPage() {
       }
     >
       {exportNote && (
-        <p className="mb-4 font-mono text-sm font-medium text-[var(--success-ink)]" role="status">
+        <p className="ws-status-enter mb-4 font-mono text-sm font-medium text-[var(--success-ink)]" role="status">
           {exportNote}
         </p>
       )}
 
       <section className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <div className="editorial-panel min-w-0 border p-3.5 sm:p-5">
-          <p className="flex items-center gap-1.5 font-mono text-[13px] text-muted-foreground">
-            <Users className="size-3.5 text-path-accent" aria-hidden="true" />
-            Sample Cohort Size
+        <div className="ws-stagger-item editorial-kpi min-w-0 p-4 sm:p-5" style={{ "--ws-delay": "0ms" } as CSSProperties}>
+          <p className="flex items-center gap-1.5 font-mono text-xs text-muted-foreground sm:text-[13px]">
+            <Users className="size-3.5 shrink-0 text-path-accent" aria-hidden="true" />
+            <span>Sample Cohort Size</span>
           </p>
-          <p className="mt-2 font-display text-4xl text-foreground tabular-nums">
+          <p className="mt-2 font-display text-4xl leading-none text-foreground tabular-nums sm:text-[2.85rem]">
             {SAMPLE_COHORT_DATA.totalStudents}
           </p>
-          <p className="mt-1 text-sm text-muted-foreground">3rd Year B.Tech · CSE / IT / AI&amp;DS / ECE</p>
+          <p className="mt-2 text-xs text-muted-foreground sm:text-sm">3rd Year B.Tech · CSE / IT / AI&amp;DS / ECE</p>
         </div>
 
-        <div className="editorial-panel border p-5">
-          <p className="flex items-center gap-1.5 font-mono text-[13px] text-muted-foreground">
-            <TrendingUp className="size-3.5 text-[var(--success-ink)]" aria-hidden="true" />
-            Product-Tier Ready
+        <div data-tone="emerald" className="ws-stagger-item editorial-kpi min-w-0 p-4 sm:p-5" style={{ "--ws-delay": "45ms" } as CSSProperties}>
+          <p className="flex items-center gap-1.5 font-mono text-xs text-muted-foreground sm:text-[13px]">
+            <TrendingUp className="size-3.5 shrink-0 text-[var(--success-ink)]" aria-hidden="true" />
+            <span>Product-Tier Ready</span>
           </p>
-          <p className="mt-2 font-display text-4xl text-foreground tabular-nums">
+          <p className="mt-2 font-display text-4xl leading-none text-foreground tabular-nums sm:text-[2.85rem]">
             {SAMPLE_COHORT_DATA.tierDistribution.productReady}
-            <span className="ml-1.5 font-mono text-sm text-[var(--success-ink)]">
+            <span className="ml-1.5 font-mono text-xs text-[var(--success-ink)] sm:text-sm">
               ({tierPct.productReadyPct}%)
             </span>
           </p>
-          <p className="mt-1 text-sm text-muted-foreground">≥ 80% OA &amp; Diagnostic benchmark</p>
+          <p className="mt-2 text-xs text-muted-foreground sm:text-sm">≥ 80% OA &amp; Diagnostic benchmark</p>
         </div>
 
-        <div className="editorial-panel border p-5">
-          <p className="flex items-center gap-1.5 font-mono text-[13px] text-muted-foreground">
-            <ShieldCheck className="size-3.5 text-[var(--svg-blue-ink)]" aria-hidden="true" />
-            Avg Timed OA Pass Rate
+        <div data-tone="blue" className="ws-stagger-item editorial-kpi min-w-0 p-4 sm:p-5" style={{ "--ws-delay": "90ms" } as CSSProperties}>
+          <p className="flex items-center gap-1.5 font-mono text-xs text-muted-foreground sm:text-[13px]">
+            <ShieldCheck className="size-3.5 shrink-0 text-[var(--svg-blue-ink)]" aria-hidden="true" />
+            <span>Avg Timed OA Pass Rate</span>
           </p>
-          <p className="mt-2 font-display text-4xl text-foreground tabular-nums">
+          <p className="mt-2 font-display text-4xl leading-none text-foreground tabular-nums sm:text-[2.85rem]">
             {SAMPLE_COHORT_DATA.avgOaPassRate}%
           </p>
-          <p className="mt-1 text-sm text-muted-foreground">+35% improvement over 6 weeks</p>
+          <p className="mt-2 text-xs text-muted-foreground sm:text-sm">+35% improvement over 6 weeks</p>
         </div>
 
-        <div className="editorial-panel border p-5">
-          <p className="font-mono text-[13px] text-muted-foreground">
+        <div data-tone="accent" className="ws-stagger-item editorial-kpi min-w-0 p-4 sm:p-5" style={{ "--ws-delay": "135ms" } as CSSProperties}>
+          <p className="font-mono text-xs text-muted-foreground sm:text-[13px]">
             Lab Attendance &amp; Drills
           </p>
-          <p className="mt-2 font-display text-4xl text-foreground tabular-nums">
+          <p className="mt-2 font-display text-4xl leading-none text-foreground tabular-nums sm:text-[2.85rem]">
             {SAMPLE_COHORT_DATA.avgAttendancePct}%
           </p>
-          <p className="mt-1 text-sm text-muted-foreground">NAAC/NBA auditable log ready</p>
+          <p className="mt-2 text-xs text-muted-foreground sm:text-sm">NAAC/NBA auditable log ready</p>
         </div>
       </section>
 
       <section className="mt-5 grid min-w-0 gap-5 xl:grid-cols-[1.05fr_0.95fr]">
         <div className="editorial-panel min-w-0 border p-4 sm:p-6">
-          <p className="font-mono text-[13px] font-semibold text-path-accent">
-            Topic Bottleneck Heatmap
-          </p>
-          <h2 className="mt-1 font-display text-3xl text-foreground">
+          <h2 className="font-display text-2xl text-foreground sm:text-3xl">
             Where This Sample Batch Needs Remedial Labs
           </h2>
           <div className="mt-5 grid gap-3">
-            {SAMPLE_COHORT_DATA.bottlenecks.map((item) => (
+            {SAMPLE_COHORT_DATA.bottlenecks.map((item, idx) => (
               <a
                 key={item.topic}
                 href={item.roadmapHref}
@@ -160,7 +157,7 @@ export function DemoTpoPage() {
                   e.preventDefault()
                   navigate(item.roadmapHref)
                 }}
-                className="group block border border-border/80 bg-background/50 p-3.5 transition-colors hover:border-accent"
+                className="ws-action-row group block border border-border/80 bg-background/50 p-3.5 hover:border-accent"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                   <div>
@@ -179,12 +176,15 @@ export function DemoTpoPage() {
                     {item.passRatePct}% pass · {item.studentsStruggling} struggling
                   </span>
                 </div>
-                <div className="mt-2 h-2 w-full bg-border/45">
+                <div className="mt-2 h-2.5 w-full overflow-hidden bg-border/45">
                   <div
                     className={
-                      item.passRatePct < 50 ? "h-full bg-accent" : "h-full bg-[var(--svg-blue)]"
+                      item.passRatePct < 50 ? "ws-meter-x h-full bg-accent" : "ws-meter-x h-full bg-[var(--svg-blue)]"
                     }
-                    style={{ width: `${item.passRatePct}%` }}
+                    style={{
+                      transform: `scaleX(${item.passRatePct / 100})`,
+                      "--ws-delay": `${Math.min(idx * 40, 200)}ms`,
+                    } as CSSProperties}
                   />
                 </div>
               </a>
@@ -194,11 +194,8 @@ export function DemoTpoPage() {
 
         <div className="flex min-w-0 flex-col gap-5">
           <div className="editorial-panel min-w-0 border p-4 sm:p-6">
-            <p className="font-mono text-[13px] font-semibold text-path-accent">
-              Batch Stratification
-            </p>
-            <h2 className="mt-1 font-display text-2xl text-foreground sm:text-3xl">Placement Readiness Tiers</h2>
-            <div className="mt-5 flex h-4 w-full overflow-hidden border border-border/80 bg-background">
+            <h2 className="font-display text-2xl text-foreground sm:text-3xl">Placement Readiness Tiers</h2>
+            <div className="ws-seg-reveal mt-5 flex h-5 w-full overflow-hidden border border-border/80 bg-background">
               <div style={{ width: `${tierPct.foundationPct}%` }} className="bg-accent" />
               <div style={{ width: `${tierPct.assessmentReadyPct}%` }} className="bg-[var(--svg-blue)]" />
               <div style={{ width: `${tierPct.productReadyPct}%` }} className="bg-emerald-500" />
@@ -226,21 +223,24 @@ export function DemoTpoPage() {
           </div>
 
           <div className="editorial-panel min-w-0 flex-1 border p-4 sm:p-6">
-            <p className="font-mono text-[13px] font-semibold text-path-accent">
-              Weekly Progression
-            </p>
-            <h2 className="mt-1 font-display text-2xl text-foreground sm:text-3xl">
+            <h2 className="font-display text-2xl text-foreground sm:text-3xl">
               6-Week Timed OA Pass Rate
             </h2>
             <div className="mt-5 min-w-0 overflow-x-auto border border-border/70 bg-background/50 px-3 pb-3 pt-6 sm:px-4">
               <div className="flex min-h-[152px] min-w-[300px] items-end gap-2.5 sm:gap-3">
-                {SAMPLE_COHORT_DATA.oaTrend.map((pt) => (
+                {SAMPLE_COHORT_DATA.oaTrend.map((pt, idx) => (
                   <div key={pt.week} className="flex min-w-0 flex-1 flex-col items-center gap-1.5">
                     <span className="font-mono text-xs font-semibold text-foreground tabular-nums sm:text-[13px]">
                       {pt.passRatePct}%
                     </span>
-                    <div className="flex h-28 w-full items-end bg-border/30">
-                      <div className="w-full bg-[var(--svg-blue)]" style={{ height: `${pt.passRatePct}%` }} />
+                    <div className="flex h-28 w-full items-end overflow-hidden bg-border/30">
+                      <div
+                        className="ws-meter-y w-full bg-[var(--svg-blue)]"
+                        style={{
+                          transform: `scaleY(${pt.passRatePct / 100})`,
+                          "--ws-delay": `${Math.min(idx * 35, 210)}ms`,
+                        } as CSSProperties}
+                      />
                     </div>
                     <span className="whitespace-nowrap font-mono text-xs text-muted-foreground sm:text-[13px]">{pt.week}</span>
                   </div>
@@ -253,14 +253,9 @@ export function DemoTpoPage() {
 
       <section className="editorial-panel mt-5 min-w-0 border p-4 sm:p-6">
         <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border/80 pb-5">
-          <div className="min-w-0">
-            <p className="font-mono text-[13px] font-semibold text-path-accent">
-              Sample Audit Matrix
-            </p>
-            <h2 className="mt-1 font-display text-2xl text-foreground sm:text-3xl">
-              OA Scoreboard &amp; Attendance Roster
-            </h2>
-          </div>
+          <h2 className="min-w-0 font-display text-2xl text-foreground sm:text-3xl">
+            OA Scoreboard &amp; Attendance Roster
+          </h2>
           <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto print:hidden">
             <div className="relative min-w-0 flex-1 sm:w-64 sm:flex-none">
               <Search

@@ -21,6 +21,8 @@ export type DiagnosticDifficulty = "Easy" | "Medium" | "Hard"
 
 export type DiagnosticMode = "official" | "practice"
 
+export type DiagnosticSessionKind = "full" | "focus" | "axis"
+
 export type DiagnosticReadinessBand = "Foundation" | "Assessment-Ready" | "Product-Ready"
 
 export type ProgramSlug = "python" | "dsa" | "web-development" | "machine-learning"
@@ -97,9 +99,20 @@ export interface DiagnosticReviewItem {
   rapidGuess?: boolean
 }
 
+export interface DiagnosticPersonalizedSignals {
+  priorScore?: number
+  solvedProblems?: number
+  verifiedTopics?: number
+  weakAxes?: DiagnosticAxis[]
+  branch?: string
+}
+
 export interface DiagnosticResultV2 {
   bankVersion: string
   mode: DiagnosticMode
+  sessionKind?: DiagnosticSessionKind
+  focusAxes?: DiagnosticAxis[]
+  skippedRecentCount?: number
   persisted: boolean
   nextOfficialAt: string | null
   btechYear: BtechYear
@@ -129,11 +142,15 @@ export interface DiagnosticResultV2 {
 export interface DiagnosticStartResponse {
   sessionToken: string
   mode: DiagnosticMode
+  sessionKind?: DiagnosticSessionKind
+  focusAxes?: DiagnosticAxis[]
+  skippedRecentCount?: number
+  personalizedSignals?: DiagnosticPersonalizedSignals
   practiceReason?: "guest" | "admin_not_configured" | "unverified_email" | "cooldown" | "auth_error" | null
   nextOfficialAt: string | null
   totalSteps: number
   stepIndex: number
-  item: PublicDiagnosticItem
+  item: PublicDiagnosticItem | PublicDebugChallenge
   axisCounts: DiagnosticAxisCounts
 }
 
@@ -142,5 +159,6 @@ export interface DiagnosticAnswerResponse {
   stepIndex: number
   totalSteps: number
   axisCounts: DiagnosticAxisCounts
+  readyToFinish?: boolean
   item: PublicDiagnosticItem | PublicDebugChallenge
 }

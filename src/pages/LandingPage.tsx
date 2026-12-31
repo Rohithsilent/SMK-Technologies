@@ -5,7 +5,7 @@ import {
   ArrowUpRight,
   Check,
   Copy,
-  MessageSquare,
+  Mail,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import ApproachShowcase from "@/components/ApproachShowcase"
@@ -57,9 +57,17 @@ function MagneticPlatformCard({
       className="platform-card magnetic-card group"
     >
       <div className="platform-card-header flex-col gap-2">
-        <span className="font-mono text-sm font-medium text-path-accent">
-          {meta}
-        </span>
+        <div className="flex w-full items-baseline justify-between gap-2">
+          <span className="font-mono text-xs font-semibold text-path-accent">
+            {meta.split("·").slice(1).join("·").trim() || meta}
+          </span>
+          <span
+            aria-hidden="true"
+            className="font-display text-3xl leading-none text-foreground/55 transition-colors duration-200 group-hover:text-path-accent tabular-nums"
+          >
+            {meta.split("·")[0]?.trim()}
+          </span>
+        </div>
         <h3>{title}</h3>
       </div>
 
@@ -91,9 +99,27 @@ export default function LandingPage({ onNavigate }: { onNavigate: (href: string)
   const [formSubmitted, setFormSubmitted] = useState(false)
   const [submittingEnquiry, setSubmittingEnquiry] = useState(false)
   const [lastEnquiryText, setLastEnquiryText] = useState("")
+  const [enquiryFailedDraft, setEnquiryFailedDraft] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [copyError, setCopyError] = useState(false)
   const [formError, setFormError] = useState("")
+  const [fieldErrors, setFieldErrors] = useState<{
+    name?: string
+    email?: string
+    interest?: string
+  }>({})
   const nameInputRef = useRef<HTMLInputElement>(null)
+  const emailInputRef = useRef<HTMLInputElement>(null)
+  const interestSelectRef = useRef<HTMLSelectElement>(null)
+
+  const ENQUIRY_EMAIL = "localboy0909@gmail.com"
+  const buildMailtoHref = (bodyText?: string) => {
+    const subject = encodeURIComponent("SMK TechVora — Campus / Training Enquiry")
+    const body = encodeURIComponent(
+      bodyText || "Hi SMK TechVora,\n\nWe'd like to discuss campus training / batch options.\n",
+    )
+    return `mailto:${ENQUIRY_EMAIL}?subject=${subject}&body=${body}`
+  }
 
   function scrollToSection(sectionId: string) {
     requestAnimationFrame(() => {
@@ -150,16 +176,36 @@ export default function LandingPage({ onNavigate }: { onNavigate: (href: string)
     const messageNote = String(formData.get("note") || "").trim()
     const companyWebsite = String(formData.get("companyWebsite") || "")
 
-    if (!senderName || !senderEmail || !chosenInterest) {
-      setFormError("Please complete your name, email address, and topic before sending.")
-      return
+    const nextFieldErrors: { name?: string; email?: string; interest?: string } = {}
+    if (!senderName) nextFieldErrors.name = "Enter your name."
+    if (!senderEmail) {
+      nextFieldErrors.email = "Enter your email address."
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(senderEmail)) {
+      nextFieldErrors.email = "Enter a valid email address."
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(senderEmail)) {
-      setFormError("Please enter a valid email address.")
+    if (!chosenInterest) nextFieldErrors.interest = "Choose an enquiry topic."
+
+    setFormSubmitted(false)
+    setEnquiryFailedDraft(false)
+    setCopyError(false)
+
+    if (nextFieldErrors.name || nextFieldErrors.email || nextFieldErrors.interest) {
+      setFieldErrors(nextFieldErrors)
+      setFormError("Please fix the highlighted fields before submitting.")
+      if (nextFieldErrors.name) nameInputRef.current?.focus()
+      else if (nextFieldErrors.email) emailInputRef.current?.focus()
+      else if (nextFieldErrors.interest) interestSelectRef.current?.focus()
       return
     }
 
-    const lastSentAt = Number(window.sessionStorage?.getItem("smk_last_enquiry_at") || 0)
+    setFieldErrors({})
+
+    let lastSentAt = 0
+    try {
+      lastSentAt = Number(window.sessionStorage?.getItem("smk_last_enquiry_at") || 0)
+    } catch {
+      lastSentAt = 0
+    }
     if (lastSentAt && Date.now() - lastSentAt < 15_000) {
       setFormError("Please wait a few seconds before submitting another enquiry.")
       return
@@ -176,7 +222,7 @@ export default function LandingPage({ onNavigate }: { onNavigate: (href: string)
       `Note: ${messageNote || "(no additional note)"}`,
     ].join("\n")
 
-    const { persisted, error } = await submitCampusEnquiry({
+    const { persisted, networkError, error } = await submitCampusEnquiry({
       name: senderName,
       email: senderEmail,
       interest: chosenInterest,
@@ -185,8 +231,13 @@ export default function LandingPage({ onNavigate }: { onNavigate: (href: string)
       companyWebsite,
     })
 
-    if (error) {
-      setFormError(error)
+    if (error || networkError) {
+      setLastEnquiryText(summaryText)
+      setEnquiryFailedDraft(true)
+      setFormError(
+        error ||
+          "Could not reach our intake server. Your message was kept below — send it via email or copy the draft.",
+      )
       setSubmittingEnquiry(false)
       return
     }
@@ -199,12 +250,14 @@ export default function LandingPage({ onNavigate }: { onNavigate: (href: string)
 
     setLastEnquiryText(summaryText)
     setCopied(false)
+    setCopyError(false)
+    setEnquiryFailedDraft(false)
     setFormSubmitted(true)
     setSubmittingEnquiry(false)
     setFormMessage(
       persisted
         ? "Enquiry saved directly to SMK TechVora. Our team will follow up within 24 hours."
-        : "Enquiry prepared! Use Copy Enquiry Text or WhatsApp below to share immediately.",
+        : "Enquiry prepared! Use Draft enquiry email or Copy enquiry text below to send immediately.",
     )
     formEl.reset()
     setInterest("")
@@ -212,19 +265,50 @@ export default function LandingPage({ onNavigate }: { onNavigate: (href: string)
   }
 
   async function handleCopyEnquiry() {
-    if (!lastEnquiryText || !navigator.clipboard) return
+    if (!lastEnquiryText) return
+    setCopyError(false)
     try {
-      await navigator.clipboard.writeText(lastEnquiryText)
-      setCopied(true)
-      window.setTimeout(() => setCopied(false), 2400)
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(lastEnquiryText)
+        setCopied(true)
+        window.setTimeout(() => setCopied(false), 2400)
+        return
+      }
     } catch {
-      setCopied(false)
+      // Fall through to execCommand fallback
+    }
+    try {
+      const temp = document.createElement("textarea")
+      temp.value = lastEnquiryText
+      temp.setAttribute("readonly", "")
+      temp.style.position = "fixed"
+      temp.style.left = "-9999px"
+      document.body.appendChild(temp)
+      temp.select()
+      const ok = document.execCommand("copy")
+      document.body.removeChild(temp)
+      if (ok) {
+        setCopied(true)
+        window.setTimeout(() => setCopied(false), 2400)
+      } else {
+        setCopyError(true)
+      }
+    } catch {
+      setCopyError(true)
     }
   }
 
   return (
-    <main className="overflow-x-clip bg-background text-foreground">
+    <div className="overflow-x-clip bg-background text-foreground">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-[4px] focus:border focus:border-accent focus:bg-background focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-foreground focus:shadow-lg"
+      >
+        Skip to main content
+      </a>
       <SiteHeader mode="home" onNavigate={navigate} />
+
+      <main id="main-content" tabIndex={-1} className="outline-none">
 
       {/* ─── Hero Cinema ─── */}
       <section id="home" className="relative isolate flex min-h-svh flex-col bg-background pt-16">
@@ -232,7 +316,7 @@ export default function LandingPage({ onNavigate }: { onNavigate: (href: string)
 
         <div className="hero-copy relative z-10 mx-auto flex w-full max-w-7xl flex-1 flex-col items-center justify-center px-6 pb-20 pt-10 text-center sm:px-8 sm:pb-24">
           <h1
-            className="animate-fade-rise max-w-7xl text-[clamp(2.65rem,8.5vw,6.25rem)] font-normal leading-[0.94] tracking-[-0.04em] text-foreground"
+            className="animate-fade-rise max-w-7xl text-balance text-[clamp(2.75rem,8.6vw,6rem)] font-normal leading-[0.9] tracking-[-0.04em] text-foreground"
             style={{ fontFamily: "'Instrument Serif', serif" }}
           >
             Master <em className="hero-em not-italic">Coding.</em>
@@ -286,12 +370,18 @@ export default function LandingPage({ onNavigate }: { onNavigate: (href: string)
       {/* ─── Curriculum Tracks ─── */}
       <section id="programs" className="border-t border-border/80 bg-background px-6 py-24 sm:px-10 sm:py-32">
         <div className="mx-auto max-w-7xl">
-          <div className="mb-10">
-            <h2 className="font-display text-5xl leading-[0.98] tracking-tight sm:text-6xl">
+          <div className="mb-12 flex flex-col gap-5 border-b border-border/80 pb-8 lg:flex-row lg:items-end lg:justify-between">
+            <h2 className="font-display text-5xl leading-[0.94] tracking-[-0.025em] sm:text-6xl lg:text-[4.25rem]">
               Structured training.
               <br />
               Built for <em className="hero-em not-italic">campus hiring.</em>
             </h2>
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-xs text-muted-foreground sm:text-[13px]">
+              <span className="border border-border bg-secondary/45 px-2.5 py-1 text-foreground tabular-nums">
+                00 — 03 · 4 Tracks
+              </span>
+              <span>Interactive Roadmaps · Live Code Labs</span>
+            </div>
           </div>
 
           <div className="platform-cards">
@@ -634,10 +724,11 @@ export default function LandingPage({ onNavigate }: { onNavigate: (href: string)
       <section id="contact" className="border-t border-border/80 bg-muted px-4 py-16 sm:px-10 sm:py-24">
         <div className="mx-auto grid max-w-7xl min-w-0 items-start gap-8 sm:gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
           <div className="min-w-0 pt-2 lg:sticky lg:top-24">
-            <h2 className="max-w-lg font-display text-4xl leading-[0.98] tracking-tight sm:text-6xl">
+            <div className="mb-6 h-px w-16 bg-accent" aria-hidden="true" />
+            <h2 className="max-w-lg font-display text-5xl leading-[0.94] tracking-[-0.025em] sm:text-6xl lg:text-[4.25rem]">
               Ready to level up
               <br />
-              your campus <em className="not-italic text-muted-foreground">training?</em>
+              your campus <em className="hero-em not-italic">training?</em>
             </h2>
             <p className="mt-4 max-w-sm text-sm text-muted-foreground">
               Campus batch or track enquiry.
@@ -649,7 +740,7 @@ export default function LandingPage({ onNavigate }: { onNavigate: (href: string)
             onSubmit={handleSubmit}
             noValidate
           >
-            <div className="contact-form-heading min-w-0 sm:col-span-2">
+            <div className="contact-form-heading min-w-0 border-b border-border/80 pb-4 sm:col-span-2">
               <p className="font-display text-3xl leading-tight sm:text-4xl">
                 Let’s connect.
               </p>
@@ -665,9 +756,20 @@ export default function LandingPage({ onNavigate }: { onNavigate: (href: string)
                 id="student-name"
                 name="name"
                 autoComplete="name"
+                maxLength={100}
                 placeholder="e.g. Rahul Sharma"
+                aria-invalid={Boolean(fieldErrors.name)}
+                aria-describedby={fieldErrors.name ? "student-name-error" : undefined}
+                onChange={() => {
+                  if (fieldErrors.name) setFieldErrors((p) => ({ ...p, name: undefined }))
+                }}
                 required
               />
+              {fieldErrors.name && (
+                <p id="student-name-error" className="text-xs font-medium text-path-accent" role="alert">
+                  {fieldErrors.name}
+                </p>
+              )}
             </div>
 
             <div className="grid min-w-0 gap-2">
@@ -675,14 +777,26 @@ export default function LandingPage({ onNavigate }: { onNavigate: (href: string)
                 Email address
               </label>
               <input
+                ref={emailInputRef}
                 className="form-control min-w-0"
                 id="student-email"
                 name="email"
                 type="email"
                 autoComplete="email"
+                maxLength={160}
                 placeholder="you@college.edu or gmail.com"
+                aria-invalid={Boolean(fieldErrors.email)}
+                aria-describedby={fieldErrors.email ? "student-email-error" : undefined}
+                onChange={() => {
+                  if (fieldErrors.email) setFieldErrors((p) => ({ ...p, email: undefined }))
+                }}
                 required
               />
+              {fieldErrors.email && (
+                <p id="student-email-error" className="text-xs font-medium text-path-accent" role="alert">
+                  {fieldErrors.email}
+                </p>
+              )}
             </div>
 
             <div className="grid min-w-0 gap-2">
@@ -690,11 +804,17 @@ export default function LandingPage({ onNavigate }: { onNavigate: (href: string)
                 How can we help you?
               </label>
               <select
+                ref={interestSelectRef}
                 className="form-control min-w-0 max-w-full truncate"
                 id="student-interest"
                 name="interest"
                 value={interest}
-                onChange={(e) => setInterest(e.target.value)}
+                onChange={(e) => {
+                  setInterest(e.target.value)
+                  if (fieldErrors.interest) setFieldErrors((p) => ({ ...p, interest: undefined }))
+                }}
+                aria-invalid={Boolean(fieldErrors.interest)}
+                aria-describedby={fieldErrors.interest ? "student-interest-error" : undefined}
                 required
               >
                 <option value="" disabled>
@@ -711,6 +831,11 @@ export default function LandingPage({ onNavigate }: { onNavigate: (href: string)
                 <option value="Feedback or course suggestion">Feedback or suggestion</option>
                 <option value="Something else">General enquiry</option>
               </select>
+              {fieldErrors.interest && (
+                <p id="student-interest-error" className="text-xs font-medium text-path-accent" role="alert">
+                  {fieldErrors.interest}
+                </p>
+              )}
             </div>
 
             <div className="grid min-w-0 gap-2">
@@ -738,14 +863,22 @@ export default function LandingPage({ onNavigate }: { onNavigate: (href: string)
             </div>
 
             <div className="grid min-w-0 gap-2 sm:col-span-2">
-              <label htmlFor="student-note" className="text-sm font-medium text-foreground/85">
-                College name / Message{" "}
-                <span className="text-muted-foreground">· optional</span>
-              </label>
+              <div className="flex items-center justify-between gap-2">
+                <label htmlFor="student-note" className="text-sm font-medium text-foreground/85">
+                  College name / Message{" "}
+                  <span className="text-muted-foreground">· optional</span>
+                </label>
+                {note.length >= 1600 && (
+                  <span className="font-mono text-xs text-muted-foreground tabular-nums">
+                    {note.length}/2000
+                  </span>
+                )}
+              </div>
               <textarea
                 className="form-control min-w-0 resize-none"
                 id="student-note"
                 name="note"
+                maxLength={2000}
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
                 placeholder="Tell us your college name, batch size, or what you'd like to learn..."
@@ -753,9 +886,48 @@ export default function LandingPage({ onNavigate }: { onNavigate: (href: string)
             </div>
 
             {formError && (
-              <p className="text-sm font-medium text-path-accent sm:col-span-2" role="alert">
-                {formError}
-              </p>
+              <div
+                className="ws-status-enter grid gap-3 border border-accent/45 bg-[var(--coral-bg)] px-4 py-3 text-sm text-foreground sm:col-span-2"
+                role="alert"
+              >
+                <p className="font-medium text-path-accent">{formError}</p>
+                {enquiryFailedDraft && lastEnquiryText && (
+                  <>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <a
+                        href={buildMailtoHref(lastEnquiryText)}
+                        className="inline-flex items-center gap-1.5 rounded-[4px] border border-border bg-background px-2.5 py-1 text-[13px] font-medium text-foreground transition-colors hover:border-accent hover:text-path-accent"
+                      >
+                        <Mail className="size-3.5 text-path-accent" aria-hidden="true" />
+                        Draft enquiry email
+                      </a>
+                      <button
+                        type="button"
+                        onClick={handleCopyEnquiry}
+                        className="inline-flex items-center gap-1.5 rounded-[4px] border border-border bg-background px-2.5 py-1 text-[13px] font-medium text-foreground transition-colors hover:border-accent hover:text-path-accent cursor-pointer"
+                      >
+                        {copied ? (
+                          <>
+                            <Check className="size-3.5 text-[var(--success-ink)]" aria-hidden="true" /> Copied
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="size-3.5" aria-hidden="true" /> Copy enquiry text
+                          </>
+                        )}
+                      </button>
+                    </div>
+                    <textarea
+                      readOnly
+                      aria-label="Enquiry draft text to copy manually"
+                      value={lastEnquiryText}
+                      onFocus={(e) => e.currentTarget.select()}
+                      rows={5}
+                      className="form-control min-h-[6rem] bg-background/80 font-mono text-xs"
+                    />
+                  </>
+                )}
+              </div>
             )}
 
             <Button
@@ -770,61 +942,75 @@ export default function LandingPage({ onNavigate }: { onNavigate: (href: string)
 
             {formSubmitted && (
               <div
-                className="flex flex-wrap items-center justify-between gap-3 border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-sm text-foreground sm:col-span-2"
+                className="ws-status-enter grid gap-3 border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-sm text-foreground sm:col-span-2"
                 role="status"
                 aria-live="polite"
               >
-                <span className="font-medium">{formMessage}</span>
-                <div className="flex flex-wrap items-center gap-2">
-                  <a
-                    href={`https://wa.me/?text=${encodeURIComponent(lastEnquiryText)}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-[4px] border border-border bg-background px-2.5 py-1 text-[13px] font-medium text-foreground transition-colors hover:border-accent hover:text-path-accent"
-                  >
-                    <MessageSquare className="size-3 text-[var(--success-ink)]" aria-hidden="true" />
-                    WhatsApp / 15-Min Demo
-                  </a>
-                  {lastEnquiryText && (
-                    <button
-                      type="button"
-                      onClick={handleCopyEnquiry}
-                      className="inline-flex items-center gap-1.5 rounded-[4px] border border-border bg-background px-2.5 py-1 text-[13px] font-medium text-foreground transition-colors hover:border-accent hover:text-path-accent cursor-pointer"
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <span className="font-medium">{formMessage}</span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <a
+                      href={buildMailtoHref(lastEnquiryText)}
+                      className="inline-flex items-center gap-1.5 rounded-[4px] border border-border bg-background px-2.5 py-1 text-[13px] font-medium text-foreground transition-colors hover:border-accent hover:text-path-accent"
                     >
-                      {copied ? (
-                        <>
-                          <Check className="size-3 text-[var(--success-ink)]" aria-hidden="true" /> Copied
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="size-3" aria-hidden="true" /> Copy enquiry text
-                        </>
-                      )}
-                    </button>
-                  )}
+                      <Mail className="size-3.5 text-[var(--success-ink)]" aria-hidden="true" />
+                      Draft enquiry email
+                    </a>
+                    {lastEnquiryText && (
+                      <button
+                        type="button"
+                        onClick={handleCopyEnquiry}
+                        className="inline-flex items-center gap-1.5 rounded-[4px] border border-border bg-background px-2.5 py-1 text-[13px] font-medium text-foreground transition-colors hover:border-accent hover:text-path-accent cursor-pointer"
+                      >
+                        {copied ? (
+                          <>
+                            <Check className="size-3.5 text-[var(--success-ink)]" aria-hidden="true" /> Copied
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="size-3.5" aria-hidden="true" /> Copy enquiry text
+                          </>
+                        )}
+                      </button>
+                    )}
+                  </div>
                 </div>
+                {copyError && lastEnquiryText && (
+                  <div className="grid gap-1.5">
+                    <p className="text-xs font-medium text-path-accent">
+                      Clipboard access is blocked here — select and copy your enquiry below:
+                    </p>
+                    <textarea
+                      readOnly
+                      aria-label="Enquiry summary text to copy manually"
+                      value={lastEnquiryText}
+                      onFocus={(e) => e.currentTarget.select()}
+                      rows={5}
+                      className="form-control min-h-[6rem] bg-background/80 font-mono text-xs"
+                    />
+                  </div>
+                )}
               </div>
             )}
 
-            {!formSubmitted && (
+            {!formSubmitted && !enquiryFailedDraft && (
               <div className="flex flex-wrap items-center justify-between gap-3 text-[13px] leading-5 text-muted-foreground sm:col-span-2">
                 <span>Saved directly to our campus intake desk — no mail app redirect required.</span>
                 <a
-                  href={`https://wa.me/?text=${encodeURIComponent("Hi SMK TechVora, we'd like to schedule a 15-minute campus demo call.")}`}
-                  target="_blank"
-                  rel="noreferrer"
+                  href={buildMailtoHref()}
                   className="inline-flex items-center gap-1.5 font-medium text-foreground transition-colors hover:text-path-accent"
                 >
-                  <MessageSquare className="size-3 text-path-accent" aria-hidden="true" />
-                  Book 15-Min Demo via WhatsApp
+                  <Mail className="size-3.5 text-path-accent" aria-hidden="true" />
+                  Draft enquiry email
                 </a>
               </div>
             )}
           </form>
         </div>
       </section>
+      </main>
 
       <SiteFooter mode="home" onNavigate={navigate} />
-    </main>
+    </div>
   )
 }
