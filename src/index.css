@@ -3053,6 +3053,240 @@ a:focus-visible {
   transform: scale(0.996);
 }
 
+/* ─── Equal-Scale Alternating Magazine Portrait Plates (/about) ─── */
+@keyframes portrait-curtain-in {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+.editorial-portrait-stage {
+  position: relative;
+  width: 100%;
+  max-width: 400px;
+  perspective: 1100px;
+  padding-bottom: 12px;
+}
+
+.editorial-portrait-stage[data-align="left"] {
+  padding-right: 12px;
+}
+
+.editorial-portrait-stage[data-align="right"] {
+  padding-left: 12px;
+}
+
+.editorial-portrait-backplate {
+  position: absolute;
+  inset: 0;
+  border: 1px solid color-mix(in srgb, var(--plate-accent, #FA4028) 55%, transparent);
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--plate-accent, #FA4028) 28%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 9px 9px;
+  pointer-events: none;
+  z-index: 0;
+  transition: transform 420ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 260ms ease;
+}
+
+.editorial-portrait-stage[data-align="left"] .editorial-portrait-backplate {
+  top: 12px;
+  left: 12px;
+  right: 0;
+  bottom: 0;
+}
+
+.editorial-portrait-stage[data-align="right"] .editorial-portrait-backplate {
+  top: 12px;
+  right: 12px;
+  left: 0;
+  bottom: 0;
+}
+
+.editorial-portrait-stage[data-align="left"]:hover .editorial-portrait-backplate {
+  transform: translate3d(5px, 5px, 0);
+  border-color: var(--plate-accent, #FA4028);
+}
+
+.editorial-portrait-stage[data-align="right"]:hover .editorial-portrait-backplate {
+  transform: translate3d(-5px, 5px, 0);
+  border-color: var(--plate-accent, #FA4028);
+}
+
+.editorial-portrait-frame {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border: 1px solid rgba(165, 180, 252, 0.28);
+  background: var(--surface-canvas);
+  transform-style: preserve-3d;
+  transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  transition: transform 280ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 240ms ease,
+    box-shadow 300ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform;
+  animation: portrait-curtain-in 680ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+[data-theme="light"] .editorial-portrait-frame {
+  border-color: rgba(0, 6, 61, 0.22);
+}
+
+.editorial-portrait-stage:hover .editorial-portrait-frame {
+  border-color: var(--plate-accent, #FA4028);
+  box-shadow: 0 24px 48px -26px rgba(0, 0, 0, 0.65);
+}
+
+[data-theme="light"] .editorial-portrait-stage:hover .editorial-portrait-frame {
+  box-shadow: 0 20px 40px -22px rgba(0, 6, 61, 0.26);
+}
+
+.editorial-portrait-img {
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+  filter: contrast(1.06) saturate(1.04) brightness(0.96);
+  transform: scale(1.01);
+  transition: transform 560ms cubic-bezier(0.16, 1, 0.3, 1),
+    filter 380ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform;
+}
+
+[data-theme="light"] .editorial-portrait-img {
+  filter: contrast(1.04) saturate(1.03) brightness(1);
+}
+
+.editorial-portrait-stage:hover .editorial-portrait-img {
+  transform: scale(1.045);
+  filter: contrast(1.08) saturate(1.08) brightness(1);
+}
+
+.editorial-portrait-wash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% 30%, transparent 48%, rgba(2, 6, 36, 0.32) 100%),
+    linear-gradient(
+      180deg,
+      rgba(2, 6, 36, 0.14) 0%,
+      transparent 28%,
+      transparent 58%,
+      rgba(2, 6, 36, 0.72) 100%
+    );
+}
+
+[data-theme="light"] .editorial-portrait-wash {
+  background:
+    radial-gradient(ellipse at 50% 30%, transparent 54%, rgba(0, 6, 61, 0.16) 100%),
+    linear-gradient(
+      180deg,
+      rgba(0, 6, 61, 0.06) 0%,
+      transparent 24%,
+      transparent 62%,
+      rgba(0, 6, 61, 0.56) 100%
+    );
+}
+
+.editorial-portrait-sheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    260px circle at var(--spot-x, 50%) var(--spot-y, 35%),
+    rgba(255, 255, 255, 0.22),
+    transparent 65%
+  );
+  mix-blend-mode: soft-light;
+  transition: opacity 280ms ease;
+}
+
+.editorial-portrait-stage:hover .editorial-portrait-sheen {
+  opacity: 1;
+}
+
+.editorial-portrait-stipple {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 76px;
+  pointer-events: none;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.22) 0.75px, transparent 0.75px);
+  background-size: 6px 6px;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.65) 100%);
+  mask-image: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.65) 100%);
+  opacity: 0.35;
+}
+
+.editorial-portrait-rule {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 1px;
+  background: var(--plate-accent, #FA4028);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 360ms cubic-bezier(0.16, 1, 0.3, 1);
+  z-index: 4;
+  pointer-events: none;
+}
+
+.editorial-portrait-stage:hover .editorial-portrait-rule {
+  transform: scaleX(1);
+}
+
+.editorial-reticle {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  pointer-events: none;
+  z-index: 5;
+  color: var(--plate-accent, #FA4028);
+  opacity: 0.8;
+  transition: transform 320ms cubic-bezier(0.16, 1, 0.3, 1), opacity 220ms ease;
+}
+
+.editorial-portrait-stage:hover .editorial-reticle {
+  opacity: 1;
+  transform: scale(1.12);
+}
+
+.arch-node {
+  position: relative;
+  border: 1px solid rgba(165, 180, 252, 0.2);
+  background: var(--surface-card);
+  transition: border-color 180ms ease, background-color 180ms ease, transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.arch-node:hover,
+.arch-node[data-active="true"] {
+  border-color: var(--node-accent, #FA4028);
+  background: var(--surface-card-hover);
+}
+
+.arch-node:active {
+  transform: scale(0.99);
+}
+
+[data-theme="light"] .arch-node {
+  background: #FFFFFF;
+  border-color: rgba(0, 6, 61, 0.16);
+}
+
+[data-theme="light"] .arch-node:hover,
+[data-theme="light"] .arch-node[data-active="true"] {
+  background: #FFFFFF;
+  border-color: var(--node-accent, #FA4028);
+}
+
 @media (prefers-reduced-motion: reduce) {
 
   *,

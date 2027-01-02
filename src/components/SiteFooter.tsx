@@ -140,6 +140,15 @@ export default function SiteFooter({ mode, onNavigate }: SiteFooterProps) {
             </li>
             <li>
               <a
+                href="/about"
+                onClick={(e) => handleLinkClick(e, "/about")}
+                className="inline-block py-1.5 transition-colors hover:text-foreground"
+              >
+                About &amp; Builders
+              </a>
+            </li>
+            <li>
+              <a
                 href={`${prefix}#contact`}
                 onClick={(e) => handleLinkClick(e, `${prefix}#contact`)}
                 className="inline-block py-1.5 transition-colors hover:text-foreground"

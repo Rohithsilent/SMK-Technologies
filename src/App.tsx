@@ -9,7 +9,8 @@ import NotFoundPage from "@/pages/NotFoundPage"
 import VerifyTranscriptPage from "@/pages/VerifyTranscriptPage"
 import ProgramPage, { getProgramForPath, programs } from "./ProgramPage"
 
-// Lazy-loaded isolated role & demo bundles
+// Lazy-loaded isolated role, public about & demo bundles
+const AboutPage = lazy(() => import("@/pages/AboutPage"))
 const StudentRoutes = lazy(() => import("@/features/student/StudentRoutes"))
 const TpoRoutes = lazy(() => import("@/features/tpo/TpoRoutes"))
 const MentorRoutes = lazy(() => import("@/features/mentor/MentorRoutes"))
@@ -82,6 +83,8 @@ function App() {
       document.title = "Admin Console | SMK TechVora"
     } else if (pathname.startsWith("/verify")) {
       document.title = "SMK Verified Skill Transcript | SMK TechVora"
+    } else if (pathname.startsWith("/about")) {
+      document.title = "About SMK TechVora — Mission & Builders"
     } else if (pathname === "/" || pathname === "/index.html") {
       document.title = "SMK TechVora — Engineering Lab & Campus LMS"
     } else {
@@ -130,6 +133,7 @@ function App() {
       <Routes>
         {/* Public Marketing & Standalone Tools */}
         <Route path="/" element={<LandingPage onNavigate={handleNavigate} />} />
+        <Route path="/about" element={<AboutPage onNavigate={handleNavigate} />} />
         <Route path="/programs/:slug" element={<ProgramRouteWrapper onNavigate={handleNavigate} />} />
         <Route path="/diagnostic/*" element={<DiagnosticPage onNavigate={handleNavigate} />} />
         <Route path="/verify" element={<VerifyTranscriptPage handle="" onNavigate={handleNavigate} />} />

@@ -139,6 +139,12 @@ export default function SiteHeader({
       active: mode === "home" && activeSection === "contact",
     },
     {
+      id: "about",
+      label: "About",
+      href: "/about",
+      active: activePath.startsWith("/about"),
+    },
+    {
       id: "demo",
       label: "Demo",
       href: "/demo",
